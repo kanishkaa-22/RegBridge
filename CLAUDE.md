@@ -6,7 +6,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 
 ## Tech stack
 - Core backend: Java 21, Spring Boot, Spring Data JPA, Maven (use the Maven wrapper)
-- Database: PostgreSQL 16
+- Database: PostgreSQL 18
 - Schema changes: Flyway migrations only (V1__..., V2__...); never edit an applied migration
 - AI service (later): Python, FastAPI, separate service called by the Java backend over HTTP
 
@@ -24,8 +24,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   migration V1; after that, schema changes go through new migrations only.
 - Databases: regbridge_dev = development with synthetic data (use this now);
   regbridge = real data only (later).
-- Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious P&C products,
-  300 in-force policies). All rows have is_synthetic =true. Load into regbridge_dev only,
+- Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
+  insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
+  policies; a fictitious regulator with 10 requirements; AI-suggested mappings). All rows have is_synthetic =true. Load into regbridge_dev only,
   after the schema exists. Never mix with real regulation data.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
@@ -45,10 +46,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 ## Security
 - Never hardcode passwords or secrets; read them from environment variables (e.g. DB_PASSWORD)
 - Keep local config files and .env in .gitignore
+- The app's database role must not have TRUNCATE on any table (TRUNCATE skips the audit
+  triggers). To be enforced with a dedicated role and grants in a later migration.
 
 ## Current stage
 - Schema review done; decisions recorded in Data model
-- schema-draft.sql rewritten for IRDAI scope (tested in a throwaway database); generator, seed-data.sql
-  and 900_remove_synthetic.sql are still US-based and do not load against it yet (next step)
-- Next: write schema-draft.sql, load it with seed data into regbridge_dev, then set up Spring Boot with Flyway
+- schema-draft.sql rewritten for IRDAI scope; generator, seed-data.sql and 900_remove_synthetic.sql
+  rewritten to match. Full load + removal tested in a throwaway database
+- Next: load schema-draft.sql and seed data into regbridge_dev, then set up Spring Boot with Flyway
 - Later: real-time data sources for regulations and artifacts

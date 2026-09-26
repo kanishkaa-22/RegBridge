@@ -1,26 +1,35 @@
 -- =====================================================================
 -- RegBridge — remove ALL synthetic data (rows with is_synthetic = true)
 -- Real data is untouched. Safe to run more than once.
+-- Order matters: foreign keys are ON DELETE RESTRICT, so children go first.
+-- The mixing guards ensure synthetic rows only reference synthetic parents
+-- and no real row references a synthetic one (except real users may appear
+-- on synthetic mappings, which are deleted first).
 -- Note: audit_log is append-only, so the audit rows for the synthetic
--- inserts/deletes stay (they are attributed to seed-bot@regbridge.local).
+-- inserts and these deletes stay.
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
 
-DELETE FROM mapping
- WHERE is_synthetic
-    OR artifact_id    IN (SELECT id FROM artifact    WHERE is_synthetic)
-    OR requirement_id IN (SELECT id FROM requirement WHERE is_synthetic);
-
+DELETE FROM mapping         WHERE is_synthetic;
 DELETE FROM in_force_policy WHERE is_synthetic;      -- cascades policy_artifact
 DELETE FROM artifact        WHERE is_synthetic;
 DELETE FROM product         WHERE is_synthetic;
-DELETE FROM requirement     WHERE is_synthetic;
-DELETE FROM regulation      WHERE is_synthetic;      -- cascades source_snapshot
+DELETE FROM requirement     WHERE is_synthetic;      -- one statement, so superseded/superseding pairs go together
+DELETE FROM source_snapshot WHERE is_synthetic;      -- explicit: regulation no longer cascades to snapshots
+DELETE FROM regulation      WHERE is_synthetic;
+DELETE FROM regulator       WHERE is_synthetic;
+DELETE FROM app_user        WHERE is_synthetic;
 
 COMMIT;
 
 SELECT 'remaining synthetic rows' AS check,
-       (SELECT count(*) FROM product         WHERE is_synthetic)
+       (SELECT count(*) FROM app_user        WHERE is_synthetic)
+     + (SELECT count(*) FROM regulator       WHERE is_synthetic)
+     + (SELECT count(*) FROM regulation      WHERE is_synthetic)
+     + (SELECT count(*) FROM source_snapshot WHERE is_synthetic)
+     + (SELECT count(*) FROM requirement     WHERE is_synthetic)
+     + (SELECT count(*) FROM product         WHERE is_synthetic)
      + (SELECT count(*) FROM artifact        WHERE is_synthetic)
-     + (SELECT count(*) FROM in_force_policy WHERE is_synthetic) AS n;
+     + (SELECT count(*) FROM in_force_policy WHERE is_synthetic)
+     + (SELECT count(*) FROM mapping         WHERE is_synthetic) AS n;

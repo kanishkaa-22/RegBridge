@@ -1,6 +1,6 @@
 -- =====================================================================
 -- RegBridge — PostgreSQL schema draft (becomes Flyway V1 once tested)
--- Target: PostgreSQL 16
+-- Target: PostgreSQL 18
 -- Scope : Indian general insurance, regulated by IRDAI. Currency INR.
 --
 --   regulator -> regulation -> source_snapshot
@@ -40,6 +40,23 @@ LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.is_synthetic IS DISTINCT FROM OLD.is_synthetic THEN
     RAISE EXCEPTION '%.is_synthetic cannot be changed after insert', TG_TABLE_NAME;
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- A child row must be synthetic exactly when its parent is.
+-- Trigger arguments: parent table, foreign key column in the child.
+CREATE FUNCTION check_parent_synthetic() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  p_syn boolean;
+BEGIN
+  EXECUTE format('SELECT is_synthetic FROM %I WHERE id = $1', TG_ARGV[0])
+     INTO p_syn
+    USING (to_jsonb(NEW) ->> TG_ARGV[1])::uuid;
+  IF p_syn IS NOT NULL AND p_syn <> NEW.is_synthetic THEN   -- missing parent: the FK reports it
+    RAISE EXCEPTION '%.is_synthetic (%) must match its parent % (%)',
+      TG_TABLE_NAME, NEW.is_synthetic, TG_ARGV[0], p_syn;
   END IF;
   RETURN NEW;
 END $$;
@@ -396,6 +413,13 @@ CREATE TRIGGER product_synthetic_fixed         BEFORE UPDATE OF is_synthetic ON 
 CREATE TRIGGER artifact_synthetic_fixed        BEFORE UPDATE OF is_synthetic ON artifact        FOR EACH ROW EXECUTE FUNCTION synthetic_flag_immutable();
 CREATE TRIGGER in_force_policy_synthetic_fixed BEFORE UPDATE OF is_synthetic ON in_force_policy FOR EACH ROW EXECUTE FUNCTION synthetic_flag_immutable();
 CREATE TRIGGER mapping_synthetic_fixed         BEFORE UPDATE OF is_synthetic ON mapping         FOR EACH ROW EXECUTE FUNCTION synthetic_flag_immutable();
+
+-- synthetic/real mixing: parent -> child
+CREATE TRIGGER regulation_parent_synthetic      BEFORE INSERT OR UPDATE OF regulator_id  ON regulation      FOR EACH ROW EXECUTE FUNCTION check_parent_synthetic('regulator',  'regulator_id');
+CREATE TRIGGER source_snapshot_parent_synthetic BEFORE INSERT OR UPDATE OF regulation_id ON source_snapshot FOR EACH ROW EXECUTE FUNCTION check_parent_synthetic('regulation', 'regulation_id');
+CREATE TRIGGER requirement_parent_synthetic     BEFORE INSERT OR UPDATE OF regulation_id ON requirement     FOR EACH ROW EXECUTE FUNCTION check_parent_synthetic('regulation', 'regulation_id');
+CREATE TRIGGER artifact_parent_synthetic        BEFORE INSERT OR UPDATE OF product_id    ON artifact        FOR EACH ROW EXECUTE FUNCTION check_parent_synthetic('product',    'product_id');
+CREATE TRIGGER in_force_policy_parent_synthetic BEFORE INSERT OR UPDATE OF product_id    ON in_force_policy FOR EACH ROW EXECUTE FUNCTION check_parent_synthetic('product',    'product_id');
 
 -- integrity guards
 CREATE TRIGGER requirement_guard          BEFORE UPDATE OR DELETE ON requirement     FOR EACH ROW EXECUTE FUNCTION requirement_guard();
