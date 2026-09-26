@@ -1,8 +1,8 @@
 # RegBridge
 
 ## What it is
-RegBridge maps regulatory requirements to product artifacts, with human review.
-Context: insurance domain, aligned with Guidewire-style product configuration.
+Context: Indian general insurance, regulated by IRDAI; aligned with Guidewire-style product configuration.
+Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g. IRDAI) is loaded as data, not hardcoded in the schema.
 
 ## Tech stack
 - Core backend: Java 21, Spring Boot, Spring Data JPA, Maven (use the Maven wrapper)
@@ -11,7 +11,7 @@ Context: insurance domain, aligned with Guidewire-style product configuration.
 - AI service (later): Python, FastAPI, separate service called by the Java backend over HTTP
 
 ## Data model
-- Regulation: parent of requirements (e.g. a state insurance regulation), with source_snapshot recording what was retrieved and when
+- Regulation: parent of requirements (e.g. an IRDAI regulation or master circular), with source_snapshot recording what was retrieved and when
 - Requirements: verbatim text (immutable; changed wording = new row), source, section, URL, retrieval date
 - Artifacts: form / rule / rate / guideline, per product, versioned, with effective and expiration dates
 - In-force policies: customer policies linked to the artifacts they use (not an artifact type)
@@ -48,6 +48,7 @@ Context: insurance domain, aligned with Guidewire-style product configuration.
 
 ## Current stage
 - Schema review done; decisions recorded in Data model
-- schema-draft.sql was empty; being rewritten from the review
+- schema-draft.sql rewritten for IRDAI scope (tested in a throwaway database); generator, seed-data.sql
+  and 900_remove_synthetic.sql are still US-based and do not load against it yet (next step)
 - Next: write schema-draft.sql, load it with seed data into regbridge_dev, then set up Spring Boot with Flyway
 - Later: real-time data sources for regulations and artifacts
