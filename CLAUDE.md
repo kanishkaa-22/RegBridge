@@ -5,7 +5,7 @@ Context: Indian general insurance, regulated by IRDAI; aligned with Guidewire-st
 Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g. IRDAI) is loaded as data, not hardcoded in the schema.
 
 ## Tech stack
-- Core backend: Java 21, Spring Boot, Spring Data JPA, Maven (use the Maven wrapper)
+- Core backend: Java 25 (LTS), Spring Boot, Spring Data JPA, Maven (use the Maven wrapper)
 - Database: PostgreSQL 18
 - Schema changes: Flyway migrations only (V1__..., V2__...); never edit an applied migration
 - AI service (later): Python, FastAPI, separate service called by the Java backend over HTTP
