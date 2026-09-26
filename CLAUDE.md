@@ -50,8 +50,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   triggers). To be enforced with a dedicated role and grants in a later migration.
 
 ## Current stage
-- Schema review done; decisions recorded in Data model
-- schema-draft.sql rewritten for IRDAI scope; generator, seed-data.sql and 900_remove_synthetic.sql
-  rewritten to match. Full load + removal tested in a throwaway database
-- Next: load schema-draft.sql and seed data into regbridge_dev, then set up Spring Boot with Flyway
-- Later: real-time data sources for regulations and artifacts
+- Schema (docs/schema-draft.sql) and IRDAI synthetic data loaded into regbridge_dev
+- regbridge (real data) is still empty
+- Next: Spring Boot project with Flyway; schema-draft.sql becomes V1__init_schema.sql
+- Later: real-time data sources for IRDAI regulations and artifacts
