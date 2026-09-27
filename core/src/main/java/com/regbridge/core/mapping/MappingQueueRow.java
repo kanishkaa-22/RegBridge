@@ -1,0 +1,30 @@
+package com.regbridge.core.mapping;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import com.regbridge.core.artifact.ArtifactType;
+
+/**
+ * Flat result of the review-queue query (JPQL constructor projection).
+ * JPQL cannot build nested objects, so the service turns this into {@link MappingQueueItem}.
+ */
+public record MappingQueueRow(
+		UUID id,
+		MappingStatus status,
+		MappingOrigin origin,
+		BigDecimal confidence,
+		String reviewerName,
+		Instant reviewedAt,
+		String comment,
+		String regulationCitation,
+		String section,
+		String verbatimText,
+		boolean requirementCurrent,
+		String productCode,
+		ArtifactType artifactType,
+		String artifactCode,
+		int artifactVersion,
+		String artifactTitle) {
+}
