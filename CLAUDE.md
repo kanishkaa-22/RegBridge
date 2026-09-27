@@ -60,3 +60,5 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - regbridge_dev rebuilt: owned by regbridge_owner, V1 applied by Flyway, seed data reloaded
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
+- Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
+- Next: Feature 2 — approve/reject with audit user
