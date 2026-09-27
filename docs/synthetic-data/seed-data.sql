@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RegBridge synthetic test universe - Indian general insurance (generated - do not edit by hand)
 -- generator: generate_synthetic.py --policies 300 --seed 42 --as-of 2026-09-25
--- contents : {'users': 2, 'form': 25, 'rule': 30, 'rate': 20, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'mappings': 20, 'mappings_decided': 2}
+-- contents : {'users': 5, 'form': 25, 'rule': 30, 'rate': 20, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'mappings': 20, 'mappings_decided': 2}
 -- ALL DATA IS FICTITIOUS (regulator, requirement text, rates, names). Amounts in INR.
 -- Load into regbridge_dev only. Remove with 900_remove_synthetic.sql.
 -- =====================================================================
@@ -20,6 +20,9 @@ DO $$ BEGIN PERFORM set_config('app.user_id', 'f5a49596-4f77-578e-9d9d-158562577
 -- ---------------- synthetic users ----------------
 INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES ('f5a49596-4f77-578e-9d9d-158562577479', 'seed-bot@regbridge.local', 'Synthetic data seeder', 'admin', true);
 INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES ('17708d35-ebe2-5b24-afac-8dc575a1db47', 'reviewer.a@regbridge.local', 'Synthetic Reviewer A', 'reviewer', true);
+INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('62437ca3-149a-5837-bfa8-6b09250b5cd8', 'reviewer.b@regbridge.local', 'Synthetic Reviewer B', 'reviewer', true, true);
+INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('aae52f3a-043c-5634-bb4d-ad733eca3ac5', 'reviewer.c@regbridge.local', 'Synthetic Reviewer C (inactive)', 'reviewer', false, true);
+INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('31ce890e-648b-559d-89ce-f6bacff52dcb', 'viewer@regbridge.local', 'Synthetic Viewer', 'viewer', true, true);
 
 -- ---------------- products ----------------
 INSERT INTO product (id, code, name, line_of_business, jurisdiction, is_synthetic) VALUES ('4e59ccc7-63de-5332-8a01-9a0502c10f2d', 'SYN-CVP', 'Commercial Vehicle Package Policy - Goods Carrying (synthetic)', 'motor_commercial', 'IN', true);

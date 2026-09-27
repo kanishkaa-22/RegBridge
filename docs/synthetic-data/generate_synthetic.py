@@ -12,7 +12,10 @@ Creates, as one SQL file for regbridge_dev:
   * a fictitious regulator with 3 regulations, source snapshots and 10
     current requirements (plus 1 superseded wording) modelled on IRDAI topics;
   * AI-suggested requirement <-> artifact mappings: most pending, one approved
-    and one rejected by a synthetic reviewer.
+    and one rejected by a synthetic reviewer;
+  * 5 synthetic users: the seeder (admin), Reviewer A (makes the seed's two
+    decisions), Reviewer B (active reviewer), Reviewer C (inactive reviewer)
+    and a Viewer, so every review-permission case can be tried in dev.
 
 EVERYTHING IS FICTITIOUS: regulator, regulation text, form numbers, rates,
 third-party premiums, stamp duty figures and insured names. Do not use any
@@ -43,6 +46,13 @@ V1_START = dt.date(2024, 4, 1)      # first edition of every synthetic artifact 
 REVISION = dt.date(2026, 4, 1)      # date some wordings / rate tables were revised (start of FY 2026-27)
 SEED_USER_EMAIL = "seed-bot@regbridge.local"
 REVIEWER_EMAIL = "reviewer.a@regbridge.local"
+# Extra users for trying review permissions (none of them decide anything in the seed).
+# (email, display name, role, is_active)
+EXTRA_USERS = [
+    ("reviewer.b@regbridge.local", "Synthetic Reviewer B", "reviewer", True),
+    ("reviewer.c@regbridge.local", "Synthetic Reviewer C (inactive)", "reviewer", False),
+    ("viewer@regbridge.local", "Synthetic Viewer", "viewer", True),
+]
 REVIEWED_AT = dt.datetime(2026, 9, 20, 11, 30, tzinfo=IST)
 
 STATES = ["MH", "KA", "TN", "DL", "GJ", "UP", "WB", "TG"]
@@ -631,6 +641,10 @@ class Universe:
                                      (self.reviewer, REVIEWER_EMAIL, "Synthetic Reviewer A", "reviewer")]:
             self.emit("INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES "
                       f"({q(u)}, {q(email)}, {q(name)}, {q(role)}, true);")
+            self.count("users")
+        for email, name, role, active in EXTRA_USERS:
+            self.emit("INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES "
+                      f"({q(uid('user', email))}, {q(email)}, {q(name)}, {q(role)}, {str(active).lower()}, true);")
             self.count("users")
 
     # ---------------- catalogue ----------------

@@ -1,0 +1,106 @@
+package com.regbridge.core.common.web;
+
+import java.net.URI;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.MethodParameter;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Turns every error into Problem Details (RFC 9457, application/problem+json).
+ * Extends ResponseEntityExceptionHandler so Spring's own errors (bad JSON, bad path value, ...)
+ * use the same format.
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	/** Our own business errors: 400 / 403 / 404 / 409 with stable types. */
+	@ExceptionHandler(ApiProblemException.class)
+	ResponseEntity<ProblemDetail> handleApiProblem(ApiProblemException ex) {
+		return ResponseEntity.status(ex.getStatus()).body(ex.toProblemDetail());
+	}
+
+	/** Another transaction holds the row lock longer than the lock timeout. */
+	@ExceptionHandler(PessimisticLockingFailureException.class)
+	ResponseEntity<ProblemDetail> handleLockTimeout(PessimisticLockingFailureException ex) {
+		ProblemDetail problem = problem(HttpStatus.CONFLICT, "resource-busy", "Resource busy",
+				"Another request is changing this resource right now. Try again in a moment.");
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+	}
+
+	/**
+	 * A database rule (CHECK, trigger) refused a change. The service checks every rule first,
+	 * so reaching this means a bug: log it, and don't leak SQL to the client.
+	 */
+	@ExceptionHandler(DataAccessException.class)
+	ResponseEntity<ProblemDetail> handleDatabaseRule(DataAccessException ex) {
+		log.error("Database refused a change that the service allowed", ex);
+		ProblemDetail problem = problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Internal error",
+				"The change was refused by a database rule. This is a bug and has been logged.");
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
+	}
+
+	/** Wrong type in a path variable, query parameter or header, e.g. id = "abc" or status = "maybe". */
+	@Override
+	protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		String detail = ex instanceof MethodArgumentTypeMismatchException mismatch
+				? describe(mismatch)
+				: "A value has the wrong type.";
+		return handleExceptionInternal(ex, invalidInput(detail), headers, status, request);
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return handleExceptionInternal(ex, invalidInput("Request body is not valid JSON."), headers, status, request);
+	}
+
+	private static String describe(MethodArgumentTypeMismatchException ex) {
+		MethodParameter parameter = ex.getParameter();
+		String kind = parameter.hasParameterAnnotation(PathVariable.class) ? "Path variable"
+				: parameter.hasParameterAnnotation(RequestHeader.class) ? "Header"
+				: "Parameter";
+		Class<?> type = ex.getRequiredType();
+		String expected;
+		if (type != null && type.isEnum()) {
+			expected = "must be one of: " + Arrays.stream(type.getEnumConstants())
+					.map(Object::toString).collect(Collectors.joining(", "));
+		}
+		else {
+			expected = "must be a " + (type == null ? "valid value" : type.getSimpleName());
+		}
+		return "%s '%s' %s; got '%s'.".formatted(kind, ex.getName(), expected, ex.getValue());
+	}
+
+	private static ProblemDetail invalidInput(String detail) {
+		return problem(HttpStatus.BAD_REQUEST, "invalid-input", "Invalid input", detail);
+	}
+
+	private static ProblemDetail problem(HttpStatus status, String type, String title, String detail) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+		problem.setType(URI.create(ApiProblemException.TYPE_PREFIX + type));
+		problem.setTitle(title);
+		return problem;
+	}
+}

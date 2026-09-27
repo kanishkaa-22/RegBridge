@@ -16,16 +16,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
  * A suggested or decided link between a requirement and an artifact.
- * Immutable until the review feature adds approve / reject.
+ * Only the decision can change (status, reviewer, reviewed_at, comment): every other column
+ * is updatable = false, and @DynamicUpdate puts only changed columns in the UPDATE.
+ * The database (V2 trigger) additionally makes a decision final.
  */
 @Entity
-@Immutable
+@DynamicUpdate
 @Table(name = "mapping")
 public class Mapping {
 
@@ -34,11 +36,11 @@ public class Mapping {
 	private UUID id;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "requirement_id", nullable = false)
+	@JoinColumn(name = "requirement_id", nullable = false, updatable = false)
 	private Requirement requirement;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "artifact_id", nullable = false)
+	@JoinColumn(name = "artifact_id", nullable = false, updatable = false)
 	private Artifact artifact;
 
 	// Native PostgreSQL enums: bound as the enum type, not as varchar.
@@ -49,11 +51,11 @@ public class Mapping {
 
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.NAMED_ENUM)
-	@Column(name = "origin", columnDefinition = "mapping_origin", nullable = false)
+	@Column(name = "origin", columnDefinition = "mapping_origin", nullable = false, updatable = false)
 	private MappingOrigin origin;
 
 	// numeric(4,3): BigDecimal keeps 0.870 exact.
-	@Column(name = "confidence", precision = 4, scale = 3)
+	@Column(name = "confidence", precision = 4, scale = 3, updatable = false)
 	private BigDecimal confidence;
 
 	@ManyToOne(fetch = FetchType.LAZY)
@@ -67,19 +69,37 @@ public class Mapping {
 	private String comment;
 
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "created_by")
+	@JoinColumn(name = "created_by", updatable = false)
 	private AppUser createdBy;
 
-	@Column(name = "is_synthetic", nullable = false)
+	@Column(name = "is_synthetic", nullable = false, updatable = false)
 	private boolean synthetic;
 
-	@Column(name = "created_at", nullable = false)
+	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
-	@Column(name = "updated_at", nullable = false)
+	// Set by the mapping_updated_at trigger, never by Java.
+	@Column(name = "updated_at", nullable = false, updatable = false)
 	private Instant updatedAt;
 
 	protected Mapping() {
+	}
+
+	/**
+	 * Records a human decision. The service checks all rules first and reports them as
+	 * friendly errors; these checks are the last line in Java before the database's own.
+	 */
+	void decide(MappingStatus decision, AppUser reviewer, Instant reviewedAt, String comment) {
+		if (decision == MappingStatus.pending) {
+			throw new IllegalArgumentException("A decision must be approved or rejected");
+		}
+		if (status != MappingStatus.pending) {
+			throw new IllegalStateException("Mapping " + id + " is already " + status);
+		}
+		this.status = decision;
+		this.reviewer = reviewer;
+		this.reviewedAt = reviewedAt;
+		this.comment = comment;
 	}
 
 	public UUID getId() { return id; }

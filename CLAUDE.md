@@ -20,8 +20,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Audit log: append-only, written by database triggers on every table
 
 ## Database
-- Schema: core/src/main/resources/db/migration/V1__init_schema.sql, applied by Flyway
-  when the app starts. Never edit it once applied; schema changes go in new
+- Schema: core/src/main/resources/db/migration/ (V1__init_schema.sql = base schema;
+  V2__mapping_decision_final.sql = approved/rejected decisions can't change), applied by Flyway
+  when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
   regbridge is still owned by postgres (to be revisited before real data is loaded).
@@ -31,7 +32,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   regbridge = real data only (later).
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
-  policies; a fictitious regulator with 10 requirements; AI-suggested mappings). All rows have is_synthetic =true. Load into regbridge_dev only,
+  policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
+  seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer). All rows have is_synthetic =true. Load into regbridge_dev only,
   after Flyway has created the schema. Never mix with real regulation data.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
@@ -51,14 +53,21 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 ## Security
 - Never hardcode passwords or secrets; read them from environment variables (e.g. DB_PASSWORD)
 - Keep local config files and .env in .gitignore
+- Dev-only identity: the X-User-Id header names the acting user until Spring Security is added.
+  It works only when regbridge.dev-auth.enabled=true (default false). Enable it only in
+  core/config/application-local.yml (git-ignored), run with the "local" profile:
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local". Never enable it anywhere else.
+- Write transactions set the audit actor with set_config('app.user_id', <user>, true)
+  (transaction-local, never session-wide: connections are pooled)
 - The app's database role must not have TRUNCATE on any table (TRUNCATE skips the audit
   triggers). regbridge_owner owns the tables, so this needs a separate runtime role
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migration V1
-- regbridge_dev rebuilt: owned by regbridge_owner, V1 applied by Flyway, seed data reloaded
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 + V2
+- regbridge_dev rebuilt: owned by regbridge_owner, V1 + V2 applied by Flyway, seed data reloaded
+- Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
+- Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
+  audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
-- Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
-- Next: Feature 2 — approve/reject with audit user

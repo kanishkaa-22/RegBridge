@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -17,9 +18,9 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace;
 
 /**
- * Runs the review-queue query against regbridge_dev (synthetic seed: 18 pending,
- * 1 approved, 1 rejected) and counts SQL statements to prove there is no N+1.
- * Needs the dev database and DB_PASSWORD until Testcontainers is added.
+ * Runs the review-queue query against regbridge_dev and counts SQL statements to prove
+ * there is no N+1. Expected sizes come from a live count, so manual decisions made in dev
+ * (Feature 2) don't break the test. Needs the dev database and DB_PASSWORD until Testcontainers.
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureTestDatabase(replace = Replace.NONE)
@@ -30,6 +31,9 @@ class MappingRepositoryTest {
 
 	@Autowired
 	private EntityManagerFactory entityManagerFactory;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	private Statistics statistics;
 
@@ -44,7 +48,7 @@ class MappingRepositoryTest {
 		List<MappingQueueRow> rows = mappingRepository.findQueueByStatus(MappingStatus.pending);
 
 		assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-		assertThat(rows).hasSize(18);
+		assertThat(rows).isNotEmpty().hasSize(countWithStatus(MappingStatus.pending));
 		assertThat(rows).allSatisfy(row -> {
 			assertThat(row.status()).isEqualTo(MappingStatus.pending);
 			assertThat(row.reviewerName()).isNull();   // LEFT JOIN keeps them
@@ -64,7 +68,8 @@ class MappingRepositoryTest {
 		List<MappingQueueRow> rows = mappingRepository.findQueueByStatus(MappingStatus.approved);
 
 		assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-		assertThat(rows).singleElement().satisfies(row -> {
+		assertThat(rows).isNotEmpty().hasSize(countWithStatus(MappingStatus.approved));
+		assertThat(rows).allSatisfy(row -> {
 			assertThat(row.reviewerName()).isNotBlank();
 			assertThat(row.reviewedAt()).isNotNull();
 		});
@@ -75,10 +80,20 @@ class MappingRepositoryTest {
 		List<MappingQueueRow> rows = mappingRepository.findQueueByStatus(MappingStatus.rejected);
 
 		assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
-		assertThat(rows).singleElement().satisfies(row -> {
+		assertThat(rows).isNotEmpty().hasSize(countWithStatus(MappingStatus.rejected));
+		assertThat(rows).allSatisfy(row -> {
 			assertThat(row.reviewerName()).isNotBlank();
 			assertThat(row.reviewedAt()).isNotNull();
 			assertThat(row.comment()).isNotBlank();
 		});
+	}
+
+	/** Live count, run after the statement-count assertion so it isn't counted. */
+	private int countWithStatus(MappingStatus status) {
+		Number count = (Number) entityManager
+				.createNativeQuery("select count(*) from mapping where status = cast(:status as mapping_status)")
+				.setParameter("status", status.name())
+				.getSingleResult();
+		return count.intValue();
 	}
 }
