@@ -5,7 +5,8 @@ Context: Indian general insurance, regulated by IRDAI; aligned with Guidewire-st
 Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g. IRDAI) is loaded as data, not hardcoded in the schema.
 
 ## Tech stack
-- Core backend: Java 25 (LTS), Spring Boot, Spring Data JPA, Maven (use the Maven wrapper)
+- Core backend: Java 25 (LTS), Spring Boot 4.1.1, Spring Data JPA, Maven (use the Maven wrapper)
+- Java project lives in core/ (package com.regbridge.core); run it with core/mvnw
 - Database: PostgreSQL 18
 - Schema changes: Flyway migrations only (V1__..., V2__...); never edit an applied migration
 - AI service (later): Python, FastAPI, separate service called by the Java backend over HTTP
@@ -19,15 +20,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Audit log: append-only, written by database triggers on every table
 
 ## Database
-- Schema draft: docs/schema-draft.sql. For now, load it manually with psql into
-  regbridge_dev to test it with the seed data. Once it works, it becomes Flyway
-  migration V1; after that, schema changes go through new migrations only.
+- Schema: core/src/main/resources/db/migration/V1__init_schema.sql, applied by Flyway
+  when the app starts. Never edit it once applied; schema changes go in new
+  migrations (V2__..., V3__...).
+- Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
+  regbridge is still owned by postgres (to be revisited before real data is loaded).
+  The app reads DB_URL, DB_USER (default regbridge_owner) and DB_PASSWORD from the
+  environment; DB_URL defaults to regbridge_dev.
 - Databases: regbridge_dev = development with synthetic data (use this now);
   regbridge = real data only (later).
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
   policies; a fictitious regulator with 10 requirements; AI-suggested mappings). All rows have is_synthetic =true. Load into regbridge_dev only,
-  after the schema exists. Never mix with real regulation data.
+  after Flyway has created the schema. Never mix with real regulation data.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
@@ -47,10 +52,11 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Never hardcode passwords or secrets; read them from environment variables (e.g. DB_PASSWORD)
 - Keep local config files and .env in .gitignore
 - The app's database role must not have TRUNCATE on any table (TRUNCATE skips the audit
-  triggers). To be enforced with a dedicated role and grants in a later migration.
+  triggers). regbridge_owner owns the tables, so this needs a separate runtime role
+  with restricted grants, added in a later migration.
 
 ## Current stage
-- Schema (docs/schema-draft.sql) and IRDAI synthetic data loaded into regbridge_dev
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migration V1
+- regbridge_dev rebuilt: owned by regbridge_owner, V1 applied by Flyway, seed data reloaded
 - regbridge (real data) is still empty
-- Next: Spring Boot project with Flyway; schema-draft.sql becomes V1__init_schema.sql
 - Later: real-time data sources for IRDAI regulations and artifacts

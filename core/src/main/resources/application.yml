@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: regbridge-core
+
+  # Connection details come from environment variables; the password has no default.
+  # DB_URL defaults to the development database, never to the real-data one.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/regbridge_dev}
+    username: ${DB_USER:regbridge_owner}
+    password: ${DB_PASSWORD}
+
+  # Flyway owns the schema (db/migration/V1__init_schema.sql, V2__..., ...).
+  flyway:
+    enabled: true
+
+  jpa:
+    # Hibernate only checks that entities match the schema; it never changes it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

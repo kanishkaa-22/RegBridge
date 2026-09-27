@@ -1,5 +1,5 @@
 -- =====================================================================
--- RegBridge — PostgreSQL schema draft (becomes Flyway V1 once tested)
+-- RegBridge — Flyway V1: initial schema (never edit once applied; add V2__... instead)
 -- Target: PostgreSQL 18
 -- Scope : Indian general insurance, regulated by IRDAI. Currency INR.
 --
