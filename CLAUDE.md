@@ -28,8 +28,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   regbridge is still owned by postgres (to be revisited before real data is loaded).
   The app reads DB_URL, DB_USER (default regbridge_owner) and DB_PASSWORD from the
   environment; DB_URL defaults to regbridge_dev.
-- Databases: regbridge_dev = development with synthetic data (use this now);
-  regbridge = real data only (later).
+- Databases: regbridge_dev = manual testing with synthetic data (running the app, curl);
+  never used by automated tests. regbridge = real data only (later).
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
   policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
@@ -38,6 +38,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
+
+## Testing rules
+- Run tests from core/: .\mvnw.cmd test. Docker Desktop must be running; database tests use
+  a throwaway PostgreSQL 18 container (Testcontainers, image postgres:18). No DB_PASSWORD needed.
+- Database tests use @WithPostgres (one shared container per test run; Flyway applies all
+  migrations; seed-data.sql is loaded once via psql in the container).
+- Seed rows may only be changed in transactions that roll back.
+- Tests that commit may only commit rows they created themselves.
+- Count assertions use live counts, never fixed numbers.
+- No @DirtiesContext (it would stop the shared container under other test contexts).
+- regbridge_dev is for manual testing only; tests can't reach it (src/test/resources/config/application.yml).
+- The test JVM runs in UTC (maven-surefire-plugin argLine): the container rejects the
+  Windows JVM's default zone name Asia/Calcutta.
 
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
@@ -69,5 +82,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
+- Tests: database tests run on a throwaway PostgreSQL 18 container (Testcontainers), never on regbridge_dev
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
+
+## Open items
+- Before any deployment: fix the app's time zone. On Windows the JVM's default zone can be the
+  old alias Asia/Calcutta, which PostgreSQL on Debian 13 (e.g. the postgres:18 image) rejects at
+  connect ("invalid value for parameter TimeZone"). Run the app with -Duser.timezone=Asia/Kolkata
+  or UTC (decide which), and test the app against such a server. Tests already run in UTC.

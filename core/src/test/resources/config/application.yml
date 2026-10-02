@@ -1,0 +1,8 @@
+# TESTS ONLY. Spring Boot reads classpath:/config/ in addition to the main application.yml,
+# and these values win. Database tests use @WithPostgres, whose @ServiceConnection replaces
+# this datasource with the Testcontainers database. A test that forgets @WithPostgres fails on
+# this unreachable host instead of falling back to regbridge_dev, and no DB_PASSWORD is needed.
+spring:
+  datasource:
+    url: jdbc:postgresql://tests-must-use-testcontainers.invalid:5432/none
+    password: not-used-in-tests

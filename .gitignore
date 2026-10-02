@@ -5,3 +5,6 @@
 *.local.yaml
 *.local.properties
 application-local.*
+
+# Editor settings (local only)
+.vscode/

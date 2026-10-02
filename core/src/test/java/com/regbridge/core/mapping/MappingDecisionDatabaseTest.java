@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Runs the decision service against regbridge_dev (PostgreSQL 18, V1 + V2, synthetic seed).
- * Every test runs in a transaction that is ROLLED BACK at the end, so no decision and no
- * audit row is left behind. Needs the dev database and DB_PASSWORD until Testcontainers.
+ * Runs the decision service against the seeded test container (PostgreSQL 18, V1 + V2).
+ * It changes seed rows, so every test runs in a transaction that is ROLLED BACK at the end:
+ * the shared seed stays as it was for the other test classes.
  */
 @SpringBootTest
+@WithPostgres
 @Transactional
 class MappingDecisionDatabaseTest {
 

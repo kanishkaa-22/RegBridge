@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
+import com.regbridge.core.testsupport.WithPostgres;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
@@ -18,12 +19,13 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace;
 
 /**
- * Runs the review-queue query against regbridge_dev and counts SQL statements to prove
- * there is no N+1. Expected sizes come from a live count, so manual decisions made in dev
- * (Feature 2) don't break the test. Needs the dev database and DB_PASSWORD until Testcontainers.
+ * Runs the review-queue query against the seeded test container and counts SQL statements to
+ * prove there is no N+1. Expected sizes come from a live count. @DataJpaTest rolls back each test.
+ * replace = NONE: keep the container datasource instead of looking for an embedded database.
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureTestDatabase(replace = Replace.NONE)
+@WithPostgres
 class MappingRepositoryTest {
 
 	@Autowired
