@@ -41,4 +41,14 @@ public class MappingQueries {
 				.setParameter("requirementId", requirementId)
 				.getResultList();
 	}
+
+	/** Every mapping that points to one artifact (this version only), in queue order. */
+	public List<MappingQueueRow> forArtifact(UUID artifactId) {
+		return entityManager.createQuery(MappingRepository.QUEUE_SELECT + """
+				where a.id = :artifactId
+				order by m.createdAt, m.confidence desc nulls last, m.id
+				""", MappingQueueRow.class)
+				.setParameter("artifactId", artifactId)
+				.getResultList();
+	}
 }

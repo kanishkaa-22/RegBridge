@@ -24,6 +24,14 @@ public class Product {
 	@Column(name = "name", nullable = false)
 	private String name;
 
+	// e.g. 'motor_commercial', 'employees_compensation', 'liability' (free text in V1)
+	@Column(name = "line_of_business")
+	private String lineOfBusiness;
+
+	// 'IN' = India-wide, 'IN-XX' = one state (CHECK in V1)
+	@Column(name = "jurisdiction", nullable = false)
+	private String jurisdiction;
+
 	@Column(name = "is_synthetic", nullable = false)
 	private boolean synthetic;
 
@@ -33,5 +41,7 @@ public class Product {
 	public UUID getId() { return id; }
 	public String getCode() { return code; }
 	public String getName() { return name; }
+	public String getLineOfBusiness() { return lineOfBusiness; }
+	public String getJurisdiction() { return jurisdiction; }
 	public boolean isSynthetic() { return synthetic; }
 }

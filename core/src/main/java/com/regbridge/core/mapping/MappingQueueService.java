@@ -45,6 +45,13 @@ public class MappingQueueService {
 				.toList();
 	}
 
+	/** All mappings pointing to one artifact version (embedded in the artifact detail). */
+	public List<MappingQueueItem> listForArtifact(UUID artifactId) {
+		return mappingQueries.forArtifact(artifactId).stream()
+				.map(MappingQueueService::toItem)
+				.toList();
+	}
+
 	static MappingQueueItem toItem(MappingQueueRow row) {
 		return new MappingQueueItem(
 				row.id(),

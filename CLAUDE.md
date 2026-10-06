@@ -97,7 +97,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Tests: database tests run on a throwaway PostgreSQL 18 container (Testcontainers), never on regbridge_dev
 - Browse API Part A: GET /api/regulations (+ /{id}), GET /api/requirements (+ /{id}; q = keyword
   search on search_tsv, ranked by ts_rank_cd); GET /api/mappings now returns a PageResponse
-- Next: browse API Part B (products and artifacts)
+- Browse API Part B: GET /api/products (+ /{id}), GET /api/artifacts (+ /{id}; filters productId,
+  type, inForceOn = effective <= date < expiration; detail has body, attributes as raw JSON,
+  all versions of the code, and its mappings)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 

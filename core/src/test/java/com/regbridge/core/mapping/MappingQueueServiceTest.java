@@ -164,6 +164,16 @@ class MappingQueueServiceTest {
 		verify(mappingQueries).forRequirement(requirementId);
 	}
 
+	@Test
+	void listForArtifactMapsEveryRow() {
+		UUID artifactId = UUID.randomUUID();
+		when(mappingQueries.forArtifact(artifactId)).thenReturn(List.of(rowWithSection("Regulation 8(2)")));
+
+		assertThat(service.listForArtifact(artifactId)).singleElement()
+				.satisfies(item -> assertThat(item.requirement().section()).isEqualTo("Regulation 8(2)"));
+		verify(mappingQueries).forArtifact(artifactId);
+	}
+
 	private void givenQueue(MappingStatus status, List<MappingQueueRow> rows) {
 		givenQueue(status, rows, FIRST_PAGE, rows.size());
 	}
