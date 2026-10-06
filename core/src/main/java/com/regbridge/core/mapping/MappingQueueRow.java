@@ -26,5 +26,6 @@ public record MappingQueueRow(
 		ArtifactType artifactType,
 		String artifactCode,
 		int artifactVersion,
-		String artifactTitle) {
+		String artifactTitle,
+		boolean synthetic) {
 }

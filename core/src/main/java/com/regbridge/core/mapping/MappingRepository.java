@@ -1,6 +1,5 @@
 package com.regbridge.core.mapping;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,7 +24,7 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			    m.id, m.status, m.origin, m.confidence,
 			    u.displayName, m.reviewedAt, m.comment,
 			    g.citation, r.section, r.verbatimText, r.current,
-			    p.code, a.type, a.artifactCode, a.version, a.title)
+			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic)
 			from Mapping m
 			join m.requirement r
 			join r.regulation g
@@ -33,16 +32,6 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			join a.product p
 			left join m.reviewer u
 			""";
-
-	/**
-	 * The review queue for one status.
-	 * Oldest first; ties broken by highest confidence, then id, so the order is stable.
-	 */
-	@Query(QUEUE_SELECT + """
-			where m.status = :status
-			order by m.createdAt, m.confidence desc nulls last, m.id
-			""")
-	List<MappingQueueRow> findQueueByStatus(@Param("status") MappingStatus status);
 
 	/** One mapping in the queue shape, e.g. to return it after a decision. */
 	@Query(QUEUE_SELECT + "where m.id = :id")

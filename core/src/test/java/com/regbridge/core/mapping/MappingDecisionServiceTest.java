@@ -318,6 +318,6 @@ class MappingDecisionServiceTest {
 						mapping.getReviewer() == null ? null : mapping.getReviewer().getDisplayName(),
 						mapping.getReviewedAt(), mapping.getComment(),
 						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true,
-						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet")));
+						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true)));
 	}
 }

@@ -18,3 +18,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+  # Every list endpoint: ?page=0&size=20&sort=key,asc. Page index is 0-based; a size above
+  # the maximum is silently capped (the response's "size" shows what was used).
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100

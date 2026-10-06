@@ -1,8 +1,12 @@
 package com.regbridge.core.mapping;
 
 import static com.regbridge.core.TestEntities.user;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,21 +17,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
 import com.regbridge.core.common.auth.DevAuthUserIdResolver;
+import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
 import com.regbridge.core.mapping.MappingQueueItem.RequirementSummary;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import com.regbridge.core.user.UserNotFoundException;
 import com.regbridge.core.user.UserRole;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -168,6 +176,49 @@ class MappingControllerTest {
 	}
 
 	@Test
+	void queueReturnsThePageObjectNotABareArray() throws Exception {
+		when(queueService.listByStatus(eq(MappingStatus.approved), any())).thenReturn(new PageResponse<>(
+				List.of(approvedItem()), 0, 20, 1, 1, false, List.of("createdAt,asc", "confidence,desc", "id,asc")));
+
+		mvc.perform(get("/api/mappings").param("status", "approved"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].id").value(MAPPING.toString()))
+				.andExpect(jsonPath("$.items[0].synthetic").value(true))
+				.andExpect(jsonPath("$.page").value(0))
+				.andExpect(jsonPath("$.size").value(20))
+				.andExpect(jsonPath("$.totalItems").value(1))
+				.andExpect(jsonPath("$.totalPages").value(1))
+				.andExpect(jsonPath("$.hasNext").value(false))
+				.andExpect(jsonPath("$.sort[2]").value("id,asc"));
+	}
+
+	@Test
+	void queuePagingParametersReachTheServiceAndSizeIsCappedAt100() throws Exception {
+		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+		when(queueService.listByStatus(eq(MappingStatus.pending), pageable.capture()))
+				.thenReturn(new PageResponse<>(List.of(), 3, 100, 0, 0, false, List.of("id,asc")));
+
+		mvc.perform(get("/api/mappings").param("page", "3").param("size", "500").param("sort", "confidence,desc"))
+				.andExpect(status().isOk());
+
+		assertPageable(pageable.getValue(), 3, 100, "confidence", false);
+	}
+
+	@Test
+	void queueDefaultsToPage0Size20() throws Exception {
+		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+		when(queueService.listByStatus(eq(MappingStatus.pending), pageable.capture()))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0, false, List.of("id,asc")));
+
+		mvc.perform(get("/api/mappings")).andExpect(status().isOk());
+
+		verify(queueService).listByStatus(eq(MappingStatus.pending), any());
+		assertThat(pageable.getValue().getPageNumber()).isZero();
+		assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
+		assertThat(pageable.getValue().getSort().isUnsorted()).isTrue();
+	}
+
+	@Test
 	void unknownStatusOnQueueIs400ListingAllowedValues() throws Exception {
 		mvc.perform(get("/api/mappings").param("status", "maybe"))
 				.andExpect(status().isBadRequest())
@@ -195,11 +246,18 @@ class MappingControllerTest {
 				.andExpect(content().string(not(containsString("mapping_check"))));
 	}
 
+	private static void assertPageable(Pageable pageable, int page, int size, String sortKey, boolean ascending) {
+		assertThat(pageable.getPageNumber()).isEqualTo(page);
+		assertThat(pageable.getPageSize()).isEqualTo(size);
+		assertThat(pageable.getSort().getOrderFor(sortKey)).isNotNull()
+				.extracting(order -> order.isAscending()).isEqualTo(ascending);
+	}
+
 	private static MappingQueueItem approvedItem() {
 		return new MappingQueueItem(MAPPING, MappingStatus.approved, MappingOrigin.ai_suggested,
 				new BigDecimal("0.930"), "Synthetic Reviewer A", Instant.parse("2026-09-27T10:15:02.123456Z"),
 				"CIS covers all listed items.",
 				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
-				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"));
+				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true);
 	}
 }

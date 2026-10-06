@@ -52,6 +52,18 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - The test JVM runs in UTC (maven-surefire-plugin argLine): the container rejects the
   Windows JVM's default zone name Asia/Calcutta.
 
+## API conventions
+- Read endpoints return DTOs (never entities); each list or detail runs a fixed number of SQL
+  statements (no N+1), proven by statement-count tests.
+- Every list is paged: ?page=0&size=20&sort=key,asc. Page index is 0-based; default size 20,
+  maximum 100 (larger sizes are silently capped). Response shape (PageResponse):
+  {items, page, size, totalItems, totalPages, hasNext, sort}.
+- Sort keys are whitelisted per endpoint (unknown key = 400 listing the allowed ones); the id is
+  always appended last so the order is stable.
+- Every DTO shows synthetic (true for seed data).
+- Errors are Problem Details (RFC 9457) with type urn:regbridge:problem:<name>; unknown ids in
+  detail endpoints return <resource>-not-found (404).
+
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
 - Requirement text is stored verbatim and never altered
@@ -83,6 +95,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
 - Tests: database tests run on a throwaway PostgreSQL 18 container (Testcontainers), never on regbridge_dev
+- Browse API Part A: GET /api/regulations (+ /{id}), GET /api/requirements (+ /{id}; q = keyword
+  search on search_tsv, ranked by ts_rank_cd); GET /api/mappings now returns a PageResponse
+- Next: browse API Part B (products and artifacts)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -91,3 +106,5 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   old alias Asia/Calcutta, which PostgreSQL on Debian 13 (e.g. the postgres:18 image) rejects at
   connect ("invalid value for parameter TimeZone"). Run the app with -Duser.timezone=Asia/Kolkata
   or UTC (decide which), and test the app against such a server. Tests already run in UTC.
+- Section sorting is text-based: "Regulation 10" sorts before "Regulation 2" (PostgreSQL text
+  order). Natural ordering needs a parsed sort key (e.g. a generated column); not done yet.

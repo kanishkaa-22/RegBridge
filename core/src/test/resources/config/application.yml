@@ -6,3 +6,14 @@ spring:
   datasource:
     url: jdbc:postgresql://tests-must-use-testcontainers.invalid:5432/none
     password: not-used-in-tests
+  # Hibernate statistics for every database test, so statement counts can be checked
+  # (and all database test classes keep sharing one Spring context).
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
+
+logging:
+  level:
+    # Statistics would otherwise print a metrics block after every session.
+    org.hibernate.engine.internal.StatisticalLoggingSessionEventListener: warn

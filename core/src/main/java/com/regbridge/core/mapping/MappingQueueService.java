@@ -1,9 +1,15 @@
 package com.regbridge.core.mapping;
 
 import java.util.List;
+import java.util.UUID;
 
+import com.regbridge.core.common.web.PageResponse;
+import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
 import com.regbridge.core.mapping.MappingQueueItem.RequirementSummary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,14 +18,29 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class MappingQueueService {
 
-	private final MappingRepository mappingRepository;
+	/** Allowed sort keys. Default: oldest first, then highest confidence (then id, always). */
+	static final SortOptions SORT = SortOptions.of("m.id",
+			List.of(SortOptions.key("createdAt", "m.createdAt"),
+					SortOptions.nullableKey("confidence", "m.confidence"),
+					SortOptions.nullableKey("reviewedAt", "m.reviewedAt")),
+			Sort.by(Sort.Order.asc("createdAt"), Sort.Order.desc("confidence")));
 
-	public MappingQueueService(MappingRepository mappingRepository) {
-		this.mappingRepository = mappingRepository;
+	private final MappingQueries mappingQueries;
+
+	public MappingQueueService(MappingQueries mappingQueries) {
+		this.mappingQueries = mappingQueries;
 	}
 
-	public List<MappingQueueItem> listByStatus(MappingStatus status) {
-		return mappingRepository.findQueueByStatus(status).stream()
+	/** One page of the review queue for a status. */
+	public PageResponse<MappingQueueItem> listByStatus(MappingStatus status, Pageable pageable) {
+		SortOptions.Resolved sort = SORT.resolve(pageable.getSort());
+		Page<MappingQueueItem> page = mappingQueries.queue(status, sort, pageable).map(MappingQueueService::toItem);
+		return PageResponse.of(page, sort.applied());
+	}
+
+	/** All mappings pointing to one requirement (embedded in the requirement detail). */
+	public List<MappingQueueItem> listForRequirement(UUID requirementId) {
+		return mappingQueries.forRequirement(requirementId).stream()
 				.map(MappingQueueService::toItem)
 				.toList();
 	}
@@ -43,6 +64,7 @@ public class MappingQueueService {
 						row.artifactType(),
 						row.artifactCode(),
 						row.artifactVersion(),
-						row.artifactTitle()));
+						row.artifactTitle()),
+				row.synthetic());
 	}
 }

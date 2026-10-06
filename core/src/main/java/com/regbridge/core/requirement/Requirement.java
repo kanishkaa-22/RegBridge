@@ -44,6 +44,10 @@ public class Requirement {
 	@Column(name = "retrieval_date", nullable = false)
 	private Instant retrievalDate;
 
+	// The older version this row replaces (null for a first version). Unique in V1.
+	@Column(name = "supersedes_id")
+	private UUID supersedesId;
+
 	@Column(name = "is_current", nullable = false)
 	private boolean current;
 
@@ -63,6 +67,7 @@ public class Requirement {
 	public String getSource() { return source; }
 	public String getUrl() { return url; }
 	public Instant getRetrievalDate() { return retrievalDate; }
+	public UUID getSupersedesId() { return supersedesId; }
 	public boolean isCurrent() { return current; }
 	public boolean isSynthetic() { return synthetic; }
 	public Instant getCreatedAt() { return createdAt; }

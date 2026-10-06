@@ -1,9 +1,10 @@
 package com.regbridge.core.mapping;
 
-import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.common.auth.DevAuthUserIdResolver;
+import com.regbridge.core.common.web.PageResponse;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +30,14 @@ public class MappingController {
 		this.userIdResolver = userIdResolver;
 	}
 
-	/** GET /api/mappings?status=pending|approved|rejected (default pending; unknown value = 400). */
+	/**
+	 * GET /api/mappings?status=pending|approved|rejected&page=&size=&sort=
+	 * (default pending; unknown status = 400). Returns one page (PageResponse).
+	 */
 	@GetMapping
-	public List<MappingQueueItem> list(@RequestParam(defaultValue = "pending") MappingStatus status) {
-		return mappingQueueService.listByStatus(status);
+	public PageResponse<MappingQueueItem> list(@RequestParam(defaultValue = "pending") MappingStatus status,
+			Pageable pageable) {
+		return mappingQueueService.listByStatus(status, pageable);
 	}
 
 	/** POST /api/mappings/{id}/approve, optional body {"comment": "..."}. */
