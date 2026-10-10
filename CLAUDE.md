@@ -69,6 +69,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   (incl. maker-checker), 404 unknown id, 409 conflict with existing state (already decided,
   already exists), 422 a business rule about what is referenced (superseded requirement,
   expired artifact, synthetic/real mix).
+- Timestamps: API fields such as "at", "reviewedAt", "retrievalDate" are UTC (…Z). Exception:
+  values inside an audit history's "changes" are shown exactly as stored in the audit log
+  (raw JSON, may carry the database offset +05:30); the event's "at" is UTC.
 
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
@@ -114,6 +117,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   one cell per current requirement x product; covered / pending / uncovered (+ reason) as of
   ?asOf (default today in India); regulations not in effect are left out (summary lists the
   upcoming ones); applicability is "assumed"; logic in coverage_cells(as_of) (V4)
+- Audit history: GET /api/mappings/{id}/history (timeline from audit_log only, oldest first,
+  plain-language summaries, changed fields; current state from the latest event; deleted
+  mappings still answered; 2 SQL statements). Generic AuditQueries.historyById(table, id) ready
+  for other tables; a general history endpoint comes later
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -135,3 +142,5 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - coverage_cells(as_of) computes every requirement x product cell, then callers filter and page:
   fine for thousands of cells; with large real IRDAI data it may need a precomputed (materialized)
   table or incremental refresh.
+- Audit history (GET /api/mappings/{id}/history) is open to every caller in dev, like the other
+  GETs. Once real authentication exists, restrict it by role (it shows who did what, with names).

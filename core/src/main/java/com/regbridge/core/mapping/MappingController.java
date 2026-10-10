@@ -24,14 +24,16 @@ public class MappingController {
 	private final MappingQueueService mappingQueueService;
 	private final MappingDecisionService mappingDecisionService;
 	private final ManualMappingService manualMappingService;
+	private final MappingHistoryService mappingHistoryService;
 	private final DevAuthUserIdResolver userIdResolver;
 
 	public MappingController(MappingQueueService mappingQueueService,
 			MappingDecisionService mappingDecisionService, ManualMappingService manualMappingService,
-			DevAuthUserIdResolver userIdResolver) {
+			MappingHistoryService mappingHistoryService, DevAuthUserIdResolver userIdResolver) {
 		this.mappingQueueService = mappingQueueService;
 		this.mappingDecisionService = mappingDecisionService;
 		this.manualMappingService = manualMappingService;
+		this.mappingHistoryService = mappingHistoryService;
 		this.userIdResolver = userIdResolver;
 	}
 
@@ -49,6 +51,16 @@ public class MappingController {
 	@GetMapping("/{id}")
 	public MappingQueueItem get(@PathVariable UUID id) {
 		return mappingQueueService.get(id);
+	}
+
+	/**
+	 * GET /api/mappings/{id}/history: the mapping's timeline from the audit log, oldest first, with its
+	 * current state on top. Deleted mappings are still answered; 404 only if the id was never audited.
+	 * Open to everyone in dev, like the other GETs (to be restricted by role with real authentication).
+	 */
+	@GetMapping("/{id}/history")
+	public MappingHistory history(@PathVariable UUID id) {
+		return mappingHistoryService.history(id);
 	}
 
 	/**

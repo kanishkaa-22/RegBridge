@@ -39,6 +39,9 @@ class MappingControllerDevAuthDisabledTest {
 	@MockitoBean
 	private ManualMappingService manualMappingService;
 
+	@MockitoBean
+	private MappingHistoryService historyService;
+
 	@Test
 	void approveIsRefusedEvenWithAValidReviewerHeader() throws Exception {
 		mvc.perform(post("/api/mappings/" + MAPPING + "/approve").header("X-User-Id", REVIEWER_A))

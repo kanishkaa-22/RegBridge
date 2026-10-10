@@ -66,6 +66,9 @@ class MappingControllerTest {
 	@MockitoBean
 	private ManualMappingService manualMappingService;
 
+	@MockitoBean
+	private MappingHistoryService historyService;
+
 	@Test
 	void approveReturnsTheUpdatedMappingInTheQueueShape() throws Exception {
 		when(decisionService.approve(MAPPING, USER, "CIS covers all listed items.")).thenReturn(approvedItem());
@@ -309,6 +312,47 @@ class MappingControllerTest {
 				.andExpect(jsonPath("$.detail").value("Synthetic Reviewer A created mapping " + MAPPING
 						+ "; another reviewer must approve or reject it."))
 				.andExpect(jsonPath("$.createdBy").value("Synthetic Reviewer A"));
+	}
+
+	@Test
+	void historyShowsCurrentStateAndEventsWithChangesAsRealJson() throws Exception {
+		UUID reviewerB = UUID.fromString("62437ca3-149a-5837-bfa8-6b09250b5cd8");
+		when(historyService.history(MAPPING)).thenReturn(new MappingHistory(MAPPING,
+				new MappingHistory.Current(MappingStatus.approved, MappingOrigin.manual, null,
+						new MappingHistory.RequirementRef(UUID.randomUUID(), "SYN-IRA/REG/2025/03", "Regulation 17(1)"),
+						new MappingHistory.ArtifactRef(UUID.randomUUID(), "SYN-CVP", "CVP-W01", 2),
+						new MappingHistory.Person(USER, "Synthetic Reviewer A"),
+						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
+						Instant.parse("2026-10-10T05:11:56.420576Z"), "Covers it.", null, false, true, 3439),
+				List.of(new MappingHistory.Event(3439, "UPDATE", Instant.parse("2026-10-10T05:11:56.405952Z"),
+						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
+						"Approved by Synthetic Reviewer B without a comment.",
+						"[{\"field\": \"reviewed_at\", \"old\": null, \"new\": \"2026-10-10T10:41:56.420576+05:30\"}, "
+								+ "{\"field\": \"status\", \"old\": \"pending\", \"new\": \"approved\"}]"))));
+
+		mvc.perform(get("/api/mappings/" + MAPPING + "/history"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.mappingId").value(MAPPING.toString()))
+				.andExpect(jsonPath("$.current.status").value("approved"))
+				.andExpect(jsonPath("$.current.reviewer.name").value("Synthetic Reviewer B"))
+				.andExpect(jsonPath("$.current.artifact.code").value("CVP-W01"))
+				.andExpect(jsonPath("$.current.deleted").value(false))
+				.andExpect(jsonPath("$.events[0].summary").value("Approved by Synthetic Reviewer B without a comment."))
+				.andExpect(jsonPath("$.events[0].at").value("2026-10-10T05:11:56.405952Z"))
+				// changes are real JSON values, not an escaped string; timestamps inside as stored (+05:30)
+				.andExpect(jsonPath("$.events[0].changes[0].field").value("reviewed_at"))
+				.andExpect(jsonPath("$.events[0].changes[0].new").value("2026-10-10T10:41:56.420576+05:30"))
+				.andExpect(jsonPath("$.events[0].changes[1].old").value("pending"));
+	}
+
+	@Test
+	void historyOfAnUnknownMappingIs404() throws Exception {
+		UUID unknown = UUID.randomUUID();
+		when(historyService.history(unknown)).thenThrow(new MappingNotFoundException(unknown));
+
+		mvc.perform(get("/api/mappings/" + unknown + "/history"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "mapping-not-found"));
 	}
 
 	@Test
