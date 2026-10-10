@@ -1,14 +1,13 @@
 package com.regbridge.core.mapping;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.Artifact;
 import com.regbridge.core.common.db.TransactionSettings;
+import com.regbridge.core.common.time.BusinessDate;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.requirement.Requirement;
@@ -29,22 +28,19 @@ public class ManualMappingService {
 	static final int MAX_NOTE_LENGTH = 2000;
 	static final Duration LOCK_TIMEOUT = Duration.ofSeconds(3);
 
-	/** "Today" for artifact validity is the Indian date, whatever the server's time zone. */
-	static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
-
 	private final ReviewerAccess reviewerAccess;
 	private final MappingCreateQueries queries;
 	private final MappingRepository mappingRepository;
 	private final TransactionSettings transactionSettings;
-	private final Clock clock;
+	private final BusinessDate businessDate;
 
 	public ManualMappingService(ReviewerAccess reviewerAccess, MappingCreateQueries queries,
-			MappingRepository mappingRepository, TransactionSettings transactionSettings, Clock clock) {
+			MappingRepository mappingRepository, TransactionSettings transactionSettings, BusinessDate businessDate) {
 		this.reviewerAccess = reviewerAccess;
 		this.queries = queries;
 		this.mappingRepository = mappingRepository;
 		this.transactionSettings = transactionSettings;
-		this.clock = clock;
+		this.businessDate = businessDate;
 	}
 
 	@Transactional
@@ -72,7 +68,7 @@ public class ManualMappingService {
 		// 5-6. The artifact must exist and not be expired (in force today or starting later)
 		Artifact artifact = queries.findArtifact(request.artifactId())
 				.orElseThrow(() -> new ResourceNotFoundException("artifact", request.artifactId()));
-		LocalDate today = LocalDate.ofInstant(clock.instant(), BUSINESS_ZONE);
+		LocalDate today = businessDate.today();   // the Indian date
 		if (artifact.getExpirationDate() != null && !artifact.getExpirationDate().isAfter(today)) {
 			Optional<Artifact> inForce = queries.versionInForce(artifact, today);
 			throw new ArtifactExpiredException(artifact.getId(), artifact.getArtifactCode(), artifact.getVersion(),

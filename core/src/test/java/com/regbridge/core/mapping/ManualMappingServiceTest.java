@@ -24,6 +24,7 @@ import java.util.UUID;
 import com.regbridge.core.artifact.Artifact;
 import com.regbridge.core.artifact.ArtifactType;
 import com.regbridge.core.common.db.TransactionSettings;
+import com.regbridge.core.common.time.BusinessDate;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.requirement.Requirement;
@@ -297,7 +298,7 @@ class ManualMappingServiceTest {
 
 	private ManualMappingService serviceAt(Instant now) {
 		return new ManualMappingService(new ReviewerAccess(userRepository), queries, mappingRepository,
-				transactionSettings, Clock.fixed(now, ZoneOffset.UTC));
+				transactionSettings, new BusinessDate(Clock.fixed(now, ZoneOffset.UTC)));
 	}
 
 	private CreateMappingRequest request(String note) {

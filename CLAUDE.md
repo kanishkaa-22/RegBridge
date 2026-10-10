@@ -23,7 +23,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Schema: core/src/main/resources/db/migration/ (V1__init_schema.sql = base schema;
   V2__mapping_decision_final.sql = approved/rejected decisions can't change;
   V3__manual_mappings_maker_checker.sql = note column, maker-checker and manual-needs-creator
-  CHECKs, note fixed after insert), applied by Flyway
+  CHECKs, note fixed after insert; V4__coverage_cells.sql = coverage_cells(as_of) function
+  replacing the old v_requirement_coverage view), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -95,8 +96,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 + V2
-- regbridge_dev rebuilt: owned by regbridge_owner, V1 + V2 applied by Flyway, seed data reloaded
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V4
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V4 applied by Flyway
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -109,6 +110,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Feature 3 done: POST /api/mappings (manual mapping, 201 + Location; pending; maker-checker;
   current requirement and non-expired artifact by Indian date; duplicate pair = 409),
   GET /api/mappings/{id}; queue DTO now shows createdByName and note
+- Coverage and gap report: GET /api/coverage/summary and GET /api/coverage (paged cells);
+  one cell per current requirement x product; covered / pending / uncovered (+ reason) as of
+  ?asOf (default today in India); regulations not in effect are left out (summary lists the
+  upcoming ones); applicability is "assumed"; logic in coverage_cells(as_of) (V4)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -123,3 +128,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   decisions are final). A deliberate "reopen" feature (new migration + audit trail) is needed later.
 - The future AI intake must use a dedicated non-reviewer service account as created_by (role
   viewer or a new service role), never a human reviewer: maker-checker relies on created_by.
+- Applicability (not-applicable decisions with maker-checker): the schema can't record that a
+  requirement doesn't apply to a product (e.g. free-look excludes motor), so the coverage report
+  assumes every current requirement applies to every product and "uncovered" can include such
+  pairs. Needs its own feature (table, reason, maker-checker, audit, seed) and a not_applicable status.
+- coverage_cells(as_of) computes every requirement x product cell, then callers filter and page:
+  fine for thousands of cells; with large real IRDAI data it may need a precomputed (materialized)
+  table or incremental refresh.
