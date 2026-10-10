@@ -2,6 +2,7 @@ package com.regbridge.core.common.web;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.UUID;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
  * Turns every error into Problem Details (RFC 9457, application/problem+json).
@@ -74,7 +76,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@Override
 	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-		return handleExceptionInternal(ex, invalidInput("Request body is not valid JSON."), headers, status, request);
+		return handleExceptionInternal(ex, invalidInput(describe(ex)), headers, status, request);
+	}
+
+	/** Names the field when a JSON value has the wrong type, e.g. "Field 'artifactId' must be a UUID." */
+	private static String describe(HttpMessageNotReadableException ex) {
+		if (ex.getMostSpecificCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()
+				&& mismatch.getPath().getLast().getPropertyName() != null && mismatch.getTargetType() != null) {
+			Class<?> type = mismatch.getTargetType();
+			String expected = type == UUID.class ? "a UUID" : type == String.class ? "a string" : "a " + type.getSimpleName();
+			return "Field '%s' must be %s.".formatted(mismatch.getPath().getLast().getPropertyName(), expected);
+		}
+		return "Request body is not valid JSON.";
 	}
 
 	private static String describe(MethodArgumentTypeMismatchException ex) {

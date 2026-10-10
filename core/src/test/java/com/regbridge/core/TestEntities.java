@@ -40,6 +40,12 @@ public final class TestEntities {
 		return mapping;
 	}
 
+	public static Mapping pendingMappingCreatedBy(AppUser creator) {
+		Mapping mapping = pendingMapping(true);
+		ReflectionTestUtils.setField(mapping, "createdBy", creator);
+		return mapping;
+	}
+
 	public static Mapping decidedMapping(MappingStatus status, AppUser reviewer, Instant reviewedAt, String comment) {
 		Mapping mapping = pendingMapping(true);
 		ReflectionTestUtils.setField(mapping, "status", status);

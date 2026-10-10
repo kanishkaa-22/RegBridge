@@ -49,7 +49,8 @@ class MappingQueueServiceTest {
 		MappingQueueRow row = new MappingQueueRow(id, MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.870"), null, null, null,
 				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, true,
-				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true);
+				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true,
+				"Synthetic data seeder", null);
 		givenQueue(MappingStatus.pending, List.of(row));
 
 		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending, FIRST_PAGE);
@@ -85,7 +86,8 @@ class MappingQueueServiceTest {
 				MappingOrigin.ai_suggested, new BigDecimal("0.610"),
 				"Synthetic Reviewer", reviewedAt, "Artifact covers a different obligation.",
 				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", false,
-				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false);
+				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false,
+				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.");
 		givenQueue(MappingStatus.rejected, List.of(row));
 
 		MappingQueueItem item = service.listByStatus(MappingStatus.rejected, FIRST_PAGE).items().getFirst();
@@ -96,6 +98,8 @@ class MappingQueueServiceTest {
 		assertThat(item.requirement().current()).isFalse();
 		assertThat(item.artifact().version()).isEqualTo(2);
 		assertThat(item.synthetic()).isFalse();
+		assertThat(item.createdByName()).isEqualTo("Synthetic Reviewer B");
+		assertThat(item.note()).isEqualTo("Manual: proposal form asks for the grievance contact.");
 	}
 
 	@Test
@@ -186,6 +190,6 @@ class MappingQueueServiceTest {
 		return new MappingQueueRow(UUID.randomUUID(), MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.800"), null, null, null,
 				"SYN-IRA/REG/2025/03", section, "text", true,
-				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true);
+				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic data seeder", null);
 	}
 }

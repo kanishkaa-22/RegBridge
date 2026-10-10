@@ -7,17 +7,15 @@ import java.util.UUID;
 
 import com.regbridge.core.common.db.TransactionSettings;
 import com.regbridge.core.user.AppUser;
-import com.regbridge.core.user.AppUserRepository;
 import com.regbridge.core.user.NotAllowedToReviewException;
-import com.regbridge.core.user.UserNotFoundException;
-import com.regbridge.core.user.UserRole;
+import com.regbridge.core.user.ReviewerAccess;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A human reviewer approves or rejects a pending mapping.
  * Every rule is checked here first, so callers get a clear error; the database
- * (CHECK constraints, V2 mapping_decision_final trigger) is the safety net.
+ * (CHECK constraints incl. V3 maker-checker, V2 mapping_decision_final trigger) is the safety net.
  */
 @Service
 public class MappingDecisionService {
@@ -26,14 +24,14 @@ public class MappingDecisionService {
 	static final Duration LOCK_TIMEOUT = Duration.ofSeconds(3);
 
 	private final MappingRepository mappingRepository;
-	private final AppUserRepository userRepository;
+	private final ReviewerAccess reviewerAccess;
 	private final TransactionSettings transactionSettings;
 	private final Clock clock;
 
-	public MappingDecisionService(MappingRepository mappingRepository, AppUserRepository userRepository,
+	public MappingDecisionService(MappingRepository mappingRepository, ReviewerAccess reviewerAccess,
 			TransactionSettings transactionSettings, Clock clock) {
 		this.mappingRepository = mappingRepository;
-		this.userRepository = userRepository;
+		this.reviewerAccess = reviewerAccess;
 		this.transactionSettings = transactionSettings;
 		this.clock = clock;
 	}
@@ -55,14 +53,7 @@ public class MappingDecisionService {
 	}
 
 	private MappingQueueItem decide(UUID mappingId, UUID userId, MappingStatus decision, String comment) {
-		AppUser reviewer = userRepository.findById(userId)
-				.orElseThrow(() -> new UserNotFoundException(userId));
-		if (!reviewer.isActive()) {
-			throw NotAllowedToReviewException.inactive(reviewer);
-		}
-		if (reviewer.getRole() != UserRole.reviewer && reviewer.getRole() != UserRole.admin) {
-			throw NotAllowedToReviewException.wrongRole(reviewer);
-		}
+		AppUser reviewer = reviewerAccess.requireReviewer(userId);
 
 		// Before any write: the audit trigger records this user, and a lock wait can't hang forever.
 		transactionSettings.auditActor(reviewer.getId());
@@ -75,6 +66,11 @@ public class MappingDecisionService {
 			AppUser decidedBy = mapping.getReviewer();
 			throw new MappingAlreadyDecidedException(mappingId, mapping.getStatus(),
 					decidedBy == null ? null : decidedBy.getDisplayName(), mapping.getReviewedAt());
+		}
+		// Maker-checker: whoever created the mapping (person or AI service account) can't decide it.
+		AppUser creator = mapping.getCreatedBy();
+		if (creator != null && creator.getId().equals(reviewer.getId())) {
+			throw new MakerCheckerException(mappingId, reviewer.getDisplayName());
 		}
 		if (reviewer.isSynthetic() && !mapping.isSynthetic()) {
 			throw NotAllowedToReviewException.syntheticUserOnRealMapping(reviewer);

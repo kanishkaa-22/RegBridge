@@ -5,6 +5,8 @@ import java.util.UUID;
 import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,12 +23,15 @@ public class MappingController {
 
 	private final MappingQueueService mappingQueueService;
 	private final MappingDecisionService mappingDecisionService;
+	private final ManualMappingService manualMappingService;
 	private final DevAuthUserIdResolver userIdResolver;
 
 	public MappingController(MappingQueueService mappingQueueService,
-			MappingDecisionService mappingDecisionService, DevAuthUserIdResolver userIdResolver) {
+			MappingDecisionService mappingDecisionService, ManualMappingService manualMappingService,
+			DevAuthUserIdResolver userIdResolver) {
 		this.mappingQueueService = mappingQueueService;
 		this.mappingDecisionService = mappingDecisionService;
+		this.manualMappingService = manualMappingService;
 		this.userIdResolver = userIdResolver;
 	}
 
@@ -38,6 +43,27 @@ public class MappingController {
 	public PageResponse<MappingQueueItem> list(@RequestParam(defaultValue = "pending") MappingStatus status,
 			Pageable pageable) {
 		return mappingQueueService.listByStatus(status, pageable);
+	}
+
+	/** GET /api/mappings/{id}: one mapping (404 Problem Details if unknown). */
+	@GetMapping("/{id}")
+	public MappingQueueItem get(@PathVariable UUID id) {
+		return mappingQueueService.get(id);
+	}
+
+	/**
+	 * POST /api/mappings, body {"requirementId": "...", "artifactId": "...", "note": "..."}:
+	 * a reviewer proposes a manual mapping. 201 Created with a Location header.
+	 */
+	@PostMapping
+	public ResponseEntity<MappingQueueItem> create(
+			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@RequestBody(required = false) CreateMappingRequest body) {
+		UUID userId = userIdResolver.resolve(userIdHeader);
+		MappingQueueItem created = manualMappingService.create(userId, body);
+		return ResponseEntity
+				.created(ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.id()).toUri())
+				.body(created);
 	}
 
 	/** POST /api/mappings/{id}/approve, optional body {"comment": "..."}. */

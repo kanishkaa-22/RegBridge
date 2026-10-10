@@ -17,7 +17,9 @@ public record MappingQueueItem(
 		String comment,
 		RequirementSummary requirement,
 		ArtifactSummary artifact,
-		boolean synthetic) {
+		boolean synthetic,
+		String createdByName,
+		String note) {
 
 	/** The requirement side; verbatimText is passed through unchanged. */
 	public record RequirementSummary(

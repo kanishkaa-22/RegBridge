@@ -2,6 +2,7 @@ package com.regbridge.core.mapping;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.regbridge.core.common.db.PagedQueries;
@@ -30,6 +31,14 @@ public class MappingQueries {
 				MappingRepository.QUEUE_SELECT + "where m.status = :status\n" + sort.orderBy(),
 				"select count(m) from Mapping m where m.status = :status",
 				Map.of("status", status), MappingQueueRow.class, pageable);
+	}
+
+	/** One mapping in the queue shape. */
+	public Optional<MappingQueueRow> byId(UUID id) {
+		return entityManager.createQuery(MappingRepository.QUEUE_SELECT + "where m.id = :id", MappingQueueRow.class)
+				.setParameter("id", id)
+				.getResultStream()
+				.findFirst();
 	}
 
 	/** Every mapping that points to one requirement, in queue order. */

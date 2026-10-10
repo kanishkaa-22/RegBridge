@@ -2,6 +2,7 @@ package com.regbridge.core.mapping;
 
 import static com.regbridge.core.TestEntities.decidedMapping;
 import static com.regbridge.core.TestEntities.pendingMapping;
+import static com.regbridge.core.TestEntities.pendingMappingCreatedBy;
 import static com.regbridge.core.TestEntities.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,6 +25,7 @@ import com.regbridge.core.common.db.TransactionSettings;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.AppUserRepository;
 import com.regbridge.core.user.NotAllowedToReviewException;
+import com.regbridge.core.user.ReviewerAccess;
 import com.regbridge.core.user.UserNotFoundException;
 import com.regbridge.core.user.UserRole;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +59,7 @@ class MappingDecisionServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new MappingDecisionService(mappingRepository, userRepository, transactionSettings,
+		service = new MappingDecisionService(mappingRepository, new ReviewerAccess(userRepository), transactionSettings,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
@@ -275,6 +277,60 @@ class MappingDecisionServiceTest {
 		assertThat(rejected.getStatus()).isEqualTo(MappingStatus.rejected);
 	}
 
+	// ---------------- maker-checker ----------------
+
+	@Test
+	void creatorCannotApproveTheirOwnMapping() {
+		Mapping mine = pendingMappingCreatedBy(reviewer);
+		givenUser(reviewer);
+		when(mappingRepository.findByIdForUpdate(mine.getId())).thenReturn(Optional.of(mine));
+
+		assertThatThrownBy(() -> service.approve(mine.getId(), reviewer.getId(), null))
+				.isInstanceOfSatisfying(MakerCheckerException.class, ex -> {
+					assertThat(ex.getMessage()).isEqualTo("Synthetic Reviewer A created mapping " + mine.getId()
+							+ "; another reviewer must approve or reject it.");
+					assertThat(ex.toProblemDetail().getStatus()).isEqualTo(403);
+					assertThat(ex.toProblemDetail().getProperties()).containsEntry("createdBy", "Synthetic Reviewer A");
+				});
+		assertThat(mine.getStatus()).isEqualTo(MappingStatus.pending);
+	}
+
+	@Test
+	void creatorCannotRejectTheirOwnMappingEither() {
+		Mapping mine = pendingMappingCreatedBy(reviewer);
+		givenUser(reviewer);
+		when(mappingRepository.findByIdForUpdate(mine.getId())).thenReturn(Optional.of(mine));
+
+		assertThatThrownBy(() -> service.reject(mine.getId(), reviewer.getId(), "not needed"))
+				.isInstanceOf(MakerCheckerException.class);
+		assertThat(mine.getStatus()).isEqualTo(MappingStatus.pending);
+	}
+
+	@Test
+	void anotherReviewerMayDecideIt() {
+		AppUser creator = user("Synthetic Reviewer B", UserRole.reviewer, true, true);
+		Mapping theirs = pendingMappingCreatedBy(creator);
+		givenUser(reviewer);
+		givenMapping(theirs);
+
+		service.approve(theirs.getId(), reviewer.getId(), null);
+
+		assertThat(theirs.getStatus()).isEqualTo(MappingStatus.approved);
+		assertThat(theirs.getReviewer()).isSameAs(reviewer);
+	}
+
+	@Test
+	void alreadyDecidedWinsOverMakerChecker() {
+		Mapping decided = decidedMapping(MappingStatus.approved, user("Synthetic Reviewer B", UserRole.reviewer,
+				true, true), NOW_IN_DB, null);
+		org.springframework.test.util.ReflectionTestUtils.setField(decided, "createdBy", reviewer);
+		givenUser(reviewer);
+		when(mappingRepository.findByIdForUpdate(decided.getId())).thenReturn(Optional.of(decided));
+
+		assertThatThrownBy(() -> service.reject(decided.getId(), reviewer.getId(), "late"))
+				.isInstanceOf(MappingAlreadyDecidedException.class);
+	}
+
 	// ---------------- audit and locking ----------------
 
 	@Test
@@ -318,6 +374,7 @@ class MappingDecisionServiceTest {
 						mapping.getReviewer() == null ? null : mapping.getReviewer().getDisplayName(),
 						mapping.getReviewedAt(), mapping.getComment(),
 						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true,
-						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true)));
+						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true,
+						null, null)));
 	}
 }

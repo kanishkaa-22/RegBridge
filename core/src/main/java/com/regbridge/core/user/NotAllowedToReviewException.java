@@ -13,13 +13,19 @@ public class NotAllowedToReviewException extends ApiProblemException {
 
 	public static NotAllowedToReviewException inactive(AppUser user) {
 		return new NotAllowedToReviewException(user,
-				"User '%s' is inactive and cannot decide mappings.".formatted(user.getDisplayName()));
+				"User '%s' is inactive and cannot decide or create mappings.".formatted(user.getDisplayName()));
 	}
 
 	public static NotAllowedToReviewException wrongRole(AppUser user) {
 		return new NotAllowedToReviewException(user,
-				"User '%s' has role '%s'; only reviewer or admin can decide mappings."
+				"User '%s' has role '%s'; only reviewer or admin can decide or create mappings."
 						.formatted(user.getDisplayName(), user.getRole()));
+	}
+
+	public static NotAllowedToReviewException syntheticUserCreatingRealMapping(AppUser user) {
+		return new NotAllowedToReviewException(user,
+				"User '%s' is synthetic test data and cannot create a real mapping."
+						.formatted(user.getDisplayName()));
 	}
 
 	public static NotAllowedToReviewException syntheticUserOnRealMapping(AppUser user) {

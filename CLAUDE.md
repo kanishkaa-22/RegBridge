@@ -21,7 +21,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 
 ## Database
 - Schema: core/src/main/resources/db/migration/ (V1__init_schema.sql = base schema;
-  V2__mapping_decision_final.sql = approved/rejected decisions can't change), applied by Flyway
+  V2__mapping_decision_final.sql = approved/rejected decisions can't change;
+  V3__manual_mappings_maker_checker.sql = note column, maker-checker and manual-needs-creator
+  CHECKs, note fixed after insert), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -62,10 +64,14 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   always appended last so the order is stable.
 - Every DTO shows synthetic (true for seed data).
 - Errors are Problem Details (RFC 9457) with type urn:regbridge:problem:<name>; unknown ids in
-  detail endpoints return <resource>-not-found (404).
+  detail endpoints return <resource>-not-found (404). Status codes: 400 bad input, 403 not allowed
+  (incl. maker-checker), 404 unknown id, 409 conflict with existing state (already decided,
+  already exists), 422 a business rule about what is referenced (superseded requirement,
+  expired artifact, synthetic/real mix).
 
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
+- Maker-checker: nobody approves or rejects a mapping they created (service 403 + V3 CHECK)
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
 
@@ -100,6 +106,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Browse API Part B: GET /api/products (+ /{id}), GET /api/artifacts (+ /{id}; filters productId,
   type, inForceOn = effective <= date < expiration; detail has body, attributes as raw JSON,
   all versions of the code, and its mappings)
+- Feature 3 done: POST /api/mappings (manual mapping, 201 + Location; pending; maker-checker;
+  current requirement and non-expired artifact by Indian date; duplicate pair = 409),
+  GET /api/mappings/{id}; queue DTO now shows createdByName and note
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -110,3 +119,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   or UTC (decide which), and test the app against such a server. Tests already run in UTC.
 - Section sorting is text-based: "Regulation 10" sorts before "Regulation 2" (PostgreSQL text
   order). Natural ordering needs a parsed sort key (e.g. a generated column); not done yet.
+- A rejected requirement + artifact pair can't be proposed again (one mapping per pair, and
+  decisions are final). A deliberate "reopen" feature (new migration + audit trail) is needed later.
+- The future AI intake must use a dedicated non-reviewer service account as created_by (role
+  viewer or a new service role), never a human reviewer: maker-checker relies on created_by.

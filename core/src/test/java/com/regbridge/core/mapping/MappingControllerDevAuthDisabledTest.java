@@ -36,6 +36,9 @@ class MappingControllerDevAuthDisabledTest {
 	@MockitoBean
 	private MappingDecisionService decisionService;
 
+	@MockitoBean
+	private ManualMappingService manualMappingService;
+
 	@Test
 	void approveIsRefusedEvenWithAValidReviewerHeader() throws Exception {
 		mvc.perform(post("/api/mappings/" + MAPPING + "/approve").header("X-User-Id", REVIEWER_A))
@@ -54,6 +57,16 @@ class MappingControllerDevAuthDisabledTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:user-identity-unavailable"));
 		verifyNoInteractions(decisionService);
+	}
+
+	@Test
+	void creatingAMappingIsRefusedEvenWithAValidReviewerHeader() throws Exception {
+		mvc.perform(post("/api/mappings").header("X-User-Id", REVIEWER_A)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"requirementId\":\"" + MAPPING + "\",\"artifactId\":\"" + MAPPING + "\"}"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:user-identity-unavailable"));
+		verifyNoInteractions(manualMappingService);
 	}
 
 	@Test

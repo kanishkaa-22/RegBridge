@@ -17,20 +17,22 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 
 	/**
 	 * Shared select for the queue DTO: one SQL statement, no N+1.
-	 * The reviewer is a LEFT JOIN because pending mappings have no reviewer.
+	 * The reviewer and creator are LEFT JOINs: pending mappings have no reviewer, imported ones may have no creator.
 	 */
 	String QUEUE_SELECT = """
 			select new com.regbridge.core.mapping.MappingQueueRow(
 			    m.id, m.status, m.origin, m.confidence,
 			    u.displayName, m.reviewedAt, m.comment,
 			    g.citation, r.section, r.verbatimText, r.current,
-			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic)
+			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic,
+			    c.displayName, m.note)
 			from Mapping m
 			join m.requirement r
 			join r.regulation g
 			join m.artifact a
 			join a.product p
 			left join m.reviewer u
+			left join m.createdBy c
 			""";
 
 	/** One mapping in the queue shape, e.g. to return it after a decision. */

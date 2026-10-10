@@ -72,6 +72,10 @@ public class Mapping {
 	@JoinColumn(name = "created_by", updatable = false)
 	private AppUser createdBy;
 
+	// The creator's note on a manual mapping (V3). Fixed after insert (V3 trigger mapping_note_fixed).
+	@Column(name = "note", updatable = false)
+	private String note;
+
 	@Column(name = "is_synthetic", nullable = false, updatable = false)
 	private boolean synthetic;
 
@@ -112,6 +116,7 @@ public class Mapping {
 	public Instant getReviewedAt() { return reviewedAt; }
 	public String getComment() { return comment; }
 	public AppUser getCreatedBy() { return createdBy; }
+	public String getNote() { return note; }
 	public boolean isSynthetic() { return synthetic; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }

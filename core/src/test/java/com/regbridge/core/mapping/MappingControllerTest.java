@@ -12,16 +12,19 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
 import com.regbridge.core.common.auth.DevAuthUserIdResolver;
+import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
 import com.regbridge.core.mapping.MappingQueueItem.RequirementSummary;
@@ -59,6 +62,9 @@ class MappingControllerTest {
 
 	@MockitoBean
 	private MappingDecisionService decisionService;
+
+	@MockitoBean
+	private ManualMappingService manualMappingService;
 
 	@Test
 	void approveReturnsTheUpdatedMappingInTheQueueShape() throws Exception {
@@ -107,7 +113,7 @@ class MappingControllerTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "not-allowed-to-review"))
 				.andExpect(jsonPath("$.detail").value(
-						"User 'Synthetic Viewer' has role 'viewer'; only reviewer or admin can decide mappings."))
+						"User 'Synthetic Viewer' has role 'viewer'; only reviewer or admin can decide or create mappings."))
 				.andExpect(jsonPath("$.userId").value(viewer.getId().toString()));
 	}
 
@@ -218,6 +224,107 @@ class MappingControllerTest {
 		assertThat(pageable.getValue().getSort().isUnsorted()).isTrue();
 	}
 
+	// ---------------- manual mappings (Feature 3) ----------------
+
+	@Test
+	void createReturns201WithLocationAndTheQueueItem() throws Exception {
+		UUID requirement = UUID.randomUUID();
+		UUID artifact = UUID.randomUUID();
+		when(manualMappingService.create(USER, new CreateMappingRequest(requirement, artifact, "Covers it.")))
+				.thenReturn(approvedItem());
+
+		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"requirementId\":\"%s\",\"artifactId\":\"%s\",\"note\":\"Covers it.\"}"
+								.formatted(requirement, artifact)))
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", "http://localhost/api/mappings/" + MAPPING))
+				.andExpect(jsonPath("$.id").value(MAPPING.toString()))
+				.andExpect(jsonPath("$.createdByName").value("Synthetic data seeder"));
+	}
+
+	@Test
+	void createWithAMalformedUuidInTheBodyIs400NamingTheField() throws Exception {
+		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"requirementId\":\"not-a-uuid\",\"artifactId\":\"%s\"}".formatted(MAPPING)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "invalid-input"))
+				.andExpect(jsonPath("$.detail").value("Field 'requirementId' must be a UUID."));
+		verifyNoInteractions(manualMappingService);
+	}
+
+	@Test
+	void createWithAMissingFieldIs400() throws Exception {
+		when(manualMappingService.create(eq(USER), any()))
+				.thenThrow(new InvalidInputException("Field 'artifactId' is required."));
+
+		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON).content("{\"requirementId\":\"%s\"}".formatted(MAPPING)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Field 'artifactId' is required."));
+	}
+
+	@Test
+	void duplicateIs409NamingTheExistingMapping() throws Exception {
+		when(manualMappingService.create(eq(USER), any())).thenThrow(new MappingAlreadyExistsException(
+				"Regulation 14(2)", "CVP-G01", 1, MAPPING, MappingStatus.pending, MappingOrigin.ai_suggested));
+
+		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.type").value(PROBLEM + "mapping-already-exists"))
+				.andExpect(jsonPath("$.existingMappingId").value(MAPPING.toString()))
+				.andExpect(jsonPath("$.existingStatus").value("pending"))
+				.andExpect(jsonPath("$.existingOrigin").value("ai_suggested"));
+	}
+
+	@Test
+	void brokenBusinessRulesAre422() throws Exception {
+		UUID current = UUID.randomUUID();
+		when(manualMappingService.create(eq(USER), any()))
+				.thenThrow(new RequirementSupersededException(MAPPING, "Regulation 11(3)", current))
+				.thenThrow(new ArtifactExpiredException(MAPPING, "CVP-W01", 1, LocalDate.of(2026, 4, 1),
+						LocalDate.of(2026, 10, 10), current, 2))
+				.thenThrow(new SyntheticRealMixException(true));
+
+		for (String type : List.of("requirement-superseded", "artifact-expired", "synthetic-real-mix")) {
+			mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+							.contentType(MediaType.APPLICATION_JSON).content("{}"))
+					.andExpect(status().isUnprocessableContent())
+					.andExpect(jsonPath("$.type").value(PROBLEM + type))
+					.andExpect(jsonPath("$.status").value(422));
+		}
+	}
+
+	@Test
+	void makerCheckerIs403() throws Exception {
+		when(decisionService.approve(MAPPING, USER, null))
+				.thenThrow(new MakerCheckerException(MAPPING, "Synthetic Reviewer A"));
+
+		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "maker-checker"))
+				.andExpect(jsonPath("$.detail").value("Synthetic Reviewer A created mapping " + MAPPING
+						+ "; another reviewer must approve or reject it."))
+				.andExpect(jsonPath("$.createdBy").value("Synthetic Reviewer A"));
+	}
+
+	@Test
+	void getOneMappingByIdOr404() throws Exception {
+		UUID unknown = UUID.randomUUID();
+		when(queueService.get(MAPPING)).thenReturn(approvedItem());
+		when(queueService.get(unknown)).thenThrow(new MappingNotFoundException(unknown));
+
+		mvc.perform(get("/api/mappings/" + MAPPING))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(MAPPING.toString()));
+		mvc.perform(get("/api/mappings/" + unknown))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "mapping-not-found"));
+	}
+
 	@Test
 	void unknownStatusOnQueueIs400ListingAllowedValues() throws Exception {
 		mvc.perform(get("/api/mappings").param("status", "maybe"))
@@ -258,6 +365,7 @@ class MappingControllerTest {
 				new BigDecimal("0.930"), "Synthetic Reviewer A", Instant.parse("2026-09-27T10:15:02.123456Z"),
 				"CIS covers all listed items.",
 				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
-				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true);
+				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
+				"Synthetic data seeder", null);
 	}
 }

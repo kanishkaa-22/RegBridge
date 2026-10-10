@@ -38,6 +38,12 @@ public class MappingQueueService {
 		return PageResponse.of(page, sort.applied());
 	}
 
+	/** GET /api/mappings/{id}: one mapping in the queue shape (1 statement). */
+	public MappingQueueItem get(UUID id) {
+		return mappingQueries.byId(id).map(MappingQueueService::toItem)
+				.orElseThrow(() -> new MappingNotFoundException(id));
+	}
+
 	/** All mappings pointing to one requirement (embedded in the requirement detail). */
 	public List<MappingQueueItem> listForRequirement(UUID requirementId) {
 		return mappingQueries.forRequirement(requirementId).stream()
@@ -72,6 +78,8 @@ public class MappingQueueService {
 						row.artifactCode(),
 						row.artifactVersion(),
 						row.artifactTitle()),
-				row.synthetic());
+				row.synthetic(),
+				row.createdByName(),
+				row.note());
 	}
 }
