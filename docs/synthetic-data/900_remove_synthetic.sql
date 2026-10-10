@@ -11,6 +11,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
+DELETE FROM applicability_decision WHERE is_synthetic;   -- one statement, so withdrawals and what they withdraw go together
 DELETE FROM mapping         WHERE is_synthetic;
 DELETE FROM in_force_policy WHERE is_synthetic;      -- cascades policy_artifact
 DELETE FROM artifact        WHERE is_synthetic;
@@ -32,4 +33,5 @@ SELECT 'remaining synthetic rows' AS check,
      + (SELECT count(*) FROM product         WHERE is_synthetic)
      + (SELECT count(*) FROM artifact        WHERE is_synthetic)
      + (SELECT count(*) FROM in_force_policy WHERE is_synthetic)
-     + (SELECT count(*) FROM mapping         WHERE is_synthetic) AS n;
+     + (SELECT count(*) FROM mapping         WHERE is_synthetic)
+     + (SELECT count(*) FROM applicability_decision WHERE is_synthetic) AS n;

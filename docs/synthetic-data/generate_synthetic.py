@@ -15,7 +15,11 @@ Creates, as one SQL file for regbridge_dev:
     and one rejected by a synthetic reviewer;
   * 5 synthetic users: the seeder (admin), Reviewer A (makes the seed's two
     decisions), Reviewer B (active reviewer), Reviewer C (inactive reviewer)
-    and a Viewer, so every review-permission case can be tried in dev.
+    and a Viewer, so every review-permission case can be tried in dev;
+  * 3 confirmed applicability decisions ("requirement does not apply to
+    product"), each proposed by one reviewer and confirmed by the other
+    (maker-checker): free-look x the motor product, and the motor-only
+    circular x the liability and employees' compensation products.
 
 EVERYTHING IS FICTITIOUS: regulator, regulation text, form numbers, rates,
 third-party premiums, stamp duty figures and insured names. Do not use any
@@ -54,6 +58,16 @@ EXTRA_USERS = [
     ("viewer@regbridge.local", "Synthetic Viewer", "viewer", True),
 ]
 REVIEWED_AT = dt.datetime(2026, 9, 20, 11, 30, tzinfo=IST)
+# Applicability decisions (V5): (requirement key, product code, proposer, confirmer, reason)
+APPLICABILITY_DECIDED_AT = dt.datetime(2026, 9, 22, 11, 0, tzinfo=IST)
+APPLICABILITY = [
+    ("free_look", "SYN-CVP", "a", "b",
+     "Regulation 6(1) excludes motor insurance policies from the free-look period; SYN-CVP is a motor policy."),
+    ("motor_tp_certificate", "SYN-CGL", "b", "a",
+     "Motor-only circular (certificate of insurance); SYN-CGL is a liability product, not motor insurance."),
+    ("motor_tp_certificate", "SYN-ECP", "b", "a",
+     "Motor-only circular (certificate of insurance); SYN-ECP is an employees' compensation product, not motor insurance."),
+]
 
 STATES = ["MH", "KA", "TN", "DL", "GJ", "UP", "WB", "TG"]
 GST_PCT = 18
@@ -908,6 +922,24 @@ class Universe:
         self.counts["mappings"] = len(MAPPINGS)
         self.counts["mappings_decided"] = len(decisions)
 
+    # ---------------- applicability decisions (V5) ----------------
+    def build_applicability(self):
+        self.emit("\n-- ---------------- applicability decisions (proposed by one reviewer, confirmed by the other) ----------------")
+        reviewers = {"a": self.reviewer, "b": uid("user", "reviewer.b@regbridge.local")}
+        for req, product_code, proposer, confirmer, reason in APPLICABILITY:
+            did = uid("applicability", req, product_code)
+            # the audit log must name the real actor of each step
+            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(reviewers[proposer])}, true); END $$;")
+            self.emit("INSERT INTO applicability_decision (id, requirement_id, product_id, kind, reason, created_by, "
+                      "is_synthetic) VALUES "
+                      f"({q(did)}, {q(self.requirements[req])}, {q(uid('product', product_code))}, 'not_applicable', "
+                      f"{q(reason)}, {q(reviewers[proposer])}, true);")
+            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(reviewers[confirmer])}, true); END $$;")
+            self.emit(f"UPDATE applicability_decision SET status = 'confirmed', reviewer_id = {q(reviewers[confirmer])}, "
+                      f"reviewed_at = {q(APPLICABILITY_DECIDED_AT)} WHERE id = {q(did)};")
+        self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.seed_user)}, true); END $$;")
+        self.counts["applicability_confirmed"] = len(APPLICABILITY)
+
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
@@ -925,6 +957,7 @@ def main():
     u.build_policies(a.policies)
     u.build_regulatory()
     u.build_mappings()
+    u.build_applicability()
 
     header = [
         "-- =====================================================================",

@@ -19,7 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reads the coverage_cells(asOf) function (V4): native SQL through Hibernate, so the
+ * Reads the coverage_cells(asOf) function (V4, applicability added in V5): native SQL through Hibernate, so the
  * statement-count tests see it. Optional filters are fixed SQL fragments with bound parameters.
  */
 @Repository
@@ -27,13 +27,13 @@ public class CoverageQueries {
 
 	/** Optional filters; asOf is always set. */
 	public record Filter(LocalDate asOf, UUID regulationId, UUID productId, CoverageStatus status,
-			CoverageReason reason) {
+			CoverageReason reason, Boolean hasApprovedMappings) {
 	}
 
 	/** One aggregated row of the summary query: dimension (total, product, regulation, requirements), key and counts. */
 	public record SummaryRow(String dimension, UUID id, String label, long covered, long pending, long uncovered,
-			long noMappings, long allRejected, long approvedVersionNotInForce, long onlyExpiredVersions,
-			long syntheticCells) {
+			long notApplicable, long noMappings, long allRejected, long approvedVersionNotInForce,
+			long onlyExpiredVersions, long underReview, long notApplicableWithApprovedMappings, long syntheticCells) {
 	}
 
 	private final EntityManager entityManager;
@@ -50,7 +50,9 @@ public class CoverageQueries {
 				select c.requirement_id, c.regulation_id, c.citation, c.section, c.product_id, c.product_code,
 				       c.status, c.reason, c.approved_in_force, c.approved_other_versions, c.pending, c.rejected,
 				       c.covering_artifacts, c.last_rejection_artifact, c.last_rejection_comment, c.last_rejected_at,
-				       c.is_synthetic
+				       c.is_synthetic, c.status_if_applicable, c.reason_if_applicable, c.has_approved_mappings,
+				       c.applicability, c.applicability_decision_id, c.applicability_reason, c.applicability_decided_by,
+				       c.applicability_decided_at
 				""" + from + sort.orderBy())
 				.unwrap(NativeQuery.class)
 				.addScalar("requirement_id", StandardBasicTypes.UUID)
@@ -69,7 +71,15 @@ public class CoverageQueries {
 				.addScalar("last_rejection_artifact", StandardBasicTypes.STRING)
 				.addScalar("last_rejection_comment", StandardBasicTypes.STRING)
 				.addScalar("last_rejected_at", StandardBasicTypes.INSTANT)
-				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN);
+				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN)
+				.addScalar("status_if_applicable", StandardBasicTypes.STRING)
+				.addScalar("reason_if_applicable", StandardBasicTypes.STRING)
+				.addScalar("has_approved_mappings", StandardBasicTypes.BOOLEAN)
+				.addScalar("applicability", StandardBasicTypes.STRING)
+				.addScalar("applicability_decision_id", StandardBasicTypes.UUID)
+				.addScalar("applicability_reason", StandardBasicTypes.STRING)
+				.addScalar("applicability_decided_by", StandardBasicTypes.STRING)
+				.addScalar("applicability_decided_at", StandardBasicTypes.INSTANT);
 		parameters.forEach(query::setParameter);
 		List<CoverageCell> content = query
 				.setFirstResult((int) pageable.getOffset())
@@ -84,6 +94,8 @@ public class CoverageQueries {
 	/**
 	 * Every summary count in one statement: the filtered cells are computed once (materialized CTE)
 	 * and aggregated four ways (total, per product, per regulation, per requirement roll-up).
+	 * The roll-up only looks at cells where the requirement applies; a requirement that applies to none
+	 * of the listed products counts as not applicable.
 	 */
 	public List<SummaryRow> summary(Filter filter) {
 		Map<String, Object> parameters = new HashMap<>();
@@ -92,7 +104,10 @@ public class CoverageQueries {
 				    select * from coverage_cells(cast(:asOf as date)) c
 				    %s
 				), per_requirement as (
-				    select requirement_id, bool_and(status = 'covered') as all_covered, bool_or(status = 'covered') as any_covered
+				    select requirement_id,
+				           bool_and(status = 'not_applicable') as all_na,
+				           coalesce(bool_and(status = 'covered') filter (where status <> 'not_applicable'), false) as all_covered,
+				           bool_or(status = 'covered') as any_covered
 				    from c group by requirement_id
 				)
 				select 'total' as dimension, null::uuid as id, null::text as label, %s from c
@@ -103,7 +118,8 @@ public class CoverageQueries {
 				union all
 				select 'requirements', null::uuid, null::text,
 				       count(*) filter (where all_covered), count(*) filter (where any_covered and not all_covered),
-				       count(*) filter (where not any_covered), 0, 0, 0, 0, 0
+				       count(*) filter (where not all_na and not any_covered), count(*) filter (where all_na),
+				       0, 0, 0, 0, 0, 0, 0
 				from per_requirement
 				""".formatted(where(filter, parameters), COUNTS, COUNTS, COUNTS);
 		NativeQuery<?> query = entityManager.createNativeQuery(sql)
@@ -111,8 +127,9 @@ public class CoverageQueries {
 				.addScalar("dimension", StandardBasicTypes.STRING)
 				.addScalar("id", StandardBasicTypes.UUID)
 				.addScalar("label", StandardBasicTypes.STRING);
-		for (String column : List.of("covered", "pending", "uncovered", "no_mappings", "all_rejected",
-				"approved_version_not_in_force", "only_expired_versions", "synthetic_cells")) {
+		for (String column : List.of("covered", "pending", "uncovered", "not_applicable", "no_mappings", "all_rejected",
+				"approved_version_not_in_force", "only_expired_versions", "under_review",
+				"not_applicable_with_approved_mappings", "synthetic_cells")) {
 			query.addScalar(column, StandardBasicTypes.LONG);
 		}
 		parameters.forEach(query::setParameter);
@@ -120,7 +137,7 @@ public class CoverageQueries {
 				.map(row -> (Object[]) row)
 				.map(row -> new SummaryRow((String) row[0], (UUID) row[1], (String) row[2], (Long) row[3],
 						(Long) row[4], (Long) row[5], (Long) row[6], (Long) row[7], (Long) row[8], (Long) row[9],
-						(Long) row[10]))
+						(Long) row[10], (Long) row[11], (Long) row[12], (Long) row[13]))
 				.toList();
 	}
 
@@ -143,10 +160,14 @@ public class CoverageQueries {
 			count(*) filter (where status = 'covered') as covered,
 			       count(*) filter (where status = 'pending') as pending,
 			       count(*) filter (where status = 'uncovered') as uncovered,
+			       count(*) filter (where status = 'not_applicable') as not_applicable,
 			       count(*) filter (where reason = 'no_mappings') as no_mappings,
 			       count(*) filter (where reason = 'all_rejected') as all_rejected,
 			       count(*) filter (where reason = 'approved_version_not_in_force') as approved_version_not_in_force,
 			       count(*) filter (where reason = 'only_expired_versions') as only_expired_versions,
+			       count(*) filter (where applicability = 'under_review') as under_review,
+			       count(*) filter (where status = 'not_applicable' and has_approved_mappings)
+			           as not_applicable_with_approved_mappings,
 			       count(*) filter (where is_synthetic) as synthetic_cells""";
 
 	private static String where(Filter filter, Map<String, Object> parameters) {
@@ -168,6 +189,10 @@ public class CoverageQueries {
 			where.append("and c.reason = :reason\n");
 			parameters.put("reason", filter.reason().name());
 		}
+		if (filter.hasApprovedMappings() != null) {
+			where.append("and c.has_approved_mappings = :hasApprovedMappings\n");
+			parameters.put("hasApprovedMappings", filter.hasApprovedMappings());
+		}
 		return where.toString();
 	}
 
@@ -175,11 +200,19 @@ public class CoverageQueries {
 		String lastArtifact = (String) row[13];
 		CoverageCell.LastRejection lastRejection = lastArtifact == null ? null
 				: new CoverageCell.LastRejection(lastArtifact, (String) row[14], (Instant) row[15]);
+		UUID decisionId = (UUID) row[21];
+		CoverageCell.ApplicabilityDecisionRef decision = decisionId == null ? null
+				: new CoverageCell.ApplicabilityDecisionRef(decisionId, (String) row[22], (String) row[23],
+						(Instant) row[24]);
 		return new CoverageCell((UUID) row[0], (UUID) row[1], (String) row[2], (String) row[3], (UUID) row[4],
-				(String) row[5], CoverageStatus.valueOf((String) row[6]),
-				row[7] == null ? null : CoverageReason.valueOf((String) row[7]),
+				(String) row[5], CoverageStatus.valueOf((String) row[6]), reason(row[7]),
+				CoverageStatus.valueOf((String) row[17]), reason(row[18]),
 				(Integer) row[8], (Integer) row[9], (Integer) row[10], (Integer) row[11],
 				row[12] == null ? List.of() : Arrays.asList((String[]) row[12]),
-				lastRejection, CoverageService.APPLICABILITY, (Boolean) row[16]);
+				(Boolean) row[19], lastRejection, (String) row[20], decision, (Boolean) row[16]);
+	}
+
+	private static CoverageReason reason(Object value) {
+		return value == null ? null : CoverageReason.valueOf((String) value);
 	}
 }

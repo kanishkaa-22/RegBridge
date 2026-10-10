@@ -116,7 +116,7 @@ class MappingControllerTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "not-allowed-to-review"))
 				.andExpect(jsonPath("$.detail").value(
-						"User 'Synthetic Viewer' has role 'viewer'; only reviewer or admin can decide or create mappings."))
+						"User 'Synthetic Viewer' has role 'viewer'; only reviewer or admin can review."))
 				.andExpect(jsonPath("$.userId").value(viewer.getId().toString()));
 	}
 

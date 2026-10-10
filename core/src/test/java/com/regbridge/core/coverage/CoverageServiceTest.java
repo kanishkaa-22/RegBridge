@@ -57,7 +57,7 @@ class CoverageServiceTest {
 		ArgumentCaptor<Filter> filter = ArgumentCaptor.forClass(Filter.class);
 		when(queries.cells(filter.capture(), any(), any())).thenReturn(new PageImpl<>(List.of()));
 
-		service.list(null, null, null, null, null, PageRequest.of(0, 20));
+		service.list(null, null, null, null, null, null, PageRequest.of(0, 20));
 
 		assertThat(filter.getValue().asOf()).isEqualTo(TODAY_IST);
 	}
@@ -68,10 +68,11 @@ class CoverageServiceTest {
 		when(queries.cells(filter.capture(), any(), any())).thenReturn(new PageImpl<>(List.of()));
 		LocalDate launch = LocalDate.of(2026, 4, 1);
 
-		service.list(launch, regulation, cvp, CoverageStatus.uncovered, CoverageReason.all_rejected, PageRequest.of(0, 20));
+		service.list(launch, regulation, cvp, CoverageStatus.uncovered, CoverageReason.all_rejected, true,
+				PageRequest.of(0, 20));
 
 		assertThat(filter.getValue()).isEqualTo(
-				new Filter(launch, regulation, cvp, CoverageStatus.uncovered, CoverageReason.all_rejected));
+				new Filter(launch, regulation, cvp, CoverageStatus.uncovered, CoverageReason.all_rejected, true));
 	}
 
 	@Test
@@ -79,7 +80,7 @@ class CoverageServiceTest {
 		ArgumentCaptor<SortOptions.Resolved> sort = ArgumentCaptor.forClass(SortOptions.Resolved.class);
 		when(queries.cells(any(), sort.capture(), any())).thenReturn(new PageImpl<>(List.of()));
 
-		PageResponse<CoverageCell> page = service.list(null, null, null, null, null, PageRequest.of(0, 20));
+		PageResponse<CoverageCell> page = service.list(null, null, null, null, null, null, PageRequest.of(0, 20));
 
 		assertThat(sort.getValue().orderBy()).isEqualTo(
 				"order by c.citation asc, c.section asc, c.product_code asc, c.requirement_id, c.product_id asc");
@@ -88,7 +89,8 @@ class CoverageServiceTest {
 
 	@Test
 	void unknownSortKeyIs400AndNothingRuns() {
-		assertThatThrownBy(() -> service.list(null, null, null, null, null, PageRequest.of(0, 20, Sort.by("reason"))))
+		assertThatThrownBy(() -> service.list(null, null, null, null, null, null,
+				PageRequest.of(0, 20, Sort.by("reason"))))
 				.isInstanceOf(InvalidInputException.class)
 				.hasMessage("Sort 'reason' is not allowed; use one of: citation, section, product, status.");
 		verifyNoInteractions(queries);
@@ -96,12 +98,13 @@ class CoverageServiceTest {
 
 	@Test
 	void summaryAssemblesCountsRollUpNotesAndUpcomingRegulations() {
-		when(queries.summary(new Filter(TODAY_IST, null, null, null, null))).thenReturn(List.of(
-				new SummaryRow("total", null, null, 5, 11, 14, 11, 3, 0, 0, 30),
-				new SummaryRow("product", cvp, "SYN-CVP", 4, 4, 2, 0, 0, 0, 0, 10),
-				new SummaryRow("product", cgl, "SYN-CGL", 1, 4, 5, 0, 0, 0, 0, 10),
-				new SummaryRow("regulation", regulation, "SYN-IRA/REG/2025/03", 4, 10, 10, 0, 0, 0, 0, 24),
-				new SummaryRow("requirements", null, null, 0, 4, 6, 0, 0, 0, 0, 0)));
+		// columns: covered, pending, uncovered, notApplicable, 4 reasons, underReview, naWithApproved, synthetic
+		when(queries.summary(new Filter(TODAY_IST, null, null, null, null, null))).thenReturn(List.of(
+				new SummaryRow("total", null, null, 5, 11, 11, 3, 8, 3, 0, 0, 1, 1, 30),
+				new SummaryRow("product", cvp, "SYN-CVP", 4, 4, 1, 1, 0, 0, 0, 0, 0, 1, 10),
+				new SummaryRow("product", cgl, "SYN-CGL", 1, 4, 4, 1, 0, 0, 0, 0, 1, 0, 10),
+				new SummaryRow("regulation", regulation, "SYN-IRA/REG/2025/03", 4, 10, 8, 2, 0, 0, 0, 0, 0, 0, 24),
+				new SummaryRow("requirements", null, null, 0, 4, 5, 1, 0, 0, 0, 0, 0, 0, 0)));
 		CoverageSummary.UpcomingRegulation upcoming =
 				new CoverageSummary.UpcomingRegulation(UUID.randomUUID(), "SYN-IRA/NEW/2027/01", LocalDate.of(2027, 1, 1));
 		when(queries.upcomingRegulations(eq(TODAY_IST), eq(null))).thenReturn(List.of(upcoming));
@@ -109,15 +112,18 @@ class CoverageServiceTest {
 		CoverageSummary summary = service.summary(null, null, null);
 
 		assertThat(summary.asOf()).isEqualTo(TODAY_IST);
-		assertThat(summary.applicability()).isEqualTo("assumed");
-		assertThat(summary.note()).contains("assumed to apply to every product");
-		assertThat(summary.cells()).isEqualTo(new CoverageSummary.Cells(30, 5, 11, 14));
-		assertThat(summary.uncoveredByReason()).isEqualTo(new CoverageSummary.UncoveredByReason(11, 3, 0, 0));
-		assertThat(summary.requirements()).isEqualTo(new CoverageSummary.Requirements(10, 0, 4, 6));
+		assertThat(summary.note()).isEqualTo("Applicability is recorded only where a reviewer confirmed "
+				+ "'not applicable'; all other pairs are assumed to apply. Decisions reflect current knowledge: "
+				+ "asOf only selects which artifacts and regulations are in force.");
+		assertThat(summary.cells()).isEqualTo(new CoverageSummary.Cells(30, 5, 11, 11, 3));
+		assertThat(summary.uncoveredByReason()).isEqualTo(new CoverageSummary.UncoveredByReason(8, 3, 0, 0));
+		assertThat(summary.applicability()).isEqualTo(new CoverageSummary.Applicability(1, 1));
+		assertThat(summary.requirements()).isEqualTo(new CoverageSummary.Requirements(10, 0, 4, 5, 1));
+		assertThat(summary.byProduct()).extracting(CoverageSummary.ProductCounts::notApplicable).containsExactly(1L, 1L);
 		assertThat(summary.byProduct()).extracting(CoverageSummary.ProductCounts::productCode)
 				.containsExactly("SYN-CGL", "SYN-CVP");   // sorted by code
 		assertThat(summary.byRegulation()).singleElement()
-				.satisfies(r -> assertThat(r.uncovered()).isEqualTo(10));
+				.satisfies(r -> assertThat(r.uncovered()).isEqualTo(8));
 		assertThat(summary.upcomingRegulations().count()).isEqualTo(1);
 		assertThat(summary.upcomingRegulations().items()).containsExactly(upcoming);
 		assertThat(summary.upcomingRegulations().note()).contains("check them with a later asOf");

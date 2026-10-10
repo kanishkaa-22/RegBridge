@@ -19,17 +19,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Coverage and gap report, read-only. The classification itself lives in the database function
- * coverage_cells(asOf) (V4); this service picks the as-of date, filters, sorts and shapes it.
+ * coverage_cells(asOf) (V4, applicability in V5); this service picks the as-of date, filters, sorts and
+ * shapes it. The report reflects current knowledge: applicability decisions count whatever asOf is;
+ * asOf only selects which artifacts and regulations are in force.
  */
 @Service
 @Transactional(readOnly = true)
 public class CoverageService {
 
-	/** Until not-applicable decisions are recorded, every requirement is assumed to apply to every product. */
-	public static final String APPLICABILITY = "assumed";
-
-	static final String APPLICABILITY_NOTE = "Applicability isn't recorded yet: every current requirement is "
-			+ "assumed to apply to every product, so 'uncovered' can include pairs that don't apply.";
+	static final String APPLICABILITY_NOTE = "Applicability is recorded only where a reviewer confirmed "
+			+ "'not applicable'; all other pairs are assumed to apply. Decisions reflect current knowledge: "
+			+ "asOf only selects which artifacts and regulations are in force.";
 
 	static final String UPCOMING_NOTE = "These regulations take effect after asOf and are not in the counts above; "
 			+ "check them with a later asOf.";
@@ -53,25 +53,31 @@ public class CoverageService {
 	/** Summary counts (2 statements). asOf defaults to today in India. */
 	public CoverageSummary summary(LocalDate asOf, UUID regulationId, UUID productId) {
 		LocalDate day = asOf != null ? asOf : businessDate.today();
-		List<SummaryRow> rows = queries.summary(new Filter(day, regulationId, productId, null, null));
+		List<SummaryRow> rows = queries.summary(new Filter(day, regulationId, productId, null, null, null));
 		SummaryRow total = only(rows, "total");
 		SummaryRow requirements = only(rows, "requirements");
 		List<ProductCounts> byProduct = rows.stream().filter(row -> row.dimension().equals("product"))
 				.sorted(Comparator.comparing(SummaryRow::label))
-				.map(row -> new ProductCounts(row.id(), row.label(), row.covered(), row.pending(), row.uncovered()))
+				.map(row -> new ProductCounts(row.id(), row.label(), row.covered(), row.pending(), row.uncovered(),
+						row.notApplicable()))
 				.toList();
 		List<RegulationCounts> byRegulation = rows.stream().filter(row -> row.dimension().equals("regulation"))
 				.sorted(Comparator.comparing(SummaryRow::label))
-				.map(row -> new RegulationCounts(row.id(), row.label(), row.covered(), row.pending(), row.uncovered()))
+				.map(row -> new RegulationCounts(row.id(), row.label(), row.covered(), row.pending(), row.uncovered(),
+						row.notApplicable()))
 				.toList();
 		List<CoverageSummary.UpcomingRegulation> upcoming = queries.upcomingRegulations(day, regulationId);
-		return new CoverageSummary(day, APPLICABILITY, APPLICABILITY_NOTE,
-				new CoverageSummary.Cells(total.covered() + total.pending() + total.uncovered(),
-						total.covered(), total.pending(), total.uncovered()),
+		return new CoverageSummary(day, APPLICABILITY_NOTE,
+				new CoverageSummary.Cells(total.covered() + total.pending() + total.uncovered() + total.notApplicable(),
+						total.covered(), total.pending(), total.uncovered(), total.notApplicable()),
 				new CoverageSummary.UncoveredByReason(total.noMappings(), total.allRejected(),
 						total.approvedVersionNotInForce(), total.onlyExpiredVersions()),
-				new CoverageSummary.Requirements(requirements.covered() + requirements.pending() + requirements.uncovered(),
-						requirements.covered(), requirements.pending(), requirements.uncovered()),
+				new CoverageSummary.Applicability(total.underReview(), total.notApplicableWithApprovedMappings()),
+				// the 'requirements' row reuses the columns: covered = fully, pending = partly, uncovered = none
+				new CoverageSummary.Requirements(requirements.covered() + requirements.pending() + requirements.uncovered()
+						+ requirements.notApplicable(),
+						requirements.covered(), requirements.pending(), requirements.uncovered(),
+						requirements.notApplicable()),
 				byProduct, byRegulation,
 				new CoverageSummary.UpcomingRegulations(upcoming.size(), UPCOMING_NOTE, upcoming),
 				total.syntheticCells());
@@ -79,10 +85,11 @@ public class CoverageService {
 
 	/** One page of cells (1 or 2 statements). asOf defaults to today in India. */
 	public PageResponse<CoverageCell> list(LocalDate asOf, UUID regulationId, UUID productId, CoverageStatus status,
-			CoverageReason reason, Pageable pageable) {
+			CoverageReason reason, Boolean hasApprovedMappings, Pageable pageable) {
 		LocalDate day = asOf != null ? asOf : businessDate.today();
 		SortOptions.Resolved sort = SORT.resolve(pageable.getSort());
-		return PageResponse.of(queries.cells(new Filter(day, regulationId, productId, status, reason), sort, pageable),
+		return PageResponse.of(queries.cells(new Filter(day, regulationId, productId, status, reason,
+				hasApprovedMappings), sort, pageable),
 				sort.applied());
 	}
 

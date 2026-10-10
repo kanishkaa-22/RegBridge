@@ -17,6 +17,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Artifacts: form / rule / rate / guideline, per product, versioned, with effective and expiration dates
 - In-force policies: customer policies linked to the artifacts they use (not an artifact type)
 - Mappings: requirement ↔ artifact; status pending / approved / rejected; AI suggests, only a human reviewer decides
+- Applicability decisions: "this requirement version does not apply to this product", with a reason;
+  proposed and confirmed by two different reviewers; withdrawn by a later withdrawal record (own maker-checker)
 - Audit log: append-only, written by database triggers on every table
 
 ## Database
@@ -24,7 +26,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   V2__mapping_decision_final.sql = approved/rejected decisions can't change;
   V3__manual_mappings_maker_checker.sql = note column, maker-checker and manual-needs-creator
   CHECKs, note fixed after insert; V4__coverage_cells.sql = coverage_cells(as_of) function
-  replacing the old v_requirement_coverage view), applied by Flyway
+  replacing the old v_requirement_coverage view; V5__applicability_decisions.sql =
+  applicability_decision table with maker-checker, one active decision per pair, final decisions,
+  and coverage_cells with the not_applicable status), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -36,7 +40,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
   policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
-  seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer). All rows have is_synthetic =true. Load into regbridge_dev only,
+  seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer; 3 confirmed not-applicable
+  decisions). All rows have is_synthetic =true. Load into regbridge_dev only,
   after Flyway has created the schema. Never mix with real regulation data.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
@@ -76,6 +81,16 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
 - Maker-checker: nobody approves or rejects a mapping they created (service 403 + V3 CHECK)
+- Applicability: a reviewer proposes "not applicable" (reason required); a different reviewer
+  confirms or rejects (service 403 + V5 CHECK). One active decision per requirement x product
+  (pending, or confirmed and not withdrawn); after a rejection the pair may be proposed again.
+  Decisions are final; to undo a confirmed one, propose a withdrawal (a new record, its own
+  maker-checker). A decision belongs to one requirement version: new wording is assumed to apply
+  until reassessed.
+- The coverage report reflects current knowledge: applicability decisions count whatever asOf is;
+  asOf only selects which artifacts and regulations are in force. A confirmed not_applicable wins
+  over the mapping status; hasApprovedMappings flags the contradiction (not applicable but approved
+  mappings exist), and statusIfApplicable shows what the cell would otherwise be.
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
 
@@ -99,8 +114,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V4
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V4 applied by Flyway
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V5
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V5 applied by Flyway
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -116,11 +131,18 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Coverage and gap report: GET /api/coverage/summary and GET /api/coverage (paged cells);
   one cell per current requirement x product; covered / pending / uncovered (+ reason) as of
   ?asOf (default today in India); regulations not in effect are left out (summary lists the
-  upcoming ones); applicability is "assumed"; logic in coverage_cells(as_of) (V4)
+  upcoming ones); logic in coverage_cells(as_of) (V4, applicability added in V5)
 - Audit history: GET /api/mappings/{id}/history (timeline from audit_log only, oldest first,
   plain-language summaries, changed fields; current state from the latest event; deleted
   mappings still answered; 2 SQL statements). Generic AuditQueries.historyById(table, id) ready
   for other tables; a general history endpoint comes later
+- Applicability decisions: POST /api/applicability (propose, 201), /{id}/confirm, /{id}/reject,
+  /{id}/withdraw (201, a pending withdrawal record); GET /api/applicability (paged; filters
+  requirementId, productId, status, kind, active), /{id}, /{id}/history (from audit_log).
+  Coverage: status not_applicable, statusIfApplicable, hasApprovedMappings (+ filter),
+  applicability = not_applicable / under_review / assumed; summary counts notApplicable,
+  underReview and notApplicableWithApprovedMappings; the requirement roll-up skips
+  not-applicable cells
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -135,10 +157,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   decisions are final). A deliberate "reopen" feature (new migration + audit trail) is needed later.
 - The future AI intake must use a dedicated non-reviewer service account as created_by (role
   viewer or a new service role), never a human reviewer: maker-checker relies on created_by.
-- Applicability (not-applicable decisions with maker-checker): the schema can't record that a
-  requirement doesn't apply to a product (e.g. free-look excludes motor), so the coverage report
-  assumes every current requirement applies to every product and "uncovered" can include such
-  pairs. Needs its own feature (table, reason, maker-checker, audit, seed) and a not_applicable status.
+- Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is
+  still assumed to apply, so "uncovered" can include pairs nobody has assessed yet.
 - coverage_cells(as_of) computes every requirement x product cell, then callers filter and page:
   fine for thousands of cells; with large real IRDAI data it may need a precomputed (materialized)
   table or incremental refresh.

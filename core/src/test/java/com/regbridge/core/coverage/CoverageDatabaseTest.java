@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Coverage classification (coverage_cells, V4) through the service, on the seeded test container.
+ * Coverage classification (coverage_cells, V4 + V5) through the service, on the seeded test container.
  * Every test is ROLLED BACK: the classification tests add their own mappings to one requirement x
  * SYN-CVP cell that has none in the seed. Totals are compared with live SQL counts.
  */
@@ -48,7 +48,7 @@ class CoverageDatabaseTest {
 	private UUID seeder;
 	private UUID reviewerA;
 	private UUID cvp;
-	private UUID requirement;      // current, no mapping to any SYN-CVP artifact in the seed
+	private UUID requirement;      // current, no mapping to any SYN-CVP artifact and no applicability decision in the seed
 	private UUID alwaysInForce;    // a SYN-CVP artifact without expiration
 	private UUID w01v1;
 	private UUID w01v2;
@@ -63,7 +63,8 @@ class CoverageDatabaseTest {
 				where r.is_current and r.is_synthetic and not exists (
 				    select 1 from mapping m join artifact a on a.id = m.artifact_id
 				    where m.requirement_id = r.id and a.product_id = ?)
-				order by r.section, r.id limit 1""", UUID.class, cvp);
+				  and not exists (select 1 from applicability_decision d where d.requirement_id = r.id and d.product_id = ?)
+				order by r.section, r.id limit 1""", UUID.class, cvp, cvp);
 		alwaysInForce = jdbc.queryForObject("""
 				select id from artifact where product_id = ? and expiration_date is null and artifact_code <> 'CVP-W01'
 				order by artifact_code, version limit 1""", UUID.class, cvp);
@@ -135,7 +136,7 @@ class CoverageDatabaseTest {
 				values (?, ?, 'approved', 'manual', ?, ?, now(), true)""", old, alwaysInForce, seeder, reviewerA);
 
 		assertThat(cellOf(current, LATER).status()).isEqualTo(before);
-		assertThat(coverage.list(LATER, null, cvp, null, null, ALL).items())
+		assertThat(coverage.list(LATER, null, cvp, null, null, null, ALL).items())
 				.noneMatch(cell -> cell.requirementId().equals(old));   // old wording has no cell at all
 	}
 
@@ -147,7 +148,7 @@ class CoverageDatabaseTest {
 
 		CoverageSummary summary = coverage.summary(early, null, null);
 
-		assertThat(coverage.list(early, null, null, null, null, ALL).totalItems()).isZero();
+		assertThat(coverage.list(early, null, null, null, null, null, ALL).totalItems()).isZero();
 		assertThat(summary.cells().total()).isZero();
 		assertThat(summary.upcomingRegulations().count()).isEqualTo(
 				jdbc.queryForObject("select count(*) from regulation where effective_date > date '2025-01-01'", Integer.class));
@@ -170,12 +171,14 @@ class CoverageDatabaseTest {
 					  and (g.repealed_date is null or g.repealed_date > ?)""", Long.class, day, day);
 
 			assertThat(summary.cells().total()).as(day.toString()).isEqualTo(expectedCells)
-					.isEqualTo(coverage.list(day, null, null, null, null, ALL).totalItems());
-			assertThat(summary.cells().covered() + summary.cells().pending() + summary.cells().uncovered())
+					.isEqualTo(coverage.list(day, null, null, null, null, null, ALL).totalItems());
+			assertThat(summary.cells().covered() + summary.cells().pending() + summary.cells().uncovered()
+					+ summary.cells().notApplicable()).isEqualTo(expectedCells);
+			assertThat(summary.byProduct().stream()
+					.mapToLong(p -> p.covered() + p.pending() + p.uncovered() + p.notApplicable()).sum())
 					.isEqualTo(expectedCells);
-			assertThat(summary.byProduct().stream().mapToLong(p -> p.covered() + p.pending() + p.uncovered()).sum())
-					.isEqualTo(expectedCells);
-			assertThat(summary.byRegulation().stream().mapToLong(g -> g.covered() + g.pending() + g.uncovered()).sum())
+			assertThat(summary.byRegulation().stream()
+					.mapToLong(g -> g.covered() + g.pending() + g.uncovered() + g.notApplicable()).sum())
 					.isEqualTo(expectedCells);
 			var reasons = summary.uncoveredByReason();
 			assertThat(reasons.no_mappings() + reasons.all_rejected() + reasons.approved_version_not_in_force()
@@ -184,13 +187,18 @@ class CoverageDatabaseTest {
 					"select count(*) from requirement r join regulation g on g.id = r.regulation_id where r.is_current "
 							+ "and (g.effective_date is null or g.effective_date <= ?)", Long.class, day));
 			assertThat(summary.syntheticCells()).isEqualTo(expectedCells);
-			assertThat(summary.applicability()).isEqualTo("assumed");
+			var requirements = summary.requirements();
+			assertThat(requirements.fullyCovered() + requirements.partlyCovered() + requirements.notCovered()
+					+ requirements.notApplicable()).isEqualTo(requirements.total());
+			assertThat(summary.applicability().notApplicableWithApprovedMappings()).isEqualTo(coverage.list(day, null,
+					null, CoverageStatus.not_applicable, null, true, ALL).totalItems());
 			for (CoverageStatus status : CoverageStatus.values()) {
-				assertThat(coverage.list(day, null, null, status, null, ALL).totalItems()).as(day + " " + status)
+				assertThat(coverage.list(day, null, null, status, null, null, ALL).totalItems()).as(day + " " + status)
 						.isEqualTo(switch (status) {
 							case covered -> summary.cells().covered();
 							case pending -> summary.cells().pending();
 							case uncovered -> summary.cells().uncovered();
+							case not_applicable -> summary.cells().notApplicable();
 						});
 			}
 		}
@@ -200,7 +208,7 @@ class CoverageDatabaseTest {
 	void productAndRegulationFiltersNarrowTheCells() {
 		UUID regulation = jdbc.queryForObject("select regulation_id from requirement where id = ?", UUID.class, requirement);
 
-		PageResponse<CoverageCell> page = coverage.list(LATER, regulation, cvp, null, null, ALL);
+		PageResponse<CoverageCell> page = coverage.list(LATER, regulation, cvp, null, null, null, ALL);
 
 		assertThat(page.items()).isNotEmpty().allSatisfy(cell -> {
 			assertThat(cell.productId()).isEqualTo(cvp);
@@ -218,8 +226,8 @@ class CoverageDatabaseTest {
 		Counted<CoverageSummary> summary = counter.count(() -> coverage.summary(LATER, null, null));
 		Counted<CoverageSummary> filteredSummary = counter.count(() -> coverage.summary(LATER, null, cvp));
 		Counted<PageResponse<CoverageCell>> partial = counter.count(() ->
-				coverage.list(LATER, null, null, null, null, PageRequest.of(0, 5)));
-		Counted<PageResponse<CoverageCell>> all = counter.count(() -> coverage.list(LATER, null, null, null, null, ALL));
+				coverage.list(LATER, null, null, null, null, null, PageRequest.of(0, 5)));
+		Counted<PageResponse<CoverageCell>> all = counter.count(() -> coverage.list(LATER, null, null, null, null, null, ALL));
 
 		assertThat(summary.statements()).isEqualTo(2);
 		assertThat(filteredSummary.statements()).isEqualTo(2);
@@ -239,7 +247,7 @@ class CoverageDatabaseTest {
 	}
 
 	private CoverageCell cellOf(UUID requirementId, LocalDate asOf) {
-		return coverage.list(asOf, null, cvp, null, null, ALL).items().stream()
+		return coverage.list(asOf, null, cvp, null, null, null, ALL).items().stream()
 				.filter(cell -> cell.requirementId().equals(requirementId))
 				.findFirst().orElseThrow();
 	}

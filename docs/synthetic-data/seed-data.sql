@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RegBridge synthetic test universe - Indian general insurance (generated - do not edit by hand)
 -- generator: generate_synthetic.py --policies 300 --seed 42 --as-of 2026-09-25
--- contents : {'users': 5, 'form': 25, 'rule': 30, 'rate': 20, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'mappings': 20, 'mappings_decided': 2}
+-- contents : {'users': 5, 'form': 25, 'rule': 30, 'rate': 20, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'mappings': 20, 'mappings_decided': 2, 'applicability_confirmed': 3}
 -- ALL DATA IS FICTITIOUS (regulator, requirement text, rates, names). Amounts in INR.
 -- Load into regbridge_dev only. Remove with 900_remove_synthetic.sql.
 -- =====================================================================
@@ -3468,6 +3468,21 @@ INSERT INTO mapping (id, requirement_id, artifact_id, status, origin, confidence
 DO $$ BEGIN PERFORM set_config('app.user_id', '17708d35-ebe2-5b24-afac-8dc575a1db47', true); END $$;
 UPDATE mapping SET status = 'rejected', reviewer_id = '17708d35-ebe2-5b24-afac-8dc575a1db47', reviewed_at = '2026-09-20T11:30:00+05:30', comment = 'Regulation 6(1) excludes motor insurance policies from the free-look period, so the commercial vehicle wording does not need to provide one.' WHERE id = 'ac925e08-6ed6-5b6c-95e3-db64911857cb';
 UPDATE mapping SET status = 'approved', reviewer_id = '17708d35-ebe2-5b24-afac-8dc575a1db47', reviewed_at = '2026-09-20T11:30:00+05:30', comment = 'CGL-C01 covers every item listed: scope, exclusions, limits, deductibles, free-look, claims procedure and grievance contacts.' WHERE id = '8778137c-14c8-5793-84a0-bc86d597d59f';
+DO $$ BEGIN PERFORM set_config('app.user_id', 'f5a49596-4f77-578e-9d9d-158562577479', true); END $$;
+
+-- ---------------- applicability decisions (proposed by one reviewer, confirmed by the other) ----------------
+DO $$ BEGIN PERFORM set_config('app.user_id', '17708d35-ebe2-5b24-afac-8dc575a1db47', true); END $$;
+INSERT INTO applicability_decision (id, requirement_id, product_id, kind, reason, created_by, is_synthetic) VALUES ('4515fe95-b980-597d-92d4-667d65deb5e4', '6b756b94-7706-5f27-9b46-9e6b8c872547', '4e59ccc7-63de-5332-8a01-9a0502c10f2d', 'not_applicable', 'Regulation 6(1) excludes motor insurance policies from the free-look period; SYN-CVP is a motor policy.', '17708d35-ebe2-5b24-afac-8dc575a1db47', true);
+DO $$ BEGIN PERFORM set_config('app.user_id', '62437ca3-149a-5837-bfa8-6b09250b5cd8', true); END $$;
+UPDATE applicability_decision SET status = 'confirmed', reviewer_id = '62437ca3-149a-5837-bfa8-6b09250b5cd8', reviewed_at = '2026-09-22T11:00:00+05:30' WHERE id = '4515fe95-b980-597d-92d4-667d65deb5e4';
+DO $$ BEGIN PERFORM set_config('app.user_id', '62437ca3-149a-5837-bfa8-6b09250b5cd8', true); END $$;
+INSERT INTO applicability_decision (id, requirement_id, product_id, kind, reason, created_by, is_synthetic) VALUES ('d82a9857-3f1c-5d38-808e-5b3704e7a90d', '8735a6c7-4209-5dba-b05d-273f8edc82b1', 'a059914f-940e-5874-96a9-b4af82aab618', 'not_applicable', 'Motor-only circular (certificate of insurance); SYN-CGL is a liability product, not motor insurance.', '62437ca3-149a-5837-bfa8-6b09250b5cd8', true);
+DO $$ BEGIN PERFORM set_config('app.user_id', '17708d35-ebe2-5b24-afac-8dc575a1db47', true); END $$;
+UPDATE applicability_decision SET status = 'confirmed', reviewer_id = '17708d35-ebe2-5b24-afac-8dc575a1db47', reviewed_at = '2026-09-22T11:00:00+05:30' WHERE id = 'd82a9857-3f1c-5d38-808e-5b3704e7a90d';
+DO $$ BEGIN PERFORM set_config('app.user_id', '62437ca3-149a-5837-bfa8-6b09250b5cd8', true); END $$;
+INSERT INTO applicability_decision (id, requirement_id, product_id, kind, reason, created_by, is_synthetic) VALUES ('9981a615-280f-5fde-b2a9-0f34edf9eb8f', '8735a6c7-4209-5dba-b05d-273f8edc82b1', 'b330defa-057b-50be-a049-06d86839612d', 'not_applicable', 'Motor-only circular (certificate of insurance); SYN-ECP is an employees'' compensation product, not motor insurance.', '62437ca3-149a-5837-bfa8-6b09250b5cd8', true);
+DO $$ BEGIN PERFORM set_config('app.user_id', '17708d35-ebe2-5b24-afac-8dc575a1db47', true); END $$;
+UPDATE applicability_decision SET status = 'confirmed', reviewer_id = '17708d35-ebe2-5b24-afac-8dc575a1db47', reviewed_at = '2026-09-22T11:00:00+05:30' WHERE id = '9981a615-280f-5fde-b2a9-0f34edf9eb8f';
 DO $$ BEGIN PERFORM set_config('app.user_id', 'f5a49596-4f77-578e-9d9d-158562577479', true); END $$;
 
 COMMIT;

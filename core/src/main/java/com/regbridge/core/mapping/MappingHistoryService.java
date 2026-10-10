@@ -126,7 +126,7 @@ public class MappingHistoryService {
 	}
 
 	/** “text”, ending the sentence with a full stop only if the quoted text doesn't end with one already. */
-	static String quoted(String text) {
+	public static String quoted(String text) {
 		boolean punctuated = text.endsWith(".") || text.endsWith("!") || text.endsWith("?");
 		return "“" + text + "”" + (punctuated ? "" : ".");
 	}

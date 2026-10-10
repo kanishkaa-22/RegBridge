@@ -30,13 +30,16 @@ public class CoverageController {
 		return service.summary(asOf, regulationId, productId);
 	}
 
-	/** GET /api/coverage?asOf=&regulationId=&productId=&status=&reason=&page=&size=&sort= */
+	/**
+	 * GET /api/coverage?asOf=&regulationId=&productId=&status=&reason=&hasApprovedMappings=&page=&size=&sort=
+	 * status=not_applicable&hasApprovedMappings=true lists the contradictions to clean up.
+	 */
 	@GetMapping
 	public PageResponse<CoverageCell> list(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf,
 			@RequestParam(required = false) UUID regulationId, @RequestParam(required = false) UUID productId,
 			@RequestParam(required = false) CoverageStatus status, @RequestParam(required = false) CoverageReason reason,
-			Pageable pageable) {
-		return service.list(asOf, regulationId, productId, status, reason, pageable);
+			@RequestParam(required = false) Boolean hasApprovedMappings, Pageable pageable) {
+		return service.list(asOf, regulationId, productId, status, reason, hasApprovedMappings, pageable);
 	}
 }
