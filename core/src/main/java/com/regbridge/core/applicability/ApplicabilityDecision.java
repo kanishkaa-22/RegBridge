@@ -52,6 +52,10 @@ public class ApplicabilityDecision {
 	@Column(name = "supersedes_id", updatable = false)
 	private UUID supersedesId;
 
+	// The confirmed decision on older wording that this one was carried forward from (V6); null otherwise.
+	@Column(name = "carried_forward_from", updatable = false)
+	private UUID carriedForwardFrom;
+
 	@Column(name = "reason", nullable = false, updatable = false)
 	private String reason;
 
@@ -109,6 +113,7 @@ public class ApplicabilityDecision {
 	public Product getProduct() { return product; }
 	public ApplicabilityKind getKind() { return kind; }
 	public UUID getSupersedesId() { return supersedesId; }
+	public UUID getCarriedForwardFrom() { return carriedForwardFrom; }
 	public String getReason() { return reason; }
 	public ApplicabilityStatus getStatus() { return status; }
 	public AppUser getCreatedBy() { return createdBy; }

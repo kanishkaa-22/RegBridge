@@ -27,7 +27,8 @@ public record MappingHistory(UUID mappingId, Current current, List<Event> events
 			String comment,
 			boolean deleted,
 			boolean synthetic,
-			long lastAuditId) {
+			long lastAuditId,
+			UUID carriedForwardFrom) {
 	}
 
 	public record RequirementRef(UUID id, String citation, String section) {

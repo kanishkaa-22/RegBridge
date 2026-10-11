@@ -11,6 +11,7 @@ import java.util.UUID;
  *                     confirmed withdrawal. Withdrawal records are never active themselves.
  * @param supersedesId for a withdrawal: the not_applicable decision it withdraws; null otherwise
  * @param withdrawal   for a not_applicable decision: its pending or confirmed withdrawal, or null
+ * @param carriedForwardFrom the decision on older wording this one was carried forward from, or null
  */
 public record ApplicabilityItem(
 		UUID id,
@@ -27,7 +28,8 @@ public record ApplicabilityItem(
 		String reviewComment,
 		UUID supersedesId,
 		WithdrawalRef withdrawal,
-		boolean synthetic) {
+		boolean synthetic,
+		UUID carriedForwardFrom) {
 
 	/** current = false: the decision belongs to old wording and no longer counts in coverage. */
 	public record RequirementRef(UUID id, String citation, String section, boolean current) {
@@ -55,6 +57,6 @@ public record ApplicabilityItem(
 				row.reviewerId() == null ? null : new Person(row.reviewerId(), row.reviewerName()),
 				row.reviewedAt(), row.reviewComment(), row.supersedesId(),
 				row.withdrawalId() == null ? null : new WithdrawalRef(row.withdrawalId(), row.withdrawalStatus()),
-				row.synthetic());
+				row.synthetic(), row.carriedForwardFrom());
 	}
 }

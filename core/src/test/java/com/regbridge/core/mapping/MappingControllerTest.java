@@ -69,6 +69,9 @@ class MappingControllerTest {
 	@MockitoBean
 	private MappingHistoryService historyService;
 
+	@MockitoBean
+	private MappingCarryForwardService carryForwardService;
+
 	@Test
 	void approveReturnsTheUpdatedMappingInTheQueueShape() throws Exception {
 		when(decisionService.approve(MAPPING, USER, "CIS covers all listed items.")).thenReturn(approvedItem());
@@ -323,7 +326,7 @@ class MappingControllerTest {
 						new MappingHistory.ArtifactRef(UUID.randomUUID(), "SYN-CVP", "CVP-W01", 2),
 						new MappingHistory.Person(USER, "Synthetic Reviewer A"),
 						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
-						Instant.parse("2026-10-10T05:11:56.420576Z"), "Covers it.", null, false, true, 3439),
+						Instant.parse("2026-10-10T05:11:56.420576Z"), "Covers it.", null, false, true, 3439, null),
 				List.of(new MappingHistory.Event(3439, "UPDATE", Instant.parse("2026-10-10T05:11:56.405952Z"),
 						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
 						"Approved by Synthetic Reviewer B without a comment.",
@@ -404,12 +407,45 @@ class MappingControllerTest {
 				.extracting(order -> order.isAscending()).isEqualTo(ascending);
 	}
 
+	@Test
+	void carryForwardReturns201WithTheNewMappingsLocationAndItsLink() throws Exception {
+		UUID created = UUID.fromString("0e2a1d6b-7c11-4c0e-9d55-3c0d6c2f9a10");
+		MappingQueueItem item = new MappingQueueItem(created, MappingStatus.pending, MappingOrigin.carried_forward, null,
+				null, null, null,
+				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
+				new ArtifactSummary("SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
+				"Synthetic Reviewer A", "New wording covered too.", MAPPING);
+		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
+				.thenReturn(item);
+
+		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"New wording covered too.\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", "http://localhost/api/mappings/" + created))
+				.andExpect(jsonPath("$.origin").value("carried_forward"))
+				.andExpect(jsonPath("$.status").value("pending"))
+				.andExpect(jsonPath("$.carriedForwardFrom").value(MAPPING.toString()));
+	}
+
+	@Test
+	void carryForwardErrorsAreProblemDetails() throws Exception {
+		when(carryForwardService.carryForward(eq(MAPPING), eq(USER), any())).thenThrow(
+				new NotCarriableException("Mapping", MAPPING, "pending", "an approved mapping"));
+
+		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").header("X-User-Id", USER.toString()))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "not-carriable"))
+				.andExpect(jsonPath("$.detail").value("Mapping " + MAPPING
+						+ " is pending; only an approved mapping can be carried forward."))
+				.andExpect(jsonPath("$.currentState").value("pending"));
+	}
+
 	private static MappingQueueItem approvedItem() {
 		return new MappingQueueItem(MAPPING, MappingStatus.approved, MappingOrigin.ai_suggested,
 				new BigDecimal("0.930"), "Synthetic Reviewer A", Instant.parse("2026-09-27T10:15:02.123456Z"),
 				"CIS covers all listed items.",
 				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
 				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
-				"Synthetic data seeder", null);
+				"Synthetic data seeder", null, null);
 	}
 }

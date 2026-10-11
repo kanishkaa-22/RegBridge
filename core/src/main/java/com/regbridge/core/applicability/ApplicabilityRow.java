@@ -25,5 +25,6 @@ public record ApplicabilityRow(
 		UUID supersedesId,
 		UUID withdrawalId,
 		ApplicabilityStatus withdrawalStatus,
-		boolean synthetic) {
+		boolean synthetic,
+		UUID carriedForwardFrom) {
 }

@@ -94,6 +94,17 @@ public class ApplicabilityController {
 		return created(service.withdraw(id, userIdResolver.resolve(userIdHeader), body));
 	}
 
+	/**
+	 * POST /api/applicability/{id}/carry-forward, body {"reason": "..."} (required, written for the new
+	 * wording): proposes a confirmed decision again on the current wording. 201 Created, pending.
+	 */
+	@PostMapping("/{id}/carry-forward")
+	public ResponseEntity<ApplicabilityItem> carryForward(@PathVariable UUID id,
+			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@RequestBody(required = false) CarryForwardApplicabilityRequest body) {
+		return created(service.carryForward(id, userIdResolver.resolve(userIdHeader), body));
+	}
+
 	/** 201 with Location /api/applicability/{new id}. */
 	private static ResponseEntity<ApplicabilityItem> created(ApplicabilityItem item) {
 		return ResponseEntity

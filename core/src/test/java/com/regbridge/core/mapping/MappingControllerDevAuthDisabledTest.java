@@ -42,6 +42,9 @@ class MappingControllerDevAuthDisabledTest {
 	@MockitoBean
 	private MappingHistoryService historyService;
 
+	@MockitoBean
+	private MappingCarryForwardService carryForwardService;
+
 	@Test
 	void approveIsRefusedEvenWithAValidReviewerHeader() throws Exception {
 		mvc.perform(post("/api/mappings/" + MAPPING + "/approve").header("X-User-Id", REVIEWER_A))

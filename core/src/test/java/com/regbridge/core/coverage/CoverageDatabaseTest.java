@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Coverage classification (coverage_cells, V4 + V5) through the service, on the seeded test container.
  * Every test is ROLLED BACK: the classification tests add their own mappings to one requirement x
- * SYN-CVP cell that has none in the seed. Totals are compared with live SQL counts.
+ * SYN-ECP cell that has none in the seed. Totals are compared with live SQL counts.
  */
 @SpringBootTest
 @WithPostgres
@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 class CoverageDatabaseTest {
 
 	private static final PageRequest ALL = PageRequest.of(0, 100);
-	/** CVP-W01 v1 ends and v2 starts on 2026-04-01 (start of FY 2026-27 in the seed). */
+	/** ECP-W01 v1 ends and v2 starts on 2026-04-01 (start of FY 2026-27 in the seed). */
 	private static final LocalDate BEFORE_REVISION = LocalDate.of(2026, 3, 31);
 	private static final LocalDate REVISION_DAY = LocalDate.of(2026, 4, 1);
 	private static final LocalDate LATER = LocalDate.of(2026, 10, 10);
@@ -47,9 +47,9 @@ class CoverageDatabaseTest {
 
 	private UUID seeder;
 	private UUID reviewerA;
-	private UUID cvp;
-	private UUID requirement;      // current, no mapping to any SYN-CVP artifact and no applicability decision in the seed
-	private UUID alwaysInForce;    // a SYN-CVP artifact without expiration
+	private UUID ecp;
+	private UUID requirement;      // current, no mapping to any SYN-ECP artifact and no applicability decision in the seed
+	private UUID alwaysInForce;    // a SYN-ECP artifact without expiration
 	private UUID w01v1;
 	private UUID w01v2;
 
@@ -57,19 +57,19 @@ class CoverageDatabaseTest {
 	void setUp() {
 		seeder = jdbc.queryForObject("select id from app_user where email = 'seed-bot@regbridge.local'", UUID.class);
 		reviewerA = jdbc.queryForObject("select id from app_user where email = 'reviewer.a@regbridge.local'", UUID.class);
-		cvp = jdbc.queryForObject("select id from product where code = 'SYN-CVP'", UUID.class);
+		ecp = jdbc.queryForObject("select id from product where code = 'SYN-ECP'", UUID.class);
 		requirement = jdbc.queryForObject("""
 				select r.id from requirement r
 				where r.is_current and r.is_synthetic and not exists (
 				    select 1 from mapping m join artifact a on a.id = m.artifact_id
 				    where m.requirement_id = r.id and a.product_id = ?)
 				  and not exists (select 1 from applicability_decision d where d.requirement_id = r.id and d.product_id = ?)
-				order by r.section, r.id limit 1""", UUID.class, cvp, cvp);
+				order by r.section, r.id limit 1""", UUID.class, ecp, ecp);
 		alwaysInForce = jdbc.queryForObject("""
-				select id from artifact where product_id = ? and expiration_date is null and artifact_code <> 'CVP-W01'
-				order by artifact_code, version limit 1""", UUID.class, cvp);
-		w01v1 = jdbc.queryForObject("select id from artifact where artifact_code = 'CVP-W01' and version = 1", UUID.class);
-		w01v2 = jdbc.queryForObject("select id from artifact where artifact_code = 'CVP-W01' and version = 2", UUID.class);
+				select id from artifact where product_id = ? and expiration_date is null and artifact_code <> 'ECP-W01'
+				order by artifact_code, version limit 1""", UUID.class, ecp);
+		w01v1 = jdbc.queryForObject("select id from artifact where artifact_code = 'ECP-W01' and version = 1", UUID.class);
+		w01v2 = jdbc.queryForObject("select id from artifact where artifact_code = 'ECP-W01' and version = 2", UUID.class);
 		jdbc.queryForObject("select set_config('app.user_id', ?, true)", String.class, seeder.toString());
 	}
 
@@ -115,7 +115,7 @@ class CoverageDatabaseTest {
 
 		assertCell(BEFORE_REVISION, CoverageStatus.uncovered, CoverageReason.approved_version_not_in_force);
 		assertThat(assertCell(REVISION_DAY, CoverageStatus.covered, null).coveringArtifacts())
-				.containsExactly("CVP-W01 v2");
+				.containsExactly("ECP-W01 v2");
 	}
 
 	@Test
@@ -136,7 +136,7 @@ class CoverageDatabaseTest {
 				values (?, ?, 'approved', 'manual', ?, ?, now(), true)""", old, alwaysInForce, seeder, reviewerA);
 
 		assertThat(cellOf(current, LATER).status()).isEqualTo(before);
-		assertThat(coverage.list(LATER, null, cvp, null, null, null, ALL).items())
+		assertThat(coverage.list(LATER, null, ecp, null, null, null, ALL).items())
 				.noneMatch(cell -> cell.requirementId().equals(old));   // old wording has no cell at all
 	}
 
@@ -208,13 +208,13 @@ class CoverageDatabaseTest {
 	void productAndRegulationFiltersNarrowTheCells() {
 		UUID regulation = jdbc.queryForObject("select regulation_id from requirement where id = ?", UUID.class, requirement);
 
-		PageResponse<CoverageCell> page = coverage.list(LATER, regulation, cvp, null, null, null, ALL);
+		PageResponse<CoverageCell> page = coverage.list(LATER, regulation, ecp, null, null, null, ALL);
 
 		assertThat(page.items()).isNotEmpty().allSatisfy(cell -> {
-			assertThat(cell.productId()).isEqualTo(cvp);
+			assertThat(cell.productId()).isEqualTo(ecp);
 			assertThat(cell.regulationId()).isEqualTo(regulation);
 		});
-		assertThat(coverage.summary(LATER, regulation, cvp).cells().total()).isEqualTo(page.totalItems());
+		assertThat(coverage.summary(LATER, regulation, ecp).cells().total()).isEqualTo(page.totalItems());
 	}
 
 	// ---------------- statement counts ----------------
@@ -224,7 +224,7 @@ class CoverageDatabaseTest {
 		StatementCounter counter = new StatementCounter(entityManagerFactory);
 
 		Counted<CoverageSummary> summary = counter.count(() -> coverage.summary(LATER, null, null));
-		Counted<CoverageSummary> filteredSummary = counter.count(() -> coverage.summary(LATER, null, cvp));
+		Counted<CoverageSummary> filteredSummary = counter.count(() -> coverage.summary(LATER, null, ecp));
 		Counted<PageResponse<CoverageCell>> partial = counter.count(() ->
 				coverage.list(LATER, null, null, null, null, null, PageRequest.of(0, 5)));
 		Counted<PageResponse<CoverageCell>> all = counter.count(() -> coverage.list(LATER, null, null, null, null, null, ALL));
@@ -247,7 +247,7 @@ class CoverageDatabaseTest {
 	}
 
 	private CoverageCell cellOf(UUID requirementId, LocalDate asOf) {
-		return coverage.list(asOf, null, cvp, null, null, null, ALL).items().stream()
+		return coverage.list(asOf, null, ecp, null, null, null, ALL).items().stream()
 				.filter(cell -> cell.requirementId().equals(requirementId))
 				.findFirst().orElseThrow();
 	}

@@ -29,5 +29,6 @@ public record MappingQueueRow(
 		String artifactTitle,
 		boolean synthetic,
 		String createdByName,
-		String note) {
+		String note,
+		UUID carriedForwardFrom) {
 }

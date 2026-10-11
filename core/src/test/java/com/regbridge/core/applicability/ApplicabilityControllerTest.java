@@ -79,7 +79,7 @@ class ApplicabilityControllerTest {
 		UUID withdrawalId = UUID.randomUUID();
 		ApplicabilityItem withdrawal = new ApplicabilityItem(withdrawalId, ApplicabilityKind.withdrawal,
 				ApplicabilityStatus.pending, false, requirement(), product(), "Back in scope.", person(),
-				Instant.parse("2026-10-10T05:00:00Z"), null, null, null, DECISION, null, true);
+				Instant.parse("2026-10-10T05:00:00Z"), null, null, null, DECISION, null, true, null);
 		when(service.withdraw(eq(DECISION), eq(USER), eq(new WithdrawApplicabilityRequest("Back in scope."))))
 				.thenReturn(withdrawal);
 
@@ -89,6 +89,22 @@ class ApplicabilityControllerTest {
 				.andExpect(header().string("Location", "http://localhost/api/applicability/" + withdrawalId))
 				.andExpect(jsonPath("$.kind").value("withdrawal"))
 				.andExpect(jsonPath("$.supersedesId").value(DECISION.toString()));
+	}
+
+	@Test
+	void carryForwardReturns201WithTheNewDecisionAndItsLink() throws Exception {
+		UUID carried = UUID.randomUUID();
+		ApplicabilityItem item = new ApplicabilityItem(carried, ApplicabilityKind.not_applicable,
+				ApplicabilityStatus.pending, true, requirement(), product(), "New reason.", person(),
+				Instant.parse("2026-10-11T05:00:00Z"), null, null, null, null, null, true, DECISION);
+		when(service.carryForward(DECISION, USER, new CarryForwardApplicabilityRequest("New reason."))).thenReturn(item);
+
+		mvc.perform(post("/api/applicability/" + DECISION + "/carry-forward").header("X-User-Id", USER.toString())
+						.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"New reason.\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(header().string("Location", "http://localhost/api/applicability/" + carried))
+				.andExpect(jsonPath("$.status").value("pending"))
+				.andExpect(jsonPath("$.carriedForwardFrom").value(DECISION.toString()));
 	}
 
 	@Test
@@ -190,7 +206,7 @@ class ApplicabilityControllerTest {
 	private static ApplicabilityItem item(ApplicabilityStatus status) {
 		return new ApplicabilityItem(DECISION, ApplicabilityKind.not_applicable, status,
 				status != ApplicabilityStatus.rejected, requirement(), product(), "Fleet product.", person(),
-				Instant.parse("2026-10-10T05:00:00Z"), null, null, null, null, null, true);
+				Instant.parse("2026-10-10T05:00:00Z"), null, null, null, null, null, true, null);
 	}
 
 	private static RequirementRef requirement() {

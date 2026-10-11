@@ -79,7 +79,8 @@ public class MappingHistoryService {
 				text(state, "comment"),
 				deleted,
 				state.path("is_synthetic").asBoolean(false),
-				last.auditId());
+				last.auditId(),
+				uuid(state, "carried_forward_from"));
 	}
 
 	// ---------------- plain-language summaries ----------------
@@ -105,6 +106,8 @@ public class MappingHistoryService {
 			case "manual" -> "Created by " + who + " (manual) "
 					+ (text(after, "note") == null ? "without a note." : "with note " + quoted(text(after, "note")));
 			case "imported" -> "Imported by " + who + ".";
+			case "carried_forward" -> "Carried forward by " + who + " from mapping " + text(after, "carried_forward_from")
+					+ (text(after, "note") == null ? " without a note." : " with note " + quoted(text(after, "note")));
 			default -> "Created by " + who + ".";
 		};
 		return status == null || status.equals("pending") ? sentence : sentence + " Inserted already " + status + ".";

@@ -84,9 +84,12 @@ public class ApplicabilityReadService {
 	private static String insertSummary(String who, JsonNode after) {
 		String reason = text(after, "reason");
 		String because = reason == null ? "." : ": " + MappingHistoryService.quoted(reason);
+		String carriedFrom = text(after, "carried_forward_from");
 		String sentence = "withdrawal".equals(text(after, "kind"))
 				? "Withdrawal of decision " + text(after, "supersedes_id") + " proposed by " + who + because
-				: "Proposed as not applicable by " + who + because;
+				: carriedFrom != null
+						? "Carried forward as not applicable by " + who + " from decision " + carriedFrom + because
+						: "Proposed as not applicable by " + who + because;
 		String status = text(after, "status");
 		return status == null || status.equals("pending") ? sentence : sentence + " Inserted already " + status + ".";
 	}

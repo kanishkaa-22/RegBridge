@@ -11,8 +11,8 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
-DELETE FROM applicability_decision WHERE is_synthetic;   -- one statement, so withdrawals and what they withdraw go together
-DELETE FROM mapping         WHERE is_synthetic;
+DELETE FROM applicability_decision WHERE is_synthetic;   -- one statement, so withdrawals, carry-forwards and their sources go together
+DELETE FROM mapping         WHERE is_synthetic;      -- one statement, so carried-forward mappings and their sources go together
 DELETE FROM in_force_policy WHERE is_synthetic;      -- cascades policy_artifact
 DELETE FROM artifact        WHERE is_synthetic;
 DELETE FROM product         WHERE is_synthetic;

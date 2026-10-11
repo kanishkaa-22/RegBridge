@@ -6,7 +6,11 @@ import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
 
-/** One entry of the review queue, as returned by GET /api/mappings. */
+/**
+ * One entry of the review queue, as returned by GET /api/mappings.
+ *
+ * @param carriedForwardFrom for origin carried_forward: the earlier approved mapping it was carried forward from
+ */
 public record MappingQueueItem(
 		UUID id,
 		MappingStatus status,
@@ -19,7 +23,8 @@ public record MappingQueueItem(
 		ArtifactSummary artifact,
 		boolean synthetic,
 		String createdByName,
-		String note) {
+		String note,
+		UUID carriedForwardFrom) {
 
 	/** The requirement side; verbatimText is passed through unchanged. */
 	public record RequirementSummary(

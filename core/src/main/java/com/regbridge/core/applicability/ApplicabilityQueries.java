@@ -38,7 +38,7 @@ public class ApplicabilityQueries {
 			select new com.regbridge.core.applicability.ApplicabilityRow(
 			    d.id, d.kind, d.status, r.id, g.citation, r.section, r.current, p.id, p.code, d.reason,
 			    c.id, c.displayName, d.createdAt, u.id, u.displayName, d.reviewedAt, d.reviewComment,
-			    d.supersedesId, w.id, w.status, d.synthetic)
+			    d.supersedesId, w.id, w.status, d.synthetic, d.carriedForwardFrom)
 			""" + FROM;
 
 	/** Optional list filters. active: see {@link ApplicabilityItem#active()}. */
@@ -101,12 +101,13 @@ public class ApplicabilityQueries {
 
 	/** Inserts a pending record and returns its id. The V5 triggers check it again and audit it. */
 	public UUID insert(UUID requirementId, UUID productId, ApplicabilityKind kind, UUID supersedesId, String reason,
-			UUID createdBy, boolean synthetic) {
+			UUID createdBy, boolean synthetic, UUID carriedForwardFrom) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into applicability_decision
-				    (requirement_id, product_id, kind, supersedes_id, reason, status, created_by, is_synthetic)
+				    (requirement_id, product_id, kind, supersedes_id, reason, status, created_by, is_synthetic,
+				     carried_forward_from)
 				values (:requirementId, :productId, cast(:kind as applicability_kind), :supersedesId,
-				        :reason, 'pending', :createdBy, :synthetic)
+				        :reason, 'pending', :createdBy, :synthetic, :carriedForwardFrom)
 				returning id
 				""", UUID.class)
 				.unwrap(NativeQuery.class);
@@ -117,6 +118,7 @@ public class ApplicabilityQueries {
 		query.setParameter("reason", reason);
 		query.setParameter("createdBy", createdBy);
 		query.setParameter("synthetic", synthetic);
+		query.setParameter("carriedForwardFrom", carriedForwardFrom, StandardBasicTypes.UUID);
 		return (UUID) query.getSingleResult();
 	}
 

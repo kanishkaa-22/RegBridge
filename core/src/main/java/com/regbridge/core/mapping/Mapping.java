@@ -76,6 +76,10 @@ public class Mapping {
 	@Column(name = "note", updatable = false)
 	private String note;
 
+	// The approved mapping this one was carried forward from (V6). Fixed after insert (V6 trigger).
+	@Column(name = "carried_forward_from", updatable = false)
+	private UUID carriedForwardFrom;
+
 	@Column(name = "is_synthetic", nullable = false, updatable = false)
 	private boolean synthetic;
 
@@ -117,6 +121,7 @@ public class Mapping {
 	public String getComment() { return comment; }
 	public AppUser getCreatedBy() { return createdBy; }
 	public String getNote() { return note; }
+	public UUID getCarriedForwardFrom() { return carriedForwardFrom; }
 	public boolean isSynthetic() { return synthetic; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }

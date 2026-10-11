@@ -84,6 +84,56 @@ public class MappingCreateQueries {
 		return ids.stream().map(UUID.class::cast).findFirst();
 	}
 
+	public Optional<Mapping> findMapping(UUID id) {
+		return Optional.ofNullable(entityManager.find(Mapping.class, id));
+	}
+
+	/**
+	 * The newest version of the same (product, type, code) that hasn't expired on a day, future versions
+	 * included: the target of a carry forward.
+	 */
+	public Optional<Artifact> newestNotExpired(Artifact artifact, LocalDate day) {
+		return entityManager.createQuery("""
+				select a from Artifact a
+				where a.product = :product and a.type = :type and a.artifactCode = :code
+				  and (a.expirationDate is null or a.expirationDate > :day)
+				order by a.version desc
+				""", Artifact.class)
+				.setParameter("product", artifact.getProduct())
+				.setParameter("type", artifact.getType())
+				.setParameter("code", artifact.getArtifactCode())
+				.setParameter("day", day)
+				.setMaxResults(1)
+				.getResultStream()
+				.findFirst();
+	}
+
+	/**
+	 * Inserts a pending carried-forward mapping linked to its source, unless the pair already has a mapping
+	 * (same ON CONFLICT approach as {@link #insertManual}). The V6 trigger checks the link again.
+	 *
+	 * @return the new id, or empty if the pair already had a mapping
+	 */
+	public Optional<UUID> insertCarriedForward(UUID requirementId, UUID artifactId, UUID createdBy, String note,
+			UUID sourceId, boolean synthetic) {
+		List<?> ids = entityManager.createNativeQuery("""
+				insert into mapping (requirement_id, artifact_id, status, origin, created_by, note, carried_forward_from,
+				                     is_synthetic)
+				values (:requirementId, :artifactId, 'pending', 'carried_forward', :createdBy, cast(:note as text),
+				        :sourceId, :synthetic)
+				on conflict (requirement_id, artifact_id) do nothing
+				returning id
+				""", UUID.class)
+				.setParameter("requirementId", requirementId)
+				.setParameter("artifactId", artifactId)
+				.setParameter("createdBy", createdBy)
+				.setParameter("note", note)
+				.setParameter("sourceId", sourceId)
+				.setParameter("synthetic", synthetic)
+				.getResultList();
+		return ids.stream().map(UUID.class::cast).findFirst();
+	}
+
 	/** The mapping that already exists for a pair. */
 	public Optional<Mapping> findByPair(UUID requirementId, UUID artifactId) {
 		return entityManager.createQuery("""

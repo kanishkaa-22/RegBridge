@@ -121,10 +121,12 @@ class BrowseStatementCountTest {
 		UUID mostMappings = jdbc.queryForObject("""
 				select r.id from requirement r left join mapping m on m.requirement_id = r.id
 				group by r.id order by count(m.id) desc, r.id limit 1""", UUID.class);
+		// Our own requirement without mappings (rolled back): the seed may map every one of its requirements.
 		UUID noMappings = jdbc.queryForObject("""
-				select r.id from requirement r
-				where not exists (select 1 from mapping m where m.requirement_id = r.id) order by r.id limit 1""",
-				UUID.class);
+				insert into requirement (regulation_id, section, verbatim_text, source, url, retrieval_date, is_synthetic)
+				select regulation_id, 'Test 99(9)', 'Test wording without mappings.', source, url, now(), true
+				from requirement where is_synthetic order by id limit 1
+				returning id""", UUID.class);
 
 		Counted<RequirementDetail> many = counter.count(() -> requirements.detail(mostMappings));
 		Counted<RequirementDetail> none = counter.count(() -> requirements.detail(noMappings));

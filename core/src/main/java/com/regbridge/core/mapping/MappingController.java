@@ -25,15 +25,18 @@ public class MappingController {
 	private final MappingDecisionService mappingDecisionService;
 	private final ManualMappingService manualMappingService;
 	private final MappingHistoryService mappingHistoryService;
+	private final MappingCarryForwardService carryForwardService;
 	private final DevAuthUserIdResolver userIdResolver;
 
 	public MappingController(MappingQueueService mappingQueueService,
 			MappingDecisionService mappingDecisionService, ManualMappingService manualMappingService,
-			MappingHistoryService mappingHistoryService, DevAuthUserIdResolver userIdResolver) {
+			MappingHistoryService mappingHistoryService, MappingCarryForwardService carryForwardService,
+			DevAuthUserIdResolver userIdResolver) {
 		this.mappingQueueService = mappingQueueService;
 		this.mappingDecisionService = mappingDecisionService;
 		this.manualMappingService = manualMappingService;
 		this.mappingHistoryService = mappingHistoryService;
+		this.carryForwardService = carryForwardService;
 		this.userIdResolver = userIdResolver;
 	}
 
@@ -75,6 +78,23 @@ public class MappingController {
 		MappingQueueItem created = manualMappingService.create(userId, body);
 		return ResponseEntity
 				.created(ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.id()).toUri())
+				.body(created);
+	}
+
+	/**
+	 * POST /api/mappings/{id}/carry-forward, optional body {"note": "..."}: proposes an approved mapping again
+	 * on the newest wording and the newest non-expired artifact version. 201 Created with the new pending
+	 * mapping (origin carried_forward); another reviewer must decide it.
+	 */
+	@PostMapping("/{id}/carry-forward")
+	public ResponseEntity<MappingQueueItem> carryForward(@PathVariable UUID id,
+			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@RequestBody(required = false) CarryForwardRequest body) {
+		UUID userId = userIdResolver.resolve(userIdHeader);
+		MappingQueueItem created = carryForwardService.carryForward(id, userId, body);
+		return ResponseEntity
+				.created(ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/mappings/{id}")
+						.buildAndExpand(created.id()).toUri())
 				.body(created);
 	}
 

@@ -19,6 +19,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Mappings: requirement ↔ artifact; status pending / approved / rejected; AI suggests, only a human reviewer decides
 - Applicability decisions: "this requirement version does not apply to this product", with a reason;
   proposed and confirmed by two different reviewers; withdrawn by a later withdrawal record (own maker-checker)
+- Carry forward (V6): after new wording or a new artifact version, a decision can be proposed again on the
+  newest version, linked to the old one (mapping.carried_forward_from with origin carried_forward;
+  applicability_decision.carried_forward_from)
 - Audit log: append-only, written by database triggers on every table
 
 ## Database
@@ -28,7 +31,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   CHECKs, note fixed after insert; V4__coverage_cells.sql = coverage_cells(as_of) function
   replacing the old v_requirement_coverage view; V5__applicability_decisions.sql =
   applicability_decision table with maker-checker, one active decision per pair, final decisions,
-  and coverage_cells with the not_applicable status), applied by Flyway
+  and coverage_cells with the not_applicable status; V6__change_impact_carry_forward.sql = origin
+  carried_forward, carried_forward_from links on mapping and applicability_decision (fixed after
+  insert, checked by triggers), and the change_impacts(today, due_soon_days) function), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -41,13 +46,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
   policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
   seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer; 3 confirmed not-applicable
-  decisions). All rows have is_synthetic =true. Load into regbridge_dev only,
+  decisions; 8 earlier approved mappings made stale by the 11(3) rewording and the v2 artifacts, incl.
+  CVP-R06 v1 expiring on 2027-01-01 when CVP-R06 v2 starts). All rows have is_synthetic =true. Load into regbridge_dev only,
   after Flyway has created the schema. Never mix with real regulation data.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
 
 ## Testing rules
+- Verification runs (before reporting results or committing) always use .\mvnw.cmd clean test from core/:
+  VS Code's Java extension compiles into target/ too, and its compiler writes class files even for code
+  with errors, so a run without clean can report "nothing to compile" and hide compile errors.
 - Run tests from core/: .\mvnw.cmd test. Docker Desktop must be running; database tests use
   a throwaway PostgreSQL 18 container (Testcontainers, image postgres:18). No DB_PASSWORD needed.
 - Database tests use @WithPostgres (one shared container per test run; Flyway applies all
@@ -91,6 +100,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   asOf only selects which artifacts and regulations are in force. A confirmed not_applicable wins
   over the mapping status; hasApprovedMappings flags the contradiction (not applicable but approved
   mappings exist), and statusIfApplicable shows what the cell would otherwise be.
+- Change impact: approved mappings and confirmed not-applicable decisions on superseded wording, and
+  approved mappings to an artifact version older than the newest non-expired one (future versions
+  included), need reassessment. An item is resolved once the new version is decided (approved, rejected
+  or not applicable); a pending proposal keeps it open. Computed on demand by change_impacts (no stored
+  state). Urgency: overdue (old wording replaced or old version expired), due_soon (old version expires
+  within regbridge.impact.due-soon-days, default 90), upcoming, no_end_date. The summary's
+  changes.supersededRequirementsWithItems and changes.artifactFamiliesWithItems count only changes that
+  produced at least one item (open or resolved, after the filters); an artifact family is product + type +
+  artifact code, and a family with a newer version but no approved mapping to an older one is not counted.
+- Carry forward never approves anything: the new record is pending and goes through maker-checker.
+  A mapping goes to the newest wording and the newest non-expired artifact version in one step; a target
+  pair that already has a mapping (e.g. a pending AI suggestion) is a 409 naming it. A not-applicable
+  carry forward needs a new reason (the old one was written for the old wording).
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
 
@@ -114,8 +136,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V5
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V5 applied by Flyway
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V6
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V6 applied by Flyway
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -143,6 +165,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   applicability = not_applicable / under_review / assumed; summary counts notApplicable,
   underReview and notApplicableWithApprovedMappings; the requirement roll-up skips
   not-applicable cells
+- Change impact: GET /api/impacts (paged; filters regulationId, productId, type, state, urgency; each item
+  has source, target, progress on the new version, urgency, and for wording changes the old and new
+  text with a word-level diff) and GET /api/impacts/summary; POST /api/mappings/{id}/carry-forward and
+  POST /api/applicability/{id}/carry-forward (201, pending, linked)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -159,7 +185,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   viewer or a new service role), never a human reviewer: maker-checker relies on created_by.
 - Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is
   still assumed to apply, so "uncovered" can include pairs nobody has assessed yet.
-- coverage_cells(as_of) computes every requirement x product cell, then callers filter and page:
+- coverage_cells(as_of) and change_impacts(today, days) compute every row, then callers filter and page:
   fine for thousands of cells; with large real IRDAI data it may need a precomputed (materialized)
   table or incremental refresh.
 - Audit history (GET /api/mappings/{id}/history) is open to every caller in dev, like the other

@@ -12,6 +12,8 @@ import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.mapping.CommentRequiredException;
 import com.regbridge.core.mapping.CommentTooLongException;
 import com.regbridge.core.mapping.MappingCreateQueries;
+import com.regbridge.core.mapping.NotCarriableException;
+import com.regbridge.core.mapping.NothingToCarryForwardException;
 import com.regbridge.core.mapping.SyntheticRealMixException;
 import com.regbridge.core.requirement.Requirement;
 import com.regbridge.core.user.AppUser;
@@ -27,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <li>confirm / reject: a different reviewer decides; decisions are final</li>
  * <li>withdraw: a reviewer proposes a withdrawal of a confirmed decision (a new pending record that
  * supersedes it once a different reviewer confirms it)</li>
+ * <li>carry forward: after new wording, a reviewer proposes the decision again on the current wording
+ * with a new reason (pending, linked to the old decision)</li>
  * </ul>
  * Every rule is checked here first, so callers get a clear error; the database (V5 CHECKs, the insert
  * trigger with its per-pair lock, the unique withdrawal index and the decision_final trigger) is the
@@ -101,7 +105,7 @@ public class ApplicabilityService {
 		});
 
 		UUID id = queries.insert(requirement.getId(), product.getId(), ApplicabilityKind.not_applicable, null, reason,
-				proposer.getId(), requirement.isSynthetic());
+				proposer.getId(), requirement.isSynthetic(), null);
 		return get(id);
 	}
 
@@ -147,7 +151,58 @@ public class ApplicabilityService {
 		}
 
 		UUID id = queries.insert(target.getRequirement().getId(), target.getProduct().getId(),
-				ApplicabilityKind.withdrawal, target.getId(), reason, proposer.getId(), target.isSynthetic());
+				ApplicabilityKind.withdrawal, target.getId(), reason, proposer.getId(), target.isSynthetic(), null);
+		return get(id);
+	}
+
+	/**
+	 * Carries a confirmed, not withdrawn not-applicable decision forward to the current wording of its
+	 * requirement: a new pending decision linked to the old one. The reason is required and written anew
+	 * (the old one was written for the old wording). Another reviewer must confirm it.
+	 */
+	@Transactional
+	public ApplicabilityItem carryForward(UUID decisionId, UUID userId, CarryForwardApplicabilityRequest request) {
+		String reason = requiredText("reason", request == null ? null : request.reason());
+		AppUser proposer = reviewerAccess.requireReviewer(userId);
+
+		transactionSettings.auditActor(proposer.getId());
+		transactionSettings.lockTimeout(LOCK_TIMEOUT);
+
+		// Row lock on the source: a withdrawal of it can't be confirmed while we carry it forward.
+		ApplicabilityDecision source = repository.findByIdForUpdate(decisionId)
+				.orElseThrow(() -> new ApplicabilityNotFoundException(decisionId));
+		if (source.getKind() != ApplicabilityKind.not_applicable || source.getStatus() != ApplicabilityStatus.confirmed) {
+			throw new NotCarriableException("Applicability record", decisionId,
+					source.getKind() == ApplicabilityKind.withdrawal ? "a withdrawal" : source.getStatus().name(),
+					"a confirmed not-applicable decision");
+		}
+		if (queries.openWithdrawalOf(decisionId).filter(w -> w.getStatus() == ApplicabilityStatus.confirmed).isPresent()) {
+			throw new NotCarriableException("Applicability decision", decisionId, "withdrawn",
+					"a confirmed not-applicable decision that was not withdrawn");
+		}
+		if (proposer.isSynthetic() && !source.isSynthetic()) {
+			throw NotAllowedToReviewException.syntheticUserOnRealApplicability(proposer);
+		}
+		Requirement old = source.getRequirement();
+		if (old.isCurrent()) {
+			throw new NothingToCarryForwardException("Applicability decision", decisionId,
+					"requirement %s (%s) is still the current wording.".formatted(old.getId(), old.getSection()));
+		}
+		UUID currentId = requirementLookups.currentVersionOf(old.getId())
+				.orElseThrow(() -> new NothingToCarryForwardException("Applicability decision", decisionId,
+						"requirement %s (%s) has no current wording.".formatted(old.getId(), old.getSection())));
+		Requirement current = requirementLookups.findRequirement(currentId).orElseThrow();
+		Product product = source.getProduct();
+
+		// One active decision per pair, as for a proposal (same per-pair lock as the insert trigger)
+		queries.lockPair(current.getId(), product.getId());
+		queries.activeForPair(current.getId(), product.getId()).ifPresent(existing -> {
+			throw new ApplicabilityDecisionExistsException(current.getSection(), product.getCode(),
+					existing.getId(), existing.getStatus());
+		});
+
+		UUID id = queries.insert(current.getId(), product.getId(), ApplicabilityKind.not_applicable, null, reason,
+				proposer.getId(), source.isSynthetic(), decisionId);
 		return get(id);
 	}
 

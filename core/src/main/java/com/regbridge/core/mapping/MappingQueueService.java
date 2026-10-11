@@ -80,6 +80,7 @@ public class MappingQueueService {
 						row.artifactTitle()),
 				row.synthetic(),
 				row.createdByName(),
-				row.note());
+				row.note(),
+				row.carriedForwardFrom());
 	}
 }

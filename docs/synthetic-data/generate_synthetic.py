@@ -13,6 +13,11 @@ Creates, as one SQL file for regbridge_dev:
     current requirements (plus 1 superseded wording) modelled on IRDAI topics;
   * AI-suggested requirement <-> artifact mappings: most pending, one approved
     and one rejected by a synthetic reviewer;
+  * earlier approved mappings that later changes made stale (for the change
+    impact report): three on the superseded 11(3) wording, and five on
+    artifact versions that have a newer version (one of them, CVP-R06 v1,
+    expires on 2027-01-01 when CVP-R06 v2 starts; one already re-approved
+    on the new version);
   * 5 synthetic users: the seeder (admin), Reviewer A (makes the seed's two
     decisions), Reviewer B (active reviewer), Reviewer C (inactive reviewer)
     and a Viewer, so every review-permission case can be tried in dev;
@@ -48,6 +53,7 @@ NS = uuid.UUID("5b0a7c1e-3d2f-4e6a-9c1b-7a8e2f4d6b10")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 V1_START = dt.date(2024, 4, 1)      # first edition of every synthetic artifact (start of FY 2024-25)
 REVISION = dt.date(2026, 4, 1)      # date some wordings / rate tables were revised (start of FY 2026-27)
+CVP_R06_REVISION = dt.date(2027, 1, 1)  # a revision still to come: CVP-R06 v1 expires, v2 starts
 SEED_USER_EMAIL = "seed-bot@regbridge.local"
 REVIEWER_EMAIL = "reviewer.a@regbridge.local"
 # Extra users for trying review permissions (none of them decide anything in the seed).
@@ -122,8 +128,10 @@ def lakh_crore(n):
 
 
 def versions(versioned):
+    """versioned: False (one version), True (revised on REVISION) or the date of the revision."""
     if versioned:
-        return [(1, V1_START, REVISION), (2, REVISION, None)]
+        revision = versioned if isinstance(versioned, dt.date) else REVISION
+        return [(1, V1_START, revision), (2, revision, None)]
     return [(1, V1_START, None)]
 
 
@@ -208,9 +216,13 @@ CG_INDUSTRY = {"CG01": "Infotech", "CG02": "Foods", "CG03": "Retail", "CG04": "T
 # Rate-table builders: fn(version) -> {"unit":..., "rows":[...]}
 # Version 2 of a revised table applies a filed rate change.
 # =====================================================================
+SHORT_PERIOD_V2 = [(1, 0.25), (3, 0.45), (6, 0.65), (8, 0.85), (12, 1.00)]  # CVP-R06 v2 (from 2027-01-01)
+
+
 def rt_short_period(v):
     return {"unit": "share of annual premium retained on cancellation by the insured",
-            "rows": [{"months_on_cover_up_to": m, "retained_share": s} for m, s in SHORT_PERIOD]}
+            "rows": [{"months_on_cover_up_to": m, "retained_share": s}
+                     for m, s in (SHORT_PERIOD_V2 if v == 2 else SHORT_PERIOD)]}
 
 
 def rt_cvp_od(v):
@@ -366,7 +378,7 @@ PRODUCTS = [
             ("CVP-R03", "IDV Depreciation Schedule", False, rt_cvp_dep),
             ("CVP-R04", "No Claim Bonus Slab", False, rt_cvp_ncb),
             ("CVP-R05", "Add-on Premiums", False, rt_cvp_addons),
-            ("CVP-R06", "Short-Period Cancellation Scale", False, rt_short_period),
+            ("CVP-R06", "Short-Period Cancellation Scale", CVP_R06_REVISION, rt_short_period),
         ],
         "guidelines": [
             ("CVP-G01", "Motor Claims Survey and Settlement Guideline",
@@ -611,6 +623,29 @@ MAPPINGS = [
     ("product_filing",       "SYN-CGL", "CGL-R01", 0.710, None, None),
     ("motor_tp_certificate", "SYN-CVP", "CVP-S01", 0.910, None, None),
     ("motor_tp_certificate", "SYN-CVP", "CVP-U04", 0.770, None, None),
+]
+
+# Earlier approved AI suggestions that later changes made stale (change impact examples).
+# (requirement key, product, artifact code, artifact version, AI confidence, reviewer, reviewed on, comment)
+HISTORY_MAPPINGS = [
+    # on the superseded 11(3) wording ("fifteen days")
+    ("grievance_resolve_v1", "SYN-CVP", "CVP-G02", 1, 0.880, "b", dt.date(2025, 6, 10),
+     "CVP-G02 sets a 15-day resolution target for motor grievances."),
+    ("grievance_resolve_v1", "SYN-CGL", "CGL-G02", 1, 0.790, "a", dt.date(2025, 6, 10),
+     "CGL-G02 sets a 15-day resolution target for liability grievances."),
+    ("grievance_resolve_v1", "SYN-ECP", "ECP-W01", 1, 0.640, "b", dt.date(2025, 6, 12),
+     "The grievance condition of ECP-W01 (04/2024) promises resolution within 15 days."),
+    # on artifact versions that have a newer version
+    ("product_filing",       "SYN-CVP", "CVP-R06", 1, 0.700, "a", dt.date(2025, 9, 15),
+     "The short-period scale was filed with the product."),
+    ("cancellation",         "SYN-CVP", "CVP-W01", 1, 0.720, "b", dt.date(2025, 6, 20),
+     "The cancellation condition of CVP-W01 (04/2024) refers to the short-period scale."),
+    ("cancellation",         "SYN-ECP", "ECP-W01", 1, 0.700, "a", dt.date(2025, 6, 20),
+     "The cancellation condition of ECP-W01 (04/2024) refers to the short-period scale."),
+    ("product_filing",       "SYN-CVP", "CVP-R01", 1, 0.780, "a", dt.date(2025, 9, 15),
+     "The own damage rate table was filed with the product."),
+    ("product_filing",       "SYN-CVP", "CVP-R01", 2, 0.810, "b", dt.date(2026, 4, 6),
+     "The revised own damage rate table (04/2026) was filed before use."),
 ]
 
 
@@ -921,6 +956,25 @@ class Universe:
         self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.seed_user)}, true); END $$;")
         self.counts["mappings"] = len(MAPPINGS)
         self.counts["mappings_decided"] = len(decisions)
+        self.build_history_mappings()
+
+    def build_history_mappings(self):
+        self.emit("\n-- ---------------- earlier approved mappings, made stale by later changes (change impact) ----------------")
+        reviewers = {"a": self.reviewer, "b": uid("user", "reviewer.b@regbridge.local")}
+        for req, P, code, ver, conf, reviewer, day, comment in HISTORY_MAPPINGS:
+            mid = uid("mapping", req, P, code, f"v{ver}")
+            aid = next(a for v, _, _, a, _ in self.artifacts[(P, code)] if v == ver)
+            reviewed_at = dt.datetime.combine(day, dt.time(11, 0), tzinfo=IST)
+            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.seed_user)}, true); END $$;")
+            self.emit("INSERT INTO mapping (id, requirement_id, artifact_id, status, origin, confidence, created_by, "
+                      "is_synthetic) VALUES "
+                      f"({q(mid)}, {q(self.requirements[req])}, {q(aid)}, 'pending', 'ai_suggested', {conf:.3f}, "
+                      f"{q(self.seed_user)}, true);")
+            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(reviewers[reviewer])}, true); END $$;")
+            self.emit(f"UPDATE mapping SET status = 'approved', reviewer_id = {q(reviewers[reviewer])}, "
+                      f"reviewed_at = {q(reviewed_at)}, comment = {q(comment)} WHERE id = {q(mid)};")
+        self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.seed_user)}, true); END $$;")
+        self.counts["mappings_history_approved"] = len(HISTORY_MAPPINGS)
 
     # ---------------- applicability decisions (V5) ----------------
     def build_applicability(self):

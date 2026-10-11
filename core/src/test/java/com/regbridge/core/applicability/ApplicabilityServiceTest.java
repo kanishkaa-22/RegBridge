@@ -24,6 +24,8 @@ import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.mapping.CommentRequiredException;
 import com.regbridge.core.mapping.CommentTooLongException;
 import com.regbridge.core.mapping.MappingCreateQueries;
+import com.regbridge.core.mapping.NotCarriableException;
+import com.regbridge.core.mapping.NothingToCarryForwardException;
 import com.regbridge.core.mapping.SyntheticRealMixException;
 import com.regbridge.core.requirement.Requirement;
 import com.regbridge.core.user.AppUser;
@@ -149,7 +151,7 @@ class ApplicabilityServiceTest {
 				.hasMessage("Requirement %s (Regulation 6(1)) is old wording. Decisions are made per requirement version. "
 						.formatted(old.getId()) + "Assess the current version " + current + " instead.");
 		verifyNoInteractions(transactionSettings);
-		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean());
+		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
 	}
 
 	@Test
@@ -188,7 +190,7 @@ class ApplicabilityServiceTest {
 		order.verify(transactionSettings).auditActor(reviewerA.getId());
 		order.verify(queries).lockPair(requirement.getId(), product.getId());
 		order.verify(queries).activeForPair(requirement.getId(), product.getId());
-		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean());
+		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
 	}
 
 	@Test
@@ -197,7 +199,7 @@ class ApplicabilityServiceTest {
 		UUID id = UUID.randomUUID();
 		when(queries.activeForPair(requirement.getId(), product.getId())).thenReturn(Optional.empty());
 		when(queries.insert(requirement.getId(), product.getId(), ApplicabilityKind.not_applicable, null,
-				"Fleet product: no free-look period.", reviewerA.getId(), true)).thenReturn(id);
+				"Fleet product: no free-look period.", reviewerA.getId(), true, null)).thenReturn(id);
 		when(queries.byId(id)).thenReturn(Optional.of(row(id, ApplicabilityKind.not_applicable, ApplicabilityStatus.pending, null)));
 
 		ApplicabilityItem item = service.propose(reviewerA.getId(), request("  Fleet product: no free-look period.  "));
@@ -208,7 +210,7 @@ class ApplicabilityServiceTest {
 		order.verify(transactionSettings).auditActor(reviewerA.getId());
 		order.verify(transactionSettings).lockTimeout(ApplicabilityService.LOCK_TIMEOUT);
 		order.verify(queries).lockPair(requirement.getId(), product.getId());
-		order.verify(queries).insert(any(), any(), any(), any(), any(), any(), anyBoolean());
+		order.verify(queries).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
 	}
 
 	// ---------------- confirm / reject ----------------
@@ -335,7 +337,7 @@ class ApplicabilityServiceTest {
 				.isInstanceOf(NotWithdrawableException.class).hasMessageContaining("never took effect");
 		assertThatThrownBy(() -> service.withdraw(withdrawal.getId(), reviewerA.getId(), new WithdrawApplicabilityRequest("x")))
 				.isInstanceOf(NotWithdrawableException.class).hasMessageContaining("is itself a withdrawal");
-		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean());
+		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
 	}
 
 	@Test
@@ -364,7 +366,7 @@ class ApplicabilityServiceTest {
 		when(repository.findByIdForUpdate(confirmed.getId())).thenReturn(Optional.of(confirmed));
 		when(queries.openWithdrawalOf(confirmed.getId())).thenReturn(Optional.empty());
 		when(queries.insert(requirement.getId(), product.getId(), ApplicabilityKind.withdrawal, confirmed.getId(),
-				"Product now sold to individuals.", reviewerA.getId(), true)).thenReturn(id);
+				"Product now sold to individuals.", reviewerA.getId(), true, null)).thenReturn(id);
 		when(queries.byId(id)).thenReturn(Optional.of(
 				row(id, ApplicabilityKind.withdrawal, ApplicabilityStatus.pending, confirmed.getId())));
 
@@ -375,6 +377,101 @@ class ApplicabilityServiceTest {
 		assertThat(item.supersedesId()).isEqualTo(confirmed.getId());
 		assertThat(item.active()).isFalse();
 		verify(transactionSettings).auditActor(reviewerA.getId());
+	}
+
+	// ---------------- carry forward to new wording ----------------
+
+	@Test
+	void carryForwardNeedsANewReasonAndNothingRunsWithoutOne() {
+		UUID id = UUID.randomUUID();
+		assertThatThrownBy(() -> service.carryForward(id, reviewerA.getId(), null))
+				.isInstanceOf(InvalidInputException.class).hasMessage("Field 'reason' is required.");
+		assertThatThrownBy(() -> service.carryForward(id, reviewerA.getId(), new CarryForwardApplicabilityRequest("  ")))
+				.isInstanceOf(InvalidInputException.class).hasMessage("Field 'reason' is required.");
+		verifyNoInteractions(userRepository, repository, queries, transactionSettings);
+	}
+
+	@Test
+	void onlyAConfirmedNotWithdrawnDecisionCanBeCarriedForward() {
+		givenUser(reviewerA);
+		ApplicabilityDecision pending = onOldWording(decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.pending, reviewerB));
+		ApplicabilityDecision withdrawal = onOldWording(decision(ApplicabilityKind.withdrawal, ApplicabilityStatus.confirmed, reviewerB));
+		ApplicabilityDecision withdrawn = onOldWording(decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.confirmed, reviewerB));
+		for (ApplicabilityDecision d : new ApplicabilityDecision[] {pending, withdrawal, withdrawn}) {
+			when(repository.findByIdForUpdate(d.getId())).thenReturn(Optional.of(d));
+		}
+		when(queries.openWithdrawalOf(withdrawn.getId())).thenReturn(Optional.of(
+				decision(ApplicabilityKind.withdrawal, ApplicabilityStatus.confirmed, reviewerA)));
+
+		assertThatThrownBy(() -> service.carryForward(pending.getId(), reviewerA.getId(), reason()))
+				.isInstanceOf(NotCarriableException.class).hasMessage("Applicability record " + pending.getId()
+						+ " is pending; only a confirmed not-applicable decision can be carried forward.");
+		assertThatThrownBy(() -> service.carryForward(withdrawal.getId(), reviewerA.getId(), reason()))
+				.isInstanceOf(NotCarriableException.class).hasMessageContaining("is a withdrawal");
+		assertThatThrownBy(() -> service.carryForward(withdrawn.getId(), reviewerA.getId(), reason()))
+				.isInstanceOf(NotCarriableException.class).hasMessageContaining("is withdrawn");
+		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
+	}
+
+	@Test
+	void decisionOnTheCurrentWordingHasNothingToCarryForwardTo() {
+		givenUser(reviewerA);
+		ApplicabilityDecision current = decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.confirmed, reviewerB);
+		when(repository.findByIdForUpdate(current.getId())).thenReturn(Optional.of(current));
+
+		assertThatThrownBy(() -> service.carryForward(current.getId(), reviewerA.getId(), reason()))
+				.isInstanceOf(NothingToCarryForwardException.class)
+				.hasMessageContaining("is still the current wording");
+	}
+
+	@Test
+	void activeDecisionOnTheNewWordingIs409() {
+		givenUser(reviewerA);
+		ApplicabilityDecision old = onOldWording(decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.confirmed, reviewerB));
+		givenCarriable(old);
+		ApplicabilityDecision existing = decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.pending, reviewerB);
+		when(queries.activeForPair(requirement.getId(), product.getId())).thenReturn(Optional.of(existing));
+
+		assertThatThrownBy(() -> service.carryForward(old.getId(), reviewerA.getId(), reason()))
+				.isInstanceOf(ApplicabilityDecisionExistsException.class).hasMessageContaining(existing.getId().toString());
+		verify(queries, never()).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
+	}
+
+	@Test
+	void carryForwardInsertsAPendingDecisionOnTheCurrentWordingWithTheNewReasonAndTheLink() {
+		givenUser(reviewerA);
+		ApplicabilityDecision old = onOldWording(decision(ApplicabilityKind.not_applicable, ApplicabilityStatus.confirmed, reviewerB));
+		givenCarriable(old);
+		UUID id = UUID.randomUUID();
+		when(queries.activeForPair(requirement.getId(), product.getId())).thenReturn(Optional.empty());
+		when(queries.insert(requirement.getId(), product.getId(), ApplicabilityKind.not_applicable, null,
+				"Still a motor policy.", reviewerA.getId(), true, old.getId())).thenReturn(id);
+		when(queries.byId(id)).thenReturn(Optional.of(row(id, ApplicabilityKind.not_applicable, ApplicabilityStatus.pending, null)));
+
+		service.carryForward(old.getId(), reviewerA.getId(), new CarryForwardApplicabilityRequest("  Still a motor policy. "));
+
+		InOrder order = inOrder(transactionSettings, repository, queries);
+		order.verify(transactionSettings).auditActor(reviewerA.getId());
+		order.verify(repository).findByIdForUpdate(old.getId());
+		order.verify(queries).lockPair(requirement.getId(), product.getId());
+		order.verify(queries).insert(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
+	}
+
+	private static CarryForwardApplicabilityRequest reason() {
+		return new CarryForwardApplicabilityRequest("New reason.");
+	}
+
+	/** Puts the decision on superseded wording whose current version is this test's requirement. */
+	private ApplicabilityDecision onOldWording(ApplicabilityDecision d) {
+		ReflectionTestUtils.setField(d, "requirement", requirement(false, true));
+		return d;
+	}
+
+	private void givenCarriable(ApplicabilityDecision old) {
+		when(repository.findByIdForUpdate(old.getId())).thenReturn(Optional.of(old));
+		when(queries.openWithdrawalOf(old.getId())).thenReturn(Optional.empty());
+		when(lookups.currentVersionOf(old.getRequirement().getId())).thenReturn(Optional.of(requirement.getId()));
+		when(lookups.findRequirement(requirement.getId())).thenReturn(Optional.of(requirement));
 	}
 
 	// ---------------- helpers ----------------
@@ -413,7 +510,7 @@ class ApplicabilityServiceTest {
 	private ApplicabilityRow row(UUID id, ApplicabilityKind kind, ApplicabilityStatus status, UUID supersedesId) {
 		return new ApplicabilityRow(id, kind, status, requirement.getId(), "SYN-IRA/REG/2025/03", "Regulation 6(1)", true,
 				product.getId(), "SYN-CVP", "Test reason.", reviewerA.getId(), reviewerA.getDisplayName(), NOW,
-				null, null, null, null, supersedesId, null, null, true);
+				null, null, null, null, supersedesId, null, null, true, null);
 	}
 
 	private static Requirement requirement(boolean current, boolean synthetic) {
