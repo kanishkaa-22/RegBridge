@@ -10,6 +10,11 @@ public class SyntheticRealMixException extends ApiProblemException {
 		this(requirementSynthetic, "artifact");
 	}
 
+	/** For other combinations, e.g. a document and a regulation in an import. */
+	public SyntheticRealMixException(String detail) {
+		super(HttpStatus.UNPROCESSABLE_CONTENT, "synthetic-real-mix", "Synthetic and real data can't be mixed", detail);
+	}
+
 	/** @param other what the requirement is combined with, e.g. "artifact" or "product" */
 	public SyntheticRealMixException(boolean requirementSynthetic, String other) {
 		super(HttpStatus.UNPROCESSABLE_CONTENT, "synthetic-real-mix", "Synthetic and real data can't be mixed",

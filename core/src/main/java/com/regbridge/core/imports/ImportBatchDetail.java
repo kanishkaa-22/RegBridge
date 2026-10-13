@@ -1,0 +1,88 @@
+package com.regbridge.core.imports;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.regbridge.core.impact.WordDiff;
+
+/**
+ * GET /api/imports/{id} and the result of every import write: the batch, its document, each item with what
+ * confirming it does, and previews of the effect.
+ *
+ * @param kind             "new_version" (of an existing regulation) or "new_regulation"
+ * @param regulation       the existing regulation, or (once confirmed) the one created; null while a new one is pending
+ * @param newRegulation    the metadata of a new regulation; null for a new version
+ * @param newCoverageCells coverage cells the new sections will add (new items x products of the same kind)
+ * @param notInBatch       while pending: current sections of the regulation that this import leaves as they are
+ */
+public record ImportBatchDetail(
+		UUID id,
+		ImportStatus status,
+		String kind,
+		RegulationRef regulation,
+		NewRegulationRef newRegulation,
+		DocumentRef document,
+		Person createdBy,
+		Instant createdAt,
+		Person reviewer,
+		Instant reviewedAt,
+		String reviewComment,
+		UUID snapshotId,
+		Counts counts,
+		long newCoverageCells,
+		List<Item> items,
+		List<SectionRef> notInBatch,
+		boolean synthetic) {
+
+	public record RegulationRef(UUID id, String citation, String title) {
+	}
+
+	public record NewRegulationRef(String regulatorCode, String citation, String title, String docType,
+			LocalDate publishedDate, LocalDate effectiveDate, String url) {
+	}
+
+	public record DocumentRef(UUID id, String sha256, String fileName, String contentType, long sizeBytes,
+			String sourceUrl) {
+	}
+
+	public record Person(UUID id, String name) {
+	}
+
+	/** JSON: {"new", "changed", "unchanged", "retire"} ("new" is a Java keyword). */
+	public record Counts(@JsonProperty("new") long new_, long changed, long unchanged, long retire) {
+	}
+
+	/**
+	 * @param matchedRequirement the current requirement this item replaces, keeps or retires (null for new)
+	 * @param diff               changed items: word-level diff from the current wording to the new one
+	 * @param impactPreview      changed and retired items: what rests on the requirement that stops being current
+	 * @param createdRequirementId once confirmed: the requirement row created for this item (new, changed)
+	 */
+	public record Item(
+			int position,
+			String section,
+			ImportItemAction action,
+			Integer page,
+			String origin,
+			BigDecimal confidence,
+			String verbatimText,
+			SectionRef matchedRequirement,
+			List<WordDiff.Segment> diff,
+			ImpactPreview impactPreview,
+			UUID createdRequirementId) {
+	}
+
+	public record SectionRef(UUID requirementId, String section, Boolean current) {
+	}
+
+	/**
+	 * approvedMappings and confirmedNotApplicable become change-impact items once the batch is confirmed;
+	 * pendingMappings stay on the old wording (no longer in coverage) and should be decided or redone.
+	 */
+	public record ImpactPreview(long approvedMappings, long confirmedNotApplicable, long pendingMappings) {
+	}
+}

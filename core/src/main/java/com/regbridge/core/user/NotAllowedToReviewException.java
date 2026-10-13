@@ -34,6 +34,12 @@ public class NotAllowedToReviewException extends ApiProblemException {
 						.formatted(user.getDisplayName()));
 	}
 
+	public static NotAllowedToReviewException syntheticUserOnRealImport(AppUser user) {
+		return new NotAllowedToReviewException(user,
+				"User '%s' is synthetic test data and cannot upload, import or decide real regulation documents."
+						.formatted(user.getDisplayName()));
+	}
+
 	public static NotAllowedToReviewException syntheticUserOnRealApplicability(AppUser user) {
 		return new NotAllowedToReviewException(user,
 				"User '%s' is synthetic test data and cannot propose, decide or withdraw a real applicability decision."

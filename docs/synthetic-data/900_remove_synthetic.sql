@@ -16,8 +16,11 @@ DELETE FROM mapping         WHERE is_synthetic;      -- one statement, so carrie
 DELETE FROM in_force_policy WHERE is_synthetic;      -- cascades policy_artifact
 DELETE FROM artifact        WHERE is_synthetic;
 DELETE FROM product         WHERE is_synthetic;
+DELETE FROM import_item     WHERE is_synthetic;      -- before requirement (items point to matched/created requirements)
 DELETE FROM requirement     WHERE is_synthetic;      -- one statement, so superseded/superseding pairs go together
+DELETE FROM import_batch    WHERE is_synthetic;      -- after requirement (import_batch_id), before snapshot and document
 DELETE FROM source_snapshot WHERE is_synthetic;      -- explicit: regulation no longer cascades to snapshots
+DELETE FROM source_document WHERE is_synthetic;      -- after snapshots and batches that point to it
 DELETE FROM regulation      WHERE is_synthetic;
 DELETE FROM regulator       WHERE is_synthetic;
 DELETE FROM app_user        WHERE is_synthetic;
@@ -34,4 +37,7 @@ SELECT 'remaining synthetic rows' AS check,
      + (SELECT count(*) FROM artifact        WHERE is_synthetic)
      + (SELECT count(*) FROM in_force_policy WHERE is_synthetic)
      + (SELECT count(*) FROM mapping         WHERE is_synthetic)
-     + (SELECT count(*) FROM applicability_decision WHERE is_synthetic) AS n;
+     + (SELECT count(*) FROM applicability_decision WHERE is_synthetic)
+     + (SELECT count(*) FROM source_document WHERE is_synthetic)
+     + (SELECT count(*) FROM import_batch    WHERE is_synthetic)
+     + (SELECT count(*) FROM import_item     WHERE is_synthetic) AS n;

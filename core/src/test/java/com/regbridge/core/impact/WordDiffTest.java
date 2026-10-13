@@ -76,6 +76,17 @@ class WordDiffTest {
 	}
 
 	@Test
+	void apostrophesAndHyphensStayInsideAWord() {
+		List<Segment> diff = WordDiff.diff("the insurer's short-period scale", "the insurer’s long-period scale");
+
+		assertThat(diff).containsExactly(
+				new Segment(Op.equal, "the "),
+				new Segment(Op.delete, "insurer's short-period"),
+				new Segment(Op.insert, "insurer’s long-period"),
+				new Segment(Op.equal, " scale"));
+	}
+
+	@Test
 	void leadingTrailingAndRepeatedWhitespaceAreKeptExactly() {
 		String before = "  Settle   within thirty days.\n";
 		String after = "Settle within thirty days. \n\n";

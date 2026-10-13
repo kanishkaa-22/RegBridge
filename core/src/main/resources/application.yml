@@ -21,6 +21,12 @@ spring:
 
   # Every list endpoint: ?page=0&size=20&sort=key,asc. Page index is 0-based; a size above
   # the maximum is silently capped (the response's "size" shows what was used).
+  # Regulation documents are uploaded as multipart; the service enforces regbridge.import.max-document-bytes.
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
   data:
     web:
       pageable:
@@ -31,3 +37,6 @@ regbridge:
   impact:
     # Change impact: an artifact version that expires within this many days (Indian date) is "due_soon".
     due-soon-days: 90
+  import:
+    # Largest regulation document accepted (bytes). The database allows at most 20 MiB (V7 CHECK).
+    max-document-bytes: 20971520

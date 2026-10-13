@@ -22,7 +22,13 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Carry forward (V6): after new wording or a new artifact version, a decision can be proposed again on the
   newest version, linked to the old one (mapping.carried_forward_from with origin carried_forward;
   applicability_decision.carried_forward_from)
-- Audit log: append-only, written by database triggers on every table
+- Source documents (V7): the uploaded regulation file itself (PDF, HTML or plain text, at most 20 MB),
+  stored in the database with its SHA-256 (verified by a CHECK), immutable; source_snapshot.document_id
+  links a regulation's snapshot to it
+- Import batches (V7): one document into one regulation (a new version of an existing one, or a new one),
+  with items (section + verbatim text, classified new / changed / unchanged / retire); pending until a
+  second reviewer confirms; requirement.import_batch_id records which import created a requirement
+- Audit log: append-only, written by database triggers on every table (file contents are left out)
 
 ## Database
 - Schema: core/src/main/resources/db/migration/ (V1__init_schema.sql = base schema;
@@ -33,7 +39,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   applicability_decision table with maker-checker, one active decision per pair, final decisions,
   and coverage_cells with the not_applicable status; V6__change_impact_carry_forward.sql = origin
   carried_forward, carried_forward_from links on mapping and applicability_decision (fixed after
-  insert, checked by triggers), and the change_impacts(today, due_soon_days) function), applied by Flyway
+  insert, checked by triggers), and the change_impacts(today, due_soon_days) function;
+  V7__regulation_import.sql = source_document, import_batch, import_item, the data-kind guard, and
+  audit_trigger without file contents), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -42,6 +50,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   environment; DB_URL defaults to regbridge_dev.
 - Databases: regbridge_dev = manual testing with synthetic data (running the app, curl);
   never used by automated tests. regbridge = real data only (later).
+- Each database says what it holds: ALTER DATABASE regbridge SET regbridge.data_kind = 'real' (and
+  'synthetic' for regbridge_dev), set once by the owner, outside migrations. Not set = synthetic only.
+  Uploaded documents take their kind from this setting, and the V7 trigger refuses the other kind, so a
+  misconfigured app can't put real documents into regbridge_dev or synthetic ones into regbridge.
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
   policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
@@ -81,8 +93,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Errors are Problem Details (RFC 9457) with type urn:regbridge:problem:<name>; unknown ids in
   detail endpoints return <resource>-not-found (404). Status codes: 400 bad input, 403 not allowed
   (incl. maker-checker), 404 unknown id, 409 conflict with existing state (already decided,
-  already exists), 422 a business rule about what is referenced (superseded requirement,
-  expired artifact, synthetic/real mix).
+  already exists), 413 an uploaded file is too large, 415 an uploaded file's format is not accepted,
+  422 a business rule about what is referenced (superseded requirement, expired artifact,
+  synthetic/real mix, an import match that can't work).
 - Timestamps: API fields such as "at", "reviewedAt", "retrievalDate" are UTC (…Z). Exception:
   values inside an audit history's "changes" are shown exactly as stored in the audit log
   (raw JSON, may carry the database offset +05:30); the event's "at" is UTC.
@@ -113,8 +126,31 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   A mapping goes to the newest wording and the newest non-expired artifact version in one step; a target
   pair that already has a mapping (e.g. a pending AI suggestion) is a 409 naming it. A not-applicable
   carry forward needs a new reason (the old one was written for the old wording).
+- Regulation import: a document is uploaded first (same bytes again = 409 naming the stored one); a
+  reviewer creates an import batch with the document's sections and verbatim text (manual now; the AI
+  service will propose items later, origin ai_suggested). Nothing outside the batch changes until a
+  different reviewer confirms (maker-checker; the maker may cancel, a checker rejects with a reason).
+  Confirmation writes the regulation (if new), a source_snapshot and the requirements: new sections
+  become current, changed wording supersedes the old row (which creates change-impact items), retired
+  sections stop being current. Items match current requirements by section (whitespace and case
+  ignored; matchRequirementId for renumbering); whitespace-only differences count as unchanged;
+  sections not in the batch stay current unless listed in retireSections. One pending batch per
+  regulation; a stale batch (the regulation changed meanwhile) can't be confirmed (409); a document is
+  imported by at most one confirmed batch. An import never changes an existing regulation's metadata.
+- The English version of a bilingual IRDAI document is the verbatim source for requirement text.
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
+
+## Coding rules
+- Every regex gets a unit test with matching and non-matching examples: Java (Pattern, replaceAll,
+  replaceFirst, matches, split) and SQL (~, regexp_replace, CHECKs with patterns).
+- Escapes in Java strings are checked after writing (look at the bytes, e.g. od -c): regex whitespace is
+  written \\s in Java source (a single \s is a space); never type invisible characters, build them from
+  their code point, e.g. (char) 0xFEFF. Tools and shell heredocs have turned escapes into raw characters
+  (byte-order mark, tab, line break) and dropped backslashes, more than once.
+- SourceHygieneTest scans src/main and src/test and fails, with file, line and column, on invisible or
+  control characters (byte-order mark, zero-width and no-break spaces, bidi controls) and on a
+  single-backslash \s inside a Java string.
 
 ## Working style
 - Propose a plan before writing code; wait for approval
@@ -136,8 +172,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V6
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V6 applied by Flyway
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V7
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V7 applied by Flyway
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -169,6 +205,11 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   has source, target, progress on the new version, urgency, and for wording changes the old and new
   text with a word-level diff) and GET /api/impacts/summary; POST /api/mappings/{id}/carry-forward and
   POST /api/applicability/{id}/carry-forward (201, pending, linked)
+- Regulation import: POST /api/documents (multipart: file, sourceUrl, retrievedAt; 201 / 409 / 413 /
+  415), GET /api/documents/{id}, /{id}/content (always an attachment, nosniff); POST /api/imports
+  (201, pending, with classification, word diffs, impact and coverage previews), /{id}/confirm,
+  /{id}/reject, /{id}/cancel; GET /api/imports (paged; status, regulationId, documentId), /{id},
+  /{id}/history. Limit regbridge.import.max-document-bytes (default 20 MB)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -188,5 +229,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - coverage_cells(as_of) and change_impacts(today, days) compute every row, then callers filter and page:
   fine for thousands of cells; with large real IRDAI data it may need a precomputed (materialized)
   table or incremental refresh.
+- Before importing any real IRDAI document: check IRDAI's terms of use and get the copyright position
+  confirmed (storing copies, quoting verbatim text internally); keep imports to regulations, circulars
+  and guidelines (no orders naming individuals) until then.
+- Amendments that take effect later than their confirmation: new wording becomes current when the
+  import is confirmed; per-section effective dates are not modelled yet.
+- Verbatim text is checked by the confirming reviewer against the document; automatic text extraction
+  and an "is this text in the document?" check come with the AI service.
 - Audit history (GET /api/mappings/{id}/history) is open to every caller in dev, like the other
   GETs. Once real authentication exists, restrict it by role (it shows who did what, with names).
