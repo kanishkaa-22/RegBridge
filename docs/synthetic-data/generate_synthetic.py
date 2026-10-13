@@ -18,9 +18,12 @@ Creates, as one SQL file for regbridge_dev:
     artifact versions that have a newer version (one of them, CVP-R06 v1,
     expires on 2027-01-01 when CVP-R06 v2 starts; one already re-approved
     on the new version);
-  * 5 synthetic users: the seeder (admin), Reviewer A (makes the seed's two
-    decisions), Reviewer B (active reviewer), Reviewer C (inactive reviewer)
-    and a Viewer, so every review-permission case can be tried in dev;
+  * 6 synthetic users: the seeder (admin), Reviewer A (makes the seed's two
+    decisions), Reviewer B (active reviewer), Reviewer C (inactive reviewer),
+    a Viewer, and the AI service account (role service, never reviews), so
+    every review-permission case can be tried in dev;
+  * every AI suggestion comes from one synthetic suggestion run of the AI
+    service account (model synthetic-mapper 0.1) and carries a rationale;
   * 3 confirmed applicability decisions ("requirement does not apply to
     product"), each proposed by one reviewer and confirmed by the other
     (maker-checker): free-look x the motor product, and the motor-only
@@ -62,7 +65,34 @@ EXTRA_USERS = [
     ("reviewer.b@regbridge.local", "Synthetic Reviewer B", "reviewer", True),
     ("reviewer.c@regbridge.local", "Synthetic Reviewer C (inactive)", "reviewer", False),
     ("viewer@regbridge.local", "Synthetic Viewer", "viewer", True),
+    ("ai-service@regbridge.local", "Synthetic AI service", "service", True),
 ]
+# The one suggestion run that produced every seed AI suggestion (V8: strict traceability)
+AI_SERVICE_EMAIL = "ai-service@regbridge.local"
+SEED_RUN_MODEL = ("synthetic-mapper", "0.1")
+SEED_RUN_AT = dt.datetime(2025, 6, 1, 9, 0, tzinfo=IST)   # before the earliest seed decision (2025-06-10)
+
+
+# Warnings the AI attached to some suggestions (V8 mapping.flags), keyed by (requirement key, product, code)
+SUGGESTION_FLAGS = {
+    # CGL-G02 still promises resolution in 15 days; the current 11(3) wording says 14
+    ("grievance_resolve", "SYN-CGL", "CGL-G02"): ["number_mismatch: 15 days vs 14 days"],
+    # the free-look requirement excludes motor policies, and SYN-CVP is a motor policy
+    ("free_look", "SYN-CVP", "CVP-W01"): ["possible_exclusion: Regulation 6(1) excludes motor insurance policies",
+                                          "low_confidence: wording match only"],
+}
+
+
+def flags_sql(key):
+    """SQL for the flags of one seed suggestion: an array literal, or NULL."""
+    flags = SUGGESTION_FLAGS.get(key)
+    return "ARRAY[" + ", ".join(q(f) for f in flags) + "]::text[]" if flags else "NULL"
+
+
+def rationale(req_key, code, version):
+    """A short fictitious explanation, as the AI service would give one."""
+    return (f"[FICTITIOUS RATIONALE] {code} v{version} appears to address the "
+            f"{req_key.replace('_v1', ' (earlier wording)').replace('_', ' ')} requirement.")
 REVIEWED_AT = dt.datetime(2026, 9, 20, 11, 30, tzinfo=IST)
 # Applicability decisions (V5): (requirement key, product code, proposer, confirmer, reason)
 APPLICABILITY_DECIDED_AT = dt.datetime(2026, 9, 22, 11, 0, tzinfo=IST)
@@ -937,15 +967,28 @@ class Universe:
 
     # ---------------- mappings ----------------
     def build_mappings(self):
+        self.emit("\n-- ---------------- the AI service's suggestion run (V8) ----------------")
+        self.ai_service = uid("user", AI_SERVICE_EMAIL)
+        self.run_id = uid("suggestion_run", *SEED_RUN_MODEL)
+        total = len(MAPPINGS) + len(HISTORY_MAPPINGS)
+        self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.ai_service)}, true); END $$;")
+        self.emit("INSERT INTO suggestion_run (id, created_by, model_name, model_version, submitted, created, skipped, "
+                  "skipped_by_reason, is_synthetic, created_at) VALUES "
+                  f"({q(self.run_id)}, {q(self.ai_service)}, {q(SEED_RUN_MODEL[0])}, {q(SEED_RUN_MODEL[1])}, "
+                  f"{total}, {total}, 0, '{{}}', true, {q(SEED_RUN_AT)});")
+        self.counts["suggestion_runs"] = 1
+        self.counts["suggestions_flagged"] = len(SUGGESTION_FLAGS)
         self.emit("\n-- ---------------- AI-suggested mappings (pending) ----------------")
         decisions = []
         for req, P, code, conf, decision, comment in MAPPINGS:
             mid = uid("mapping", req, P, code)
             aid, _ = self.valid(P, code, self.as_of)
+            ver = self.version_of(P, code, self.as_of)
             self.emit("INSERT INTO mapping (id, requirement_id, artifact_id, status, origin, confidence, created_by, "
-                      "is_synthetic) VALUES "
+                      "suggestion_run_id, rationale, flags, is_synthetic) VALUES "
                       f"({q(mid)}, {q(self.requirements[req])}, {q(aid)}, 'pending', 'ai_suggested', {conf:.3f}, "
-                      f"{q(self.seed_user)}, true);")
+                      f"{q(self.ai_service)}, {q(self.run_id)}, {q(rationale(req, code, ver))}, "
+                      f"{flags_sql((req, P, code))}, true);")
             if decision:
                 decisions.append((mid, decision, comment))
         self.emit("\n-- ---------------- human review decisions (by the synthetic reviewer) ----------------")
@@ -965,11 +1008,11 @@ class Universe:
             mid = uid("mapping", req, P, code, f"v{ver}")
             aid = next(a for v, _, _, a, _ in self.artifacts[(P, code)] if v == ver)
             reviewed_at = dt.datetime.combine(day, dt.time(11, 0), tzinfo=IST)
-            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.seed_user)}, true); END $$;")
+            self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(self.ai_service)}, true); END $$;")
             self.emit("INSERT INTO mapping (id, requirement_id, artifact_id, status, origin, confidence, created_by, "
-                      "is_synthetic) VALUES "
+                      "suggestion_run_id, rationale, is_synthetic) VALUES "
                       f"({q(mid)}, {q(self.requirements[req])}, {q(aid)}, 'pending', 'ai_suggested', {conf:.3f}, "
-                      f"{q(self.seed_user)}, true);")
+                      f"{q(self.ai_service)}, {q(self.run_id)}, {q(rationale(req, code, ver))}, true);")
             self.emit(f"DO $$ BEGIN PERFORM set_config('app.user_id', {q(reviewers[reviewer])}, true); END $$;")
             self.emit(f"UPDATE mapping SET status = 'approved', reviewer_id = {q(reviewers[reviewer])}, "
                       f"reviewed_at = {q(reviewed_at)}, comment = {q(comment)} WHERE id = {q(mid)};")

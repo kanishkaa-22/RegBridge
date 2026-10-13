@@ -115,14 +115,14 @@ class CarryForwardRaceTest {
 		}
 	}
 
-	/** Commits our own source: the seeder suggests, the reviewer approves, on the superseded 11(3) wording. */
+	/** Commits our own source: the seeder proposes (manual), the reviewer approves, on the superseded 11(3) wording. */
 	private UUID commitApprovedOldWordingMapping(String family, UUID reviewer) {
 		return transactions.execute(status -> {
 			UUID seeder = userId("seed-bot@regbridge.local");
 			jdbc.queryForObject("select set_config('app.user_id', ?, true)", String.class, seeder.toString());
 			UUID id = jdbc.queryForObject("""
-					insert into mapping (requirement_id, artifact_id, status, origin, confidence, created_by, is_synthetic)
-					select r.id, a.id, 'pending', 'ai_suggested', 0.700, ?, true
+					insert into mapping (requirement_id, artifact_id, status, origin, created_by, is_synthetic)
+					select r.id, a.id, 'pending', 'manual', ?, true
 					from requirement r, artifact a
 					where r.section = 'Regulation 11(3)' and not r.is_current and a.artifact_code = ? and a.version = 1
 					returning id""", UUID.class, seeder, family);

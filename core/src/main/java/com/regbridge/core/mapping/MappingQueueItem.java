@@ -2,6 +2,7 @@ package com.regbridge.core.mapping;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
@@ -10,6 +11,9 @@ import com.regbridge.core.artifact.ArtifactType;
  * One entry of the review queue, as returned by GET /api/mappings.
  *
  * @param carriedForwardFrom for origin carried_forward: the earlier approved mapping it was carried forward from
+ * @param rationale          for an AI suggestion: why the AI thinks the pair matches
+ * @param flags              for an AI suggestion: its warnings for the reviewer (empty if none)
+ * @param suggestion         for an AI suggestion: the run and model that submitted it; null otherwise
  */
 public record MappingQueueItem(
 		UUID id,
@@ -24,7 +28,10 @@ public record MappingQueueItem(
 		boolean synthetic,
 		String createdByName,
 		String note,
-		UUID carriedForwardFrom) {
+		UUID carriedForwardFrom,
+		String rationale,
+		List<String> flags,
+		SuggestionRef suggestion) {
 
 	/** The requirement side; verbatimText is passed through unchanged. */
 	public record RequirementSummary(
@@ -32,6 +39,9 @@ public record MappingQueueItem(
 			String section,
 			String verbatimText,
 			boolean current) {
+	}
+
+	public record SuggestionRef(UUID runId, String model, String modelVersion) {
 	}
 
 	/** The artifact side. */

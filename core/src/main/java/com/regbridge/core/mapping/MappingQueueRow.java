@@ -30,5 +30,10 @@ public record MappingQueueRow(
 		boolean synthetic,
 		String createdByName,
 		String note,
-		UUID carriedForwardFrom) {
+		UUID carriedForwardFrom,
+		String rationale,
+		String[] flags,
+		UUID suggestionRunId,
+		String modelName,
+		String modelVersion) {
 }

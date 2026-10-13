@@ -61,7 +61,8 @@ public class MappingHistoryService {
 		UUID reviewer = uuid(state, "reviewer_id");
 		UUID requirement = uuid(state, "requirement_id");
 		UUID artifact = uuid(state, "artifact_id");
-		MappingHistoryQueries.Labels labels = historyQueries.labels(createdBy, reviewer, requirement, artifact);
+		UUID run = uuid(state, "suggestion_run_id");
+		MappingHistoryQueries.Labels labels = historyQueries.labels(createdBy, reviewer, requirement, artifact, run);
 		String status = text(state, "status");
 		String origin = text(state, "origin");
 		String reviewedAt = text(state, "reviewed_at");
@@ -80,7 +81,10 @@ public class MappingHistoryService {
 				deleted,
 				state.path("is_synthetic").asBoolean(false),
 				last.auditId(),
-				uuid(state, "carried_forward_from"));
+				uuid(state, "carried_forward_from"),
+				text(state, "rationale"),
+				flags(state),
+				run == null ? null : new MappingQueueItem.SuggestionRef(run, labels.modelName(), labels.modelVersion()));
 	}
 
 	// ---------------- plain-language summaries ----------------
@@ -102,7 +106,9 @@ public class MappingHistoryService {
 		String origin = text(after, "origin");
 		String status = text(after, "status");
 		String sentence = switch (origin == null ? "" : origin) {
-			case "ai_suggested" -> "Suggested by " + who + " (AI, confidence " + plain(after.get("confidence")) + ").";
+			case "ai_suggested" -> "Suggested by " + who + " (AI, confidence " + plain(after.get("confidence")) + ")"
+					+ (text(after, "rationale") == null ? "." : ": " + quoted(text(after, "rationale")))
+					+ (flags(after).isEmpty() ? "" : " Flags: " + String.join("; ", flags(after)) + ".");
 			case "manual" -> "Created by " + who + " (manual) "
 					+ (text(after, "note") == null ? "without a note." : "with note " + quoted(text(after, "note")));
 			case "imported" -> "Imported by " + who + ".";
@@ -155,6 +161,16 @@ public class MappingHistoryService {
 	private static String text(JsonNode node, String field) {
 		JsonNode value = node.get(field);
 		return value == null || value.isNull() ? null : value.asString();
+	}
+
+	/** The flags of an AI suggestion (a JSON array in the audit row), or an empty list. */
+	private static List<String> flags(JsonNode node) {
+		JsonNode value = node.get("flags");
+		List<String> flags = new ArrayList<>();
+		if (value != null && value.isArray()) {
+			value.forEach(flag -> flags.add(flag.asString()));
+		}
+		return flags;
 	}
 
 	private static UUID uuid(JsonNode node, String field) {

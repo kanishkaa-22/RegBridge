@@ -324,7 +324,7 @@ class ManualMappingServiceTest {
 		when(mappingRepository.findQueueRowById(id)).thenReturn(Optional.of(new MappingQueueRow(id, MappingStatus.pending,
 				MappingOrigin.manual, (BigDecimal) null, null, null, null, "SYN-IRA/REG/2025/03", "Regulation 14(2)",
 				"text", true, "SYN-CVP", ArtifactType.form, "CVP-W01", a.getVersion(), "Wording", true,
-				"Synthetic Reviewer A", null, null)));
+				"Synthetic Reviewer A", null, null, null, null, null, null, null)));
 		return id;
 	}
 

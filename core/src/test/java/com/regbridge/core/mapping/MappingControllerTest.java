@@ -246,7 +246,12 @@ class MappingControllerTest {
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "http://localhost/api/mappings/" + MAPPING))
 				.andExpect(jsonPath("$.id").value(MAPPING.toString()))
-				.andExpect(jsonPath("$.createdByName").value("Synthetic data seeder"));
+				.andExpect(jsonPath("$.createdByName").value("Synthetic AI service"))
+				// an AI suggestion carries its rationale, flags and run in the mapping DTOs
+				.andExpect(jsonPath("$.rationale").value("CVP-C01 lists every item the CIS must show."))
+				.andExpect(jsonPath("$.flags[0]").value("number_mismatch: 15 days vs 14 days"))
+				.andExpect(jsonPath("$.suggestion.model").value("synthetic-mapper"))
+				.andExpect(jsonPath("$.suggestion.modelVersion").value("0.1"));
 	}
 
 	@Test
@@ -326,7 +331,8 @@ class MappingControllerTest {
 						new MappingHistory.ArtifactRef(UUID.randomUUID(), "SYN-CVP", "CVP-W01", 2),
 						new MappingHistory.Person(USER, "Synthetic Reviewer A"),
 						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
-						Instant.parse("2026-10-10T05:11:56.420576Z"), "Covers it.", null, false, true, 3439, null),
+						Instant.parse("2026-10-10T05:11:56.420576Z"), "Covers it.", null, false, true, 3439, null, null,
+						List.of(), null),
 				List.of(new MappingHistory.Event(3439, "UPDATE", Instant.parse("2026-10-10T05:11:56.405952Z"),
 						new MappingHistory.Person(reviewerB, "Synthetic Reviewer B"),
 						"Approved by Synthetic Reviewer B without a comment.",
@@ -414,7 +420,7 @@ class MappingControllerTest {
 				null, null, null,
 				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
 				new ArtifactSummary("SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
-				"Synthetic Reviewer A", "New wording covered too.", MAPPING);
+				"Synthetic Reviewer A", "New wording covered too.", MAPPING, null, List.of(), null);
 		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
 				.thenReturn(item);
 
@@ -446,6 +452,9 @@ class MappingControllerTest {
 				"CIS covers all listed items.",
 				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
 				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
-				"Synthetic data seeder", null, null);
+				"Synthetic AI service", null, null, "CVP-C01 lists every item the CIS must show.",
+				List.of("number_mismatch: 15 days vs 14 days"),
+				new MappingQueueItem.SuggestionRef(UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2"),
+						"synthetic-mapper", "0.1"));
 	}
 }

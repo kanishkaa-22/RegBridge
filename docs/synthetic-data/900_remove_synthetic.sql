@@ -13,6 +13,7 @@ BEGIN;
 
 DELETE FROM applicability_decision WHERE is_synthetic;   -- one statement, so withdrawals, carry-forwards and their sources go together
 DELETE FROM mapping         WHERE is_synthetic;      -- one statement, so carried-forward mappings and their sources go together
+DELETE FROM suggestion_run  WHERE is_synthetic;      -- after mapping (mappings point to their run)
 DELETE FROM in_force_policy WHERE is_synthetic;      -- cascades policy_artifact
 DELETE FROM artifact        WHERE is_synthetic;
 DELETE FROM product         WHERE is_synthetic;
@@ -40,4 +41,5 @@ SELECT 'remaining synthetic rows' AS check,
      + (SELECT count(*) FROM applicability_decision WHERE is_synthetic)
      + (SELECT count(*) FROM source_document WHERE is_synthetic)
      + (SELECT count(*) FROM import_batch    WHERE is_synthetic)
-     + (SELECT count(*) FROM import_item     WHERE is_synthetic) AS n;
+     + (SELECT count(*) FROM import_item     WHERE is_synthetic)
+     + (SELECT count(*) FROM suggestion_run  WHERE is_synthetic) AS n;

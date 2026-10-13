@@ -104,18 +104,21 @@ class MappingHistoryDatabaseTest {
 	}
 
 	@Test
-	void seedAiSuggestionShowsItsInsertByTheSeeder() {
+	void seedAiSuggestionShowsItsInsertByTheAiServiceWithRationaleFlagsAndModel() {
+		// the seed's flagged suggestion: 11(3) current wording x CGL-G02 (V8)
 		Map<String, Object> seed = jdbc.queryForMap("""
-				select id, confidence::text as confidence from mapping
-				where origin = 'ai_suggested' and status = 'pending' order by id limit 1""");
+				select id, confidence::text as confidence, rationale from mapping
+				where origin = 'ai_suggested' and status = 'pending' and flags is not null order by id limit 1""");
+		UUID aiService = userId("ai-service@regbridge.local");
 
 		MappingHistory result = history.history((UUID) seed.get("id"));
 
 		assertThat(result.events()).singleElement().satisfies(event -> {
 			assertThat(event.action()).isEqualTo("INSERT");
-			assertThat(event.actor()).isEqualTo(new MappingHistory.Person(seeder, "Synthetic data seeder"));
-			assertThat(event.summary()).isEqualTo("Suggested by Synthetic data seeder (AI, confidence "
-					+ seed.get("confidence") + ").");
+			assertThat(event.actor()).isEqualTo(new MappingHistory.Person(aiService, "Synthetic AI service"));
+			assertThat(event.summary()).isEqualTo("Suggested by Synthetic AI service (AI, confidence "
+					+ seed.get("confidence") + "): " + MappingHistoryService.quoted((String) seed.get("rationale"))
+					+ " Flags: number_mismatch: 15 days vs 14 days.");
 			// The confidence change carries the number exactly as stored (e.g. 0.880, not 0.88), as a number.
 			JsonNode confidence = JSON.readTree(event.changes()).valueStream()
 					.filter(change -> change.get("field").asString().equals("confidence")).findFirst().orElseThrow();
@@ -124,6 +127,10 @@ class MappingHistoryDatabaseTest {
 		});
 		assertThat(result.current().status()).isEqualTo(MappingStatus.pending);
 		assertThat(result.current().confidence().toPlainString()).isEqualTo(seed.get("confidence"));
+		assertThat(result.current().rationale()).isEqualTo(seed.get("rationale"));
+		assertThat(result.current().flags()).containsExactly("number_mismatch: 15 days vs 14 days");
+		assertThat(result.current().suggestion().model()).isEqualTo("synthetic-mapper");
+		assertThat(result.current().suggestion().modelVersion()).isEqualTo("0.1");
 	}
 
 	@Test

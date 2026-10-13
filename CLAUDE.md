@@ -17,6 +17,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Artifacts: form / rule / rate / guideline, per product, versioned, with effective and expiration dates
 - In-force policies: customer policies linked to the artifacts they use (not an artifact type)
 - Mappings: requirement ↔ artifact; status pending / approved / rejected; AI suggests, only a human reviewer decides
+- Suggestion runs (V8): one submission of the AI service (model name and version, counts per outcome);
+  every AI suggestion links to its run and carries the AI's rationale and optional flags (warnings for
+  the reviewer, at most 5, e.g. "number_mismatch: 15 days vs 14 days")
 - Applicability decisions: "this requirement version does not apply to this product", with a reason;
   proposed and confirmed by two different reviewers; withdrawn by a later withdrawal record (own maker-checker)
 - Carry forward (V6): after new wording or a new artifact version, a decision can be proposed again on the
@@ -41,7 +44,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   carried_forward, carried_forward_from links on mapping and applicability_decision (fixed after
   insert, checked by triggers), and the change_impacts(today, due_soon_days) function;
   V7__regulation_import.sql = source_document, import_batch, import_item, the data-kind guard, and
-  audit_trigger without file contents), applied by Flyway
+  audit_trigger without file contents; V8__suggestion_intake.sql = role service, suggestion_run,
+  mapping.suggestion_run_id / rationale / flags (strict: ai_suggested <=> run + rationale; fixed after
+  insert), and a service account never reviews or creates decisions, imports or documents), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
@@ -56,8 +61,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   misconfigured app can't put real documents into regbridge_dev or synthetic ones into regbridge.
 - Synthetic test data: docs/synthetic-data/seed-data.sql (3 fictitious Indian general
   insurance products: commercial vehicle, employees' compensation, CGL; 300 in-force
-  policies; a fictitious regulator with 10 requirements; AI-suggested mappings; 5 users:
-  seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer; 3 confirmed not-applicable
+  policies; a fictitious regulator with 10 requirements; AI-suggested mappings, all from one suggestion
+  run (synthetic-mapper 0.1) of the AI service account, with rationales and two with flags; 6 users:
+  seeder (admin), Reviewer A, Reviewer B, inactive Reviewer C, Viewer, Synthetic AI service (service); 3 confirmed not-applicable
   decisions; 8 earlier approved mappings made stale by the 11(3) rewording and the v2 artifacts, incl.
   CVP-R06 v1 expiring on 2027-01-01 when CVP-R06 v2 starts). All rows have is_synthetic =true. Load into regbridge_dev only,
   after Flyway has created the schema. Never mix with real regulation data.
@@ -102,6 +108,15 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
+- The AI service is a service account (role service): it can only submit suggestions (POST
+  /api/suggestion-runs) and never reviews or creates anything else (service 403 + V8 triggers). Every
+  suggestion is pending, origin ai_suggested, linked to its run, with a rationale (required) and optional
+  flags. Malformed input fails the whole request (400); data conditions skip the item with a reason, first
+  that applies: duplicate_in_batch, requirement_not_found, artifact_not_found, synthetic_real_mix,
+  requirement_superseded, artifact_expired, not_applicable (confirmed decision), pair_exists (any status).
+  At most 200 suggestions per run; confidence rounded half-up to 3 decimals. An optional idempotencyKey
+  per service account makes a retry return the original run (200, run and counts only: per-item results
+  are not stored); without a key, a re-run skips every existing pair.
 - Maker-checker: nobody approves or rejects a mapping they created (service 403 + V3 CHECK)
 - Applicability: a reviewer proposes "not applicable" (reason required); a different reviewer
   confirms or rejects (service 403 + V5 CHECK). One active decision per requirement x product
@@ -172,8 +187,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with restricted grants, added in a later migration.
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V7
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V7 applied by Flyway
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V8
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V8 applied by Flyway
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -210,6 +225,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   (201, pending, with classification, word diffs, impact and coverage previews), /{id}/confirm,
   /{id}/reject, /{id}/cancel; GET /api/imports (paged; status, regulationId, documentId), /{id},
   /{id}/history. Limit regbridge.import.max-document-bytes (default 20 MB)
+- Suggestion intake: POST /api/suggestion-runs (service account only; 201 with one result per
+  suggestion, 200 for an idempotent retry), GET /api/suggestion-runs (paged; model, modelVersion),
+  /{id} (run + its mappings with their current status). Queue, mapping detail and history show the
+  rationale, flags and run (model + version)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 
@@ -222,8 +241,11 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   order). Natural ordering needs a parsed sort key (e.g. a generated column); not done yet.
 - A rejected requirement + artifact pair can't be proposed again (one mapping per pair, and
   decisions are final). A deliberate "reopen" feature (new migration + audit trail) is needed later.
-- The future AI intake must use a dedicated non-reviewer service account as created_by (role
-  viewer or a new service role), never a human reviewer: maker-checker relies on created_by.
+- Service accounts authenticate via dev-auth (X-User-Id) for now. With Spring Security: OAuth2 client
+  credentials (the AI service gets a short-lived JWT with a scope like suggestions:write; the backend is a
+  resource server and maps the client id to the service account); fallback a hashed, rotatable API key.
+- AI accuracy per model version (approved vs rejected per run, confidence calibration) is not exposed
+  yet; the data is there (mapping.suggestion_run_id -> suggestion_run.model_name / model_version).
 - Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is
   still assumed to apply, so "uncovered" can include pairs nobody has assessed yet.
 - coverage_cells(as_of) and change_impacts(today, days) compute every row, then callers filter and page:

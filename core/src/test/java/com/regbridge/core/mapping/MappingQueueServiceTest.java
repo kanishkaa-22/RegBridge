@@ -32,6 +32,8 @@ import org.springframework.data.domain.Sort;
 @ExtendWith(MockitoExtension.class)
 class MappingQueueServiceTest {
 
+	private static final UUID RUN = UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2");
+
 	private static final String VERBATIM = "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, "
 			+ "the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim.";
 
@@ -50,7 +52,8 @@ class MappingQueueServiceTest {
 				new BigDecimal("0.870"), null, null, null,
 				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, true,
 				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true,
-				"Synthetic data seeder", null, null);
+				"Synthetic AI service", null, null, "CVP-G01 requires a surveyor within 72 hours.",
+				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1");
 		givenQueue(MappingStatus.pending, List.of(row));
 
 		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending, FIRST_PAGE);
@@ -65,6 +68,9 @@ class MappingQueueServiceTest {
 			assertThat(item.reviewedAt()).isNull();
 			assertThat(item.comment()).isNull();
 			assertThat(item.synthetic()).isTrue();
+			assertThat(item.rationale()).isEqualTo("CVP-G01 requires a surveyor within 72 hours.");
+			assertThat(item.flags()).containsExactly("number_mismatch: 72 hours vs 3 days");
+			assertThat(item.suggestion()).isEqualTo(new MappingQueueItem.SuggestionRef(RUN, "synthetic-mapper", "0.1"));
 
 			assertThat(item.requirement().regulationCitation()).isEqualTo("SYN-IRA/REG/2025/03");
 			assertThat(item.requirement().section()).isEqualTo("Regulation 14(2)");
@@ -87,7 +93,8 @@ class MappingQueueServiceTest {
 				"Synthetic Reviewer", reviewedAt, "Artifact covers a different obligation.",
 				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", false,
 				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false,
-				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.", null);
+				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.", null, null, null, null,
+				null, null);
 		givenQueue(MappingStatus.rejected, List.of(row));
 
 		MappingQueueItem item = service.listByStatus(MappingStatus.rejected, FIRST_PAGE).items().getFirst();
@@ -190,6 +197,6 @@ class MappingQueueServiceTest {
 		return new MappingQueueRow(UUID.randomUUID(), MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.800"), null, null, null,
 				"SYN-IRA/REG/2025/03", section, "text", true,
-				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic data seeder", null, null);
+				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1");
 	}
 }

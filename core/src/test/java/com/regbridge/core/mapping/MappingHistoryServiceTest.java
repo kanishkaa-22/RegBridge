@@ -40,6 +40,16 @@ class MappingHistoryServiceTest {
 	// ---------------- summaries ----------------
 
 	@Test
+	void aiSuggestionShowsItsRationaleAndFlags() {
+		assertThat(MappingHistoryService.summary(insert(A, "Synthetic AI service",
+				"{\"status\": \"pending\", \"origin\": \"ai_suggested\", \"confidence\": 0.720, "
+						+ "\"rationale\": \"CGL-G02 sets a resolution target\", "
+						+ "\"flags\": [\"number_mismatch: 15 days vs 14 days\", \"low_confidence\"]}")))
+				.isEqualTo("Suggested by Synthetic AI service (AI, confidence 0.720): “CGL-G02 sets a resolution target”. "
+						+ "Flags: number_mismatch: 15 days vs 14 days; low_confidence.");
+	}
+
+	@Test
 	void aiSuggestionKeepsTheConfidenceAsWritten() {
 		assertThat(MappingHistoryService.summary(insert(A, "Synthetic data seeder",
 				"{\"status\": \"pending\", \"origin\": \"ai_suggested\", \"confidence\": 0.610}")))
@@ -107,9 +117,9 @@ class MappingHistoryServiceTest {
 				insert(A, "Synthetic Reviewer A", state("pending", null, null)),
 				new AuditEvent(2, "UPDATE", AT.plusSeconds(3), B, "Synthetic Reviewer B", state("pending", null, null),
 						state("approved", B, "2026-10-10T10:41:56.420576+05:30"), "[]")));
-		when(historyQueries.labels(any(), any(), any(), any())).thenReturn(new MappingHistoryQueries.Labels(
+		when(historyQueries.labels(any(), any(), any(), any(), any())).thenReturn(new MappingHistoryQueries.Labels(
 				"Synthetic Reviewer A", "Synthetic Reviewer B", "SYN-IRA/REG/2025/03", "Regulation 17(1)",
-				"SYN-CVP", "CVP-W01", 2));
+				"SYN-CVP", "CVP-W01", 2, null, null));
 
 		MappingHistory result = service.history(MAPPING);
 
@@ -130,8 +140,8 @@ class MappingHistoryServiceTest {
 		when(auditQueries.historyById(AuditedTable.mapping, MAPPING)).thenReturn(List.of(
 				insert(A, "Synthetic Reviewer A", state("pending", null, null)),
 				new AuditEvent(2, "DELETE", AT, A, "Synthetic Reviewer A", state("pending", null, null), null, "[]")));
-		when(historyQueries.labels(any(), any(), any(), any())).thenReturn(
-				new MappingHistoryQueries.Labels("Synthetic Reviewer A", null, null, null, null, null, null));
+		when(historyQueries.labels(any(), any(), any(), any(), any())).thenReturn(
+				new MappingHistoryQueries.Labels("Synthetic Reviewer A", null, null, null, null, null, null, null, null));
 
 		MappingHistory.Current current = service.history(MAPPING).current();
 

@@ -28,7 +28,10 @@ public record MappingHistory(UUID mappingId, Current current, List<Event> events
 			boolean deleted,
 			boolean synthetic,
 			long lastAuditId,
-			UUID carriedForwardFrom) {
+			UUID carriedForwardFrom,
+			String rationale,
+			List<String> flags,
+			MappingQueueItem.SuggestionRef suggestion) {
 	}
 
 	public record RequirementRef(UUID id, String citation, String section) {

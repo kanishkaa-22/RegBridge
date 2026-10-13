@@ -81,6 +81,10 @@ public class MappingQueueService {
 				row.synthetic(),
 				row.createdByName(),
 				row.note(),
-				row.carriedForwardFrom());
+				row.carriedForwardFrom(),
+				row.rationale(),
+				row.flags() == null ? List.of() : List.of(row.flags()),
+				row.suggestionRunId() == null ? null
+						: new MappingQueueItem.SuggestionRef(row.suggestionRunId(), row.modelName(), row.modelVersion()));
 	}
 }

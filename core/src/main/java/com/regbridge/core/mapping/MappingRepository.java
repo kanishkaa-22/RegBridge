@@ -25,7 +25,8 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			    u.displayName, m.reviewedAt, m.comment,
 			    g.citation, r.section, r.verbatimText, r.current,
 			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic,
-			    c.displayName, m.note, m.carriedForwardFrom)
+			    c.displayName, m.note, m.carriedForwardFrom,
+			    m.rationale, m.flags, s.id, s.modelName, s.modelVersion)
 			from Mapping m
 			join m.requirement r
 			join r.regulation g
@@ -33,6 +34,7 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			join a.product p
 			left join m.reviewer u
 			left join m.createdBy c
+			left join SuggestionRun s on s.id = m.suggestionRunId
 			""";
 
 	/** One mapping in the queue shape, e.g. to return it after a decision. */

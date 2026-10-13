@@ -80,6 +80,17 @@ public class Mapping {
 	@Column(name = "carried_forward_from", updatable = false)
 	private UUID carriedForwardFrom;
 
+	// AI suggestions (V8): the run that submitted it, the AI's rationale and optional flags; fixed after insert
+	@Column(name = "suggestion_run_id", updatable = false)
+	private UUID suggestionRunId;
+
+	@Column(name = "rationale", updatable = false)
+	private String rationale;
+
+	@JdbcTypeCode(SqlTypes.ARRAY)
+	@Column(name = "flags", columnDefinition = "text[]", updatable = false)
+	private String[] flags;
+
 	@Column(name = "is_synthetic", nullable = false, updatable = false)
 	private boolean synthetic;
 
@@ -122,6 +133,9 @@ public class Mapping {
 	public AppUser getCreatedBy() { return createdBy; }
 	public String getNote() { return note; }
 	public UUID getCarriedForwardFrom() { return carriedForwardFrom; }
+	public UUID getSuggestionRunId() { return suggestionRunId; }
+	public String getRationale() { return rationale; }
+	public String[] getFlags() { return flags; }
 	public boolean isSynthetic() { return synthetic; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }

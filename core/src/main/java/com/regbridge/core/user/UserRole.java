@@ -5,5 +5,7 @@ package com.regbridge.core.user;
  * Constants are lowercase so they match the stored values exactly.
  */
 public enum UserRole {
-	admin, reviewer, viewer
+	admin, reviewer, viewer,
+	/** A non-human account (the AI service): submits suggestions, never reviews (V8). */
+	service
 }
