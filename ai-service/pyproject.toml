@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "regbridge-ai"
+version = "0.1.0"
+description = "RegBridge AI service: suggests requirement-to-artifact mappings and learns from reviewer decisions (local, free)."
+requires-python = ">=3.14"
+dependencies = [
+    "fastembed>=0.9,<0.10",        # ONNX sentence embeddings on CPU (no torch)
+    "numpy>=2.5,<3",
+    "py-rust-stemmers>=0.1.8,<0.2", # Snowball English stemmer (also used by fastembed)
+    "scikit-learn>=1.9,<2",        # logistic regression, calibration, group cross-validation (step 3)
+    "httpx>=0.28,<0.29",           # backend HTTP client
+    "pydantic-settings>=2.16,<3",  # REGBRIDGE_AI_* environment variables
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.1,<10",
+    "respx>=0.23,<0.24",           # mocks httpx: tests never use the network
+]
+
+[project.scripts]
+regbridge-ai = "regbridge_ai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+regbridge_ai = ["data/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not model' --strict-markers"
+markers = [
+    "model: needs the real embedding model in the local cache (opt-in: pytest -m model)",
+]

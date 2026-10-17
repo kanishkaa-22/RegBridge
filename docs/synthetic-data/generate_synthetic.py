@@ -689,6 +689,7 @@ class Universe:
         self.lines = []
         self.artifacts = {}   # (product_code, artifact_code) -> [(version, start, end, id, attributes)]
         self.requirements = {}  # key -> id
+        self.catalogue = []     # every artifact row as data (for the AI service's test fixture; not written to SQL)
         self.counts = {}
         self.seed_user = uid("user", SEED_USER_EMAIL)
         self.reviewer = uid("user", REVIEWER_EMAIL)
@@ -760,6 +761,9 @@ class Universe:
             for code, ver, typ, title, body, start, end, attrs in rows:
                 aid = uid("artifact", p["code"], code, ver)
                 self.artifacts.setdefault((p["code"], code), []).append((ver, start, end, aid, attrs))
+                self.catalogue.append({"id": aid, "product": p["code"], "type": typ, "code": code, "version": ver,
+                                       "title": title, "body": body, "attributes": attrs,
+                                       "effective": start, "expiration": end})
                 self.emit("INSERT INTO artifact (id, product_id, type, artifact_code, version, title, body, attributes, "
                           "effective_date, expiration_date, is_synthetic) VALUES "
                           f"({q(aid)}, {q(p['id'])}, {q(typ)}, {q(code)}, {ver}, {q(title)}, {q(body)}, "

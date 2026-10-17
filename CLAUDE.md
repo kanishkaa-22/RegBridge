@@ -9,7 +9,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Java project lives in core/ (package com.regbridge.core); run it with core/mvnw
 - Database: PostgreSQL 18
 - Schema changes: Flyway migrations only (V1__..., V2__...); never edit an applied migration
-- AI service (later): Python, FastAPI, separate service called by the Java backend over HTTP
+- AI service: Python 3.14 project in ai-service/ (see "AI service" below); it calls the backend over HTTP.
+  A FastAPI endpoint comes only when the backend needs to call the service
 
 ## Data model
 - Regulation: parent of requirements (e.g. an IRDAI regulation or master circular), with source_snapshot recording what was retrieved and when
@@ -70,6 +71,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
+- The AI service's seed fixture (ai-service/tests/fixtures/seed_snapshot.json) is generated from the generator by
+  ai-service/scripts/export_seed_fixture.py; regenerate it after changing the generator, never edit it by hand.
 
 ## Testing rules
 - Verification runs (before reporting results or committing) always use .\mvnw.cmd clean test from core/:
@@ -159,6 +162,31 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
 
+## AI service (ai-service/)
+- Separate Python project: Python 3.14 in ai-service/.venv, created with py -3.14 (plain "python" on this machine is
+  Anaconda 3.13). Install: python -m pip install -e ".[dev]"; regbridge-ai download-model (once, into .cache).
+- Free and local on CPU: fastembed (ONNX) with BAAI/bge-small-en-v1.5, own BM25, scikit-learn (step 3). No paid API;
+  no regulation or artifact text leaves the machine. An LLM step, if ever added, is local and off by default.
+- Backend over HTTP only (never the database): reads the browse APIs (artifacts with includeBody=true, mappings,
+  applicability) and the training examples; writes only POST /api/suggestion-runs as the service account
+  (REGBRIDGE_AI_SERVICE_USER_ID; dev-auth until Spring Security).
+- Retrieve (BM25 + embeddings) -> rank (linear model over explainable features, probability of approval) -> learn
+  (step 3: trained on reviewer decisions, group cross-validation by requirement family, champion/challenger).
+  Version 0 = hand-set cold-start weights. Model name regbridge-ranker, version e.g. 0+cold.bge-small.f1.
+- Suggests per requirement x product the top 3 above the threshold that don't exist yet, newest non-expired artifact
+  version; skips what the backend would skip. Pairs with conflicting figures are suggested by a separate rule
+  (they would pass if the figures agreed), with the reason in the rationale and the conflict flag.
+- Flags are rule-based warnings (number/unit/amount/percentage mismatch, possible_exclusion, possible_scope); a
+  stricter figure (48 hours where 72 are allowed) is a rationale note, not a flag. Rationale <= 1000 characters,
+  built from the largest feature contributions.
+- CLI: regbridge-ai suggest [--dry-run] [--include-existing] [--product CODE] [--json], explain <req> <artifact>,
+  download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
+- Settings: REGBRIDGE_AI_* environment variables or ai-service/.env (git-ignored; .env.example committed);
+  REGBRIDGE_AI_TODAY reproduces a run as of a date.
+- Tests: pytest from ai-service/ (no network: socket guard, backend mocked with respx, deterministic hashing
+  embedder, seed fixture); pytest -m model runs the real-model tests offline from the cache. The coding rules below
+  apply (every regex has matching and non-matching tests; tests/test_hygiene.py is the SourceHygieneTest counterpart).
+
 ## Coding rules
 - Every regex gets a unit test with matching and non-matching examples: Java (Pattern, replaceAll,
   replaceFirst, matches, split) and SQL (~, regexp_replace, CHECKs with patterns).
@@ -240,6 +268,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   uncertainty = 0.5 - |confidence - 0.5| (sort=uncertainty,desc: most informative first); queue items carry
   requirement.id and artifact.id (for the AI service's existing-pair check and for UI links)
 - regbridge (real data) is still empty
+- AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items

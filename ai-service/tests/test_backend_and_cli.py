@@ -1,0 +1,138 @@
+"""The HTTP client and the CLI against a mocked backend (respx): paging, headers, errors, dry run and submit."""
+import json
+
+import httpx
+import pytest
+import respx
+
+from regbridge_ai import cli
+from regbridge_ai.backend.client import BackendClient, BackendError
+from regbridge_ai.retrieve.embedder import HashingEmbedder
+
+BASE = "http://backend.test"
+SERVICE = "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc"
+
+
+def page(items, has_next=False):
+    return {"items": items, "page": 0, "size": 100, "totalItems": len(items), "totalPages": 1, "hasNext": has_next,
+            "sort": ["id,asc"]}
+
+
+@respx.mock
+def test_lists_follow_every_page_and_send_the_service_account():
+    route = respx.get(f"{BASE}/api/artifacts").mock(side_effect=[
+        httpx.Response(200, json=page([{"id": "a1"}], has_next=True)),
+        httpx.Response(200, json=page([{"id": "a2"}])),
+    ])
+    with BackendClient(BASE, SERVICE) as client:
+        assert [a["id"] for a in client.artifacts()] == ["a1", "a2"]
+    first, second = route.calls[0].request, route.calls[1].request
+    assert first.headers["X-User-Id"] == SERVICE
+    assert first.url.params["includeBody"] == "true" and first.url.params["size"] == "100"
+    assert (first.url.params["page"], second.url.params["page"]) == ("0", "1")
+
+
+@respx.mock
+def test_mappings_cover_every_status_and_not_applicable_uses_the_active_confirmed_filter():
+    statuses = []
+
+    def mappings(request):
+        statuses.append(request.url.params["status"])
+        return httpx.Response(200, json=page([{"status": request.url.params["status"]}]))
+    respx.get(f"{BASE}/api/mappings").mock(side_effect=mappings)
+    na = respx.get(f"{BASE}/api/applicability").mock(return_value=httpx.Response(200, json=page([])))
+    with BackendClient(BASE) as client:
+        assert len(client.mappings()) == 3
+        client.confirmed_not_applicable()
+    assert statuses == ["pending", "approved", "rejected"]
+    params = na.calls[0].request.url.params
+    assert (params["kind"], params["status"], params["active"]) == ("not_applicable", "confirmed", "true")
+
+
+@respx.mock
+def test_errors_carry_the_problem_details():
+    respx.get(f"{BASE}/api/training-examples").mock(return_value=httpx.Response(403, json={
+        "type": "urn:regbridge:problem:not-a-service-account", "detail": "only a service account can read"}))
+    with BackendClient(BASE, "reviewer") as client, pytest.raises(BackendError) as error:
+        client.training_examples()
+    assert error.value.status == 403
+    assert error.value.problem["type"] == "urn:regbridge:problem:not-a-service-account"
+    assert "only a service account can read" in str(error.value)
+
+
+@respx.mock
+def test_submit_returns_status_and_result():
+    respx.post(f"{BASE}/api/suggestion-runs").mock(return_value=httpx.Response(200, json={"replayed": True}))
+    with BackendClient(BASE, SERVICE) as client:
+        assert client.submit_run({"model": {}}) == (200, {"replayed": True})
+
+
+# ---------------- CLI (mocked backend serving the seed fixture, hashing embedder) ----------------
+
+@pytest.fixture
+def backend(seed, monkeypatch):
+    monkeypatch.setenv("REGBRIDGE_AI_BACKEND_URL", BASE)
+    monkeypatch.setenv("REGBRIDGE_AI_COLD_START_THRESHOLD", "0.05")   # the hashing stand-in scores lower than the model
+    monkeypatch.setenv("REGBRIDGE_AI_TODAY", "2026-10-17")
+    monkeypatch.setattr(cli, "_embedder", lambda settings: HashingEmbedder())
+    with respx.mock(assert_all_called=False) as mock:
+        current = [r for r in seed["requirements"] if r["current"]]
+        mock.get(f"{BASE}/api/requirements").mock(return_value=httpx.Response(200, json=page(current)))
+        mock.get(f"{BASE}/api/products").mock(return_value=httpx.Response(200, json=page(seed["products"])))
+        mock.get(f"{BASE}/api/artifacts").mock(return_value=httpx.Response(200, json=page(seed["artifacts"])))
+        mock.get(f"{BASE}/api/mappings").mock(side_effect=lambda request: httpx.Response(200, json=page(
+            [m for m in seed["mappings"] if m["status"] == request.url.params["status"]])))
+        na = [{"requirement": d["requirement"], "product": d["product"]} for d in seed["notApplicable"]]
+        mock.get(f"{BASE}/api/applicability").mock(return_value=httpx.Response(200, json=page(na)))
+        yield mock
+
+
+def test_dry_run_prints_suggestions_and_submits_nothing(backend, capsys):
+    post = backend.post(f"{BASE}/api/suggestion-runs")
+    assert cli.main(["suggest", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "regbridge-ranker 0+cold.hashing.f1 on 2026-10-17 (India)" in out and "0 new suggestions" not in out
+    assert "Dry run: nothing submitted." in out
+    assert not post.called
+
+
+def test_include_existing_shows_the_seed_conflict_flag(backend, capsys):
+    assert cli.main(["suggest", "--include-existing", "--product", "SYN-CGL"]) == 0
+    out = capsys.readouterr().out
+    line = next(l for l in out.splitlines() if l.startswith("Regulation 11(3)") and "CGL-G02" in l)
+    assert "[pending]" in line and "number_mismatch: 15 days vs 14 days" in line
+    assert "SYN-CVP" not in out
+
+
+def test_submit_needs_the_service_account(backend, capsys, monkeypatch):
+    monkeypatch.delenv("REGBRIDGE_AI_SERVICE_USER_ID", raising=False)
+    assert cli.main(["suggest"]) == 2
+    assert "REGBRIDGE_AI_SERVICE_USER_ID is not set" in capsys.readouterr().err
+
+
+def test_submit_posts_the_run_as_the_service_account(backend, capsys, monkeypatch):
+    monkeypatch.setenv("REGBRIDGE_AI_SERVICE_USER_ID", SERVICE)
+    bodies = []
+
+    def accept(request):
+        bodies.append(json.loads(request.content))
+        assert request.headers["X-User-Id"] == SERVICE
+        n = len(bodies[-1]["suggestions"])
+        return httpx.Response(201, json={"run": {"id": "r1", "counts": {"submitted": n, "created": n, "skipped": 0},
+                                                 "skippedByReason": {}},
+                                         "items": [{"index": i, "result": "created"} for i in range(n)],
+                                         "replayed": False})
+    backend.post(f"{BASE}/api/suggestion-runs").mock(side_effect=accept)
+    assert cli.main(["suggest"]) == 0
+    assert len(bodies) == 1 and bodies[0]["idempotencyKey"].startswith("run-")
+    assert bodies[0]["model"]["name"] == "regbridge-ranker"
+    assert "run r1: HTTP 201" in capsys.readouterr().out
+
+
+def test_explain_prints_features_flags_and_rationale(backend, capsys, seed):
+    req = next(r["id"] for r in seed["requirements"] if r["section"] == "Regulation 11(3)" and r["current"])
+    art = next(a["id"] for a in seed["artifacts"] if a["code"] == "CGL-G02")
+    assert cli.main(["explain", req, art]) == 0
+    out = capsys.readouterr().out
+    assert "(existing: pending)" in out and "qty_conflict" in out
+    assert "number_mismatch: 15 days vs 14 days" in out and "rationale:" in out

@@ -1,0 +1,9 @@
+.venv/
+.cache/
+models/
+.env
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# the root .gitignore ignores .env.* (secrets); the example has no secrets and documents the settings
+!.env.example
