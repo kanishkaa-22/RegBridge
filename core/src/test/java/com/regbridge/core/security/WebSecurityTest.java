@@ -214,8 +214,9 @@ class WebSecurityTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("test asset")));
 		mvc.perform(get("/missing.js")).andExpect(status().isNotFound());
+		// an /api path without a rule is denied (deny by default), not answered with the UI
 		mvc.perform(get("/api/no-such-endpoint").with(as(USER, UserRole.viewer)))
-				.andExpect(status().isNotFound())
+				.andExpect(status().isForbidden())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 	}
 

@@ -44,8 +44,7 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
  * cookies, CSRF and the CSP 'self' work the same way in both.</li>
  * <li>Errors are Problem Details (SecurityProblems). The X-User-Id header of the old dev stand-in means nothing.</li>
  * </ul>
- * Step 2 rules: login and the CSRF token are open, /api/admin/** is for admins, the rest of /api/** needs a logged-in
- * user or a service; the services check roles for every write. (Step 4: one rule per endpoint, deny by default.)
+ * Who may call which endpoint: AccessRules (one rule per endpoint, deny by default).
  */
 @Configuration
 public class SecurityConfig {
@@ -83,13 +82,10 @@ public class SecurityConfig {
 						ConcurrentSessionFilter.class)
 				.addFilterBefore(new ApiKeyAuthenticationFilter(apiKeys, problems), AnonymousAuthenticationFilter.class)
 				.addFilterAfter(new PasswordChangeRequiredFilter(problems), AnonymousAuthenticationFilter.class)
-				.authorizeHttpRequests(requests -> requests
-						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-						.requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/logout").permitAll()
-						.requestMatchers("/api/auth/password").hasAnyRole("admin", "reviewer", "viewer")
-						.requestMatchers("/api/admin/**").hasRole("admin")
-						.requestMatchers("/api/**").authenticated()
-						.anyRequest().permitAll());
+				.authorizeHttpRequests(requests -> {
+					requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+					AccessRules.apply(requests);
+				});
 		return http.build();
 	}
 

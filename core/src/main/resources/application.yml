@@ -56,6 +56,16 @@ server:
         secure: true
         same-site: lax
 
+# API docs, generated on demand from the controllers (OpenApiConfig); logged-in people only (AccessRules).
+# Swagger UI sends the XSRF-TOKEN cookie's value as X-XSRF-TOKEN when trying out a POST.
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    csrf:
+      enabled: true
+
 regbridge:
   impact:
     # Change impact: an artifact version that expires within this many days (Indian date) is "due_soon".

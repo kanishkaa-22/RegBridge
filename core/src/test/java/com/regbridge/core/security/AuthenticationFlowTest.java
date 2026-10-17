@@ -261,6 +261,38 @@ class AuthenticationFlowTest {
 	}
 
 	@Test
+	void theApiDocsAreGeneratedOnDemandForLoggedInPeopleOnlyAndShowTheAllowedCallers() {
+		assertProblem(send("GET", "/v3/api-docs", null), 401, "unauthenticated");
+		assertProblem(send("GET", "/v3/api-docs", null, "X-API-Key", HttpLogins.DEMO_API_KEY), 403, "access-denied");
+		assertProblem(send("GET", "/swagger-ui.html", null), 401, "unauthenticated");
+
+		Session viewer = logins.login("viewer@regbridge.local", HttpLogins.DEMO_PASSWORD);
+		HttpResponse<String> docs = send("GET", "/v3/api-docs", null, viewer.headers());
+		assertThat(docs.statusCode()).isEqualTo(200);
+		JsonNode spec = body(docs);
+		JsonNode paths = spec.get("paths");
+		assertThat(paths.get("/api/mappings/{id}/history").get("get").get("description").asString())
+				.endsWith("**Allowed callers:** viewer, reviewer, admin.");
+		assertThat(paths.get("/api/suggestion-runs").get("post").get("description").asString())
+				.endsWith("**Allowed callers:** service.");
+		assertThat(paths.get("/api/auth/login").get("post").get("description").asString())
+				.contains("anyone (no login needed)");
+		assertThat(paths.get("/api/auth/login").get("post").get("security")).isEmpty();
+		assertThat(paths.get("/api/mappings/{id}/approve").get("post").get("security").toString())
+				.contains("session").contains("csrf");
+		assertThat(spec.get("components").get("securitySchemes").get("apiKey").get("name").asString())
+				.isEqualTo("X-API-Key");
+		// every operation says who may call it
+		paths.properties().forEach(path -> path.getValue().properties().forEach(operation ->
+				assertThat(operation.getValue().get("description").asString()).as(path.getKey())
+						.contains("**Allowed callers:**").doesNotContain("nobody")));
+
+		HttpResponse<String> ui = send("GET", "/swagger-ui/index.html", null, viewer.headers());
+		assertThat(ui.statusCode()).isEqualTo(200);
+		assertThat(ui.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.CSP);
+	}
+
+	@Test
 	void theUiIsServedAtTheRootWithTheContentSecurityPolicy() {
 		HttpResponse<String> root = send("GET", "/", null);
 		assertThat(root.statusCode()).isEqualTo(200);

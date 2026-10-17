@@ -107,6 +107,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   ImportDatabaseTest, ManualMappingDatabaseTest, MappingDecisionDatabaseTest, SuggestionDatabaseTest (safety nets),
   MappingHistoryDatabaseTest (deletes), AuthenticationSchemaTest (V9 safety nets). RuntimeRoleTest logs in directly
   as regbridge_app and proves what it may not do.
+- SecurityMatrixTest: every endpoint x every caller (allowed = the request reaches the controller; otherwise 401 /
+  403 from the security layer). A new endpoint needs a rule in AccessRules and an entry in the test's EXPECTED table.
 - Web tests (@WebMvcTest) use the real security chain: @WithWebSecurity, a default caller @WithAuthenticatedUser
   (role reviewer unless set), per request .with(TestAuth.as(id, role)) and .with(csrf()) on writes. Cookie
   attributes and CSRF rotation are only checked over real HTTP (AuthenticationFlowTest): MockMvc's csrf() swaps
@@ -278,6 +280,27 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   deactivation, own password change or lockout ends the user's sessions (SessionRegistry); nobody demotes or
   deactivates the last active admin, an admin never deactivates themselves; every change is audited with the admin
   as actor (the audit actor always comes from the authenticated user).
+- Role matrix (AccessRules; SecurityMatrixTest holds the same table independently and checks every endpoint found
+  in the handler mappings, so a new endpoint fails the build until it has a rule and a table entry):
+  - anyone: GET /api/auth/csrf, POST /api/auth/login, /logout; any logged-in caller: GET /api/auth/me
+  - people (viewer, reviewer, admin): every other GET, including the audit histories (viewers are typically
+    auditors), the API docs, POST /api/auth/password
+  - reviewers (reviewer, admin): every review write (mappings, applicability, documents, imports)
+  - admins: /api/admin/** (users, service accounts, API keys)
+  - service: POST /api/suggestion-runs, GET /api/training-examples(/not-applicable), and of the browse API only the
+    five lists it matches against (GET /api/products, /requirements, /artifacts, /mappings, /applicability) plus GET
+    /api/suggestion-runs(/{id}); never details, histories, reports or any write
+  - any other /api path: denied (401 anonymous, 403 logged in). The services still check roles for writes, and the
+    V3/V5/V8 triggers refuse what a role must never do.
+- Trying the API by hand (Git Bash; PowerShell 5.1 strips the quotes inside JSON arguments to curl.exe). curl treats
+  localhost as secure, so the Secure cookies work over http://localhost:
+  curl -s -c jar -b jar localhost:8080/api/auth/csrf;  T=$(awk '$6=="XSRF-TOKEN"{print $7}' jar)
+  curl -s -c jar -b jar -H "X-XSRF-TOKEN: $T" -H 'Content-Type: application/json'
+       -d '{"email":"reviewer.a@regbridge.local","password":"RegBridge-Demo-2026"}' localhost:8080/api/auth/login
+  T=$(awk '$6=="XSRF-TOKEN"{print $7}' jar)   # the token changes at login
+  curl -s -b jar localhost:8080/api/mappings;  curl -s -c jar -b jar -H "X-XSRF-TOKEN: $T" -X POST
+       localhost:8080/api/mappings/<id>/approve
+  The AI service: curl -s -H "X-API-Key: <key>" localhost:8080/api/training-examples
 - Security headers on every response: CSP (default-src 'self', no inline script or style, frame-ancestors 'none'),
   Referrer-Policy no-referrer, Permissions-Policy, X-Frame-Options DENY, nosniff, no-store. The built UI is served
   by Spring Boot from classpath:/static/ (index.html for client-side routes, never for /api/); in development the
@@ -348,14 +371,16 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   /api/auth/password), lockout and per-address login limit, CSRF, security headers, the UI served from the same
   origin; user management (GET/POST /api/admin/users, GET /{id}, POST /{id}/role, /deactivate, /reactivate,
   /reset-password, /unlock); API-key authentication for service accounts (the ai-service sends REGBRIDGE_AI_API_KEY);
-  dev-auth removed. Step 2 rules: /api/admin/** admin only, the rest of /api/** any authenticated caller (services
-  still check roles on writes)
+  dev-auth removed
 - Spring Security step 3: service accounts and API keys (admins): POST /api/admin/service-accounts (role service, no
   password), POST /api/admin/service-accounts/{id}/api-keys (label, validDays default 180, at most 365; 201 with the
   full key shown once), GET /api/admin/api-keys (paged; serviceAccountId, status active / expired / revoked; sort
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- Spring Security step 4: the role matrix (AccessRules, one rule per endpoint, deny by default), SecurityMatrixTest
+  (every endpoint x anonymous / viewer / reviewer / admin / service), API docs (springdoc 3.1.1: GET /v3/api-docs,
+  /swagger-ui.html; logged-in people only; each operation lists its allowed callers)
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
 - AI service step 4: learning demo world (docs/synthetic-data/learning_demo.py -> learning-demo.json via
@@ -400,5 +425,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   import is confirmed; per-section effective dates are not modelled yet.
 - Verbatim text is checked by the confirming reviewer against the document; automatic text extraction
   and an "is this text in the document?" check come with the AI service.
-- Audit history (GET /api/mappings/{id}/history) is open to every caller in dev, like the other
-  GETs. Once real authentication exists, restrict it by role (it shows who did what, with names).
+- The OpenAPI description is generated on demand (GET /v3/api-docs); no committed copy and no test that a committed
+  copy is current (a staleness test) yet. Add one when a client is generated from the spec.
+- The API docs are for logged-in people, but there is no login page yet: until the UI has one, read them after
+  logging in with curl (or in the browser once the UI logs in). Swagger UI's page loads only its own files (fits the
+  CSP); if a browser shows CSP errors there, relax the policy for /swagger-ui/** only.
