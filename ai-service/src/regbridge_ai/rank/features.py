@@ -42,21 +42,28 @@ def artifact_text(a: Artifact) -> str:
 
 
 class FeatureBuilder:
-    def __init__(self, catalog: Catalog, embedder: Embedder):
+    """Scores requirement x artifact pairs. The catalog gives the suggestable artifacts (each product's cell); for
+    training, extra requirement wordings and artifact versions (the exact texts a decision was made on) can be added:
+    they are indexed too, and a pair is always scored against its product's cell plus itself."""
+
+    def __init__(self, catalog: Catalog, embedder: Embedder, extra_requirements: list[Requirement] = (),
+                 extra_artifacts: list[Artifact] = ()):
         self.catalog = catalog
-        self._art_text = {a.id: artifact_text(a) for a in catalog.artifacts}
-        self._art_sentences = {a.id: sentences(t) for a, t in ((a, self._art_text[a.id]) for a in catalog.artifacts)}
-        self._req_text = {r.id: strip_boilerplate(r.text) for r in catalog.requirements}
-        self._req_sentences = {r.id: sentences(t) for r, t in ((r, self._req_text[r.id]) for r in catalog.requirements)}
+        requirements = list({r.id: r for r in [*catalog.requirements, *extra_requirements]}.values())
+        artifacts = list({a.id: a for a in [*catalog.artifacts, *extra_artifacts]}.values())
+        self._art_text = {a.id: artifact_text(a) for a in artifacts}
+        self._art_sentences = {k: sentences(t) for k, t in self._art_text.items()}
+        self._req_text = {r.id: strip_boilerplate(r.text) for r in requirements}
+        self._req_sentences = {k: sentences(t) for k, t in self._req_text.items()}
         everything = sorted({s for ss in self._art_sentences.values() for s in ss}
                             | {s for ss in self._req_sentences.values() for s in ss})
         vectors = embedder.embed(everything)
         self._vector = {s: vectors[i] for i, s in enumerate(everything)}
-        self._art_index = {a.id: i for i, a in enumerate(catalog.artifacts)}
-        self._bm25 = BM25([terms(self._art_text[a.id]) for a in catalog.artifacts])
-        self._req_terms = {r.id: terms(self._req_text[r.id]) for r in catalog.requirements}
+        self._art_index = {a.id: i for i, a in enumerate(artifacts)}
+        self._bm25 = BM25([terms(self._art_text[a.id]) for a in artifacts])
+        self._req_terms = {k: terms(t) for k, t in self._req_text.items()}
         # stem -> the word as first written in the requirement (the rationale shows words, not stems)
-        self._surface = {r.id: _surface_forms(self._req_text[r.id]) for r in catalog.requirements}
+        self._surface = {k: _surface_forms(t) for k, t in self._req_text.items()}
         self._glossary = {**{k: glossary_terms(t) for k, t in self._art_text.items()},
                           **{k: glossary_terms(t) for k, t in self._req_text.items()}}
         self._qty: dict[str, list[Quantity]] = {**{k: quantities(t) for k, t in self._art_text.items()},
@@ -65,7 +72,7 @@ class FeatureBuilder:
     def candidates(self, requirement: Requirement, product: Product, retrieve_k: int) -> list[Candidate]:
         """Every artifact of the product scored against the requirement, keeping the top retrieve_k by meaning and
         the top retrieve_k by keywords (high recall); bm25 is normalised within this cell."""
-        arts = [a for a in self.catalog.artifacts_of(product.id) if a.synthetic == requirement.synthetic]
+        arts = self._cell(requirement, product)
         if not arts:
             return []
         query = self._req_terms[requirement.id]
@@ -75,27 +82,39 @@ class FeatureBuilder:
         by_words = sorted(arts, key=lambda a: (-raw_bm25[a.id], a.code, a.version))[:retrieve_k]
         kept = {a.id: a for a in by_meaning + by_words}
         top_bm25 = max(raw_bm25.values()) or 1.0
+        return [self._candidate(requirement, product, a, raw_bm25[a.id] / top_bm25, sims[a.id])
+                for a in sorted(kept.values(), key=lambda a: (a.code, a.version))]
+
+    def pair(self, requirement: Requirement, product: Product, artifact: Artifact) -> Candidate:
+        """One pair, e.g. a decided mapping on an old wording or version; bm25 normalised over the cell + itself."""
+        query = self._req_terms[requirement.id]
+        cell = {a.id: a for a in [*self._cell(requirement, product), artifact]}
+        top_bm25 = max(self._bm25.score(query, self._art_index[a]) for a in cell) or 1.0
+        raw = self._bm25.score(query, self._art_index[artifact.id])
+        return self._candidate(requirement, product, artifact, raw / top_bm25,
+                               self._similarity(requirement.id, artifact.id))
+
+    def _cell(self, requirement: Requirement, product: Product) -> list[Artifact]:
+        return [a for a in self.catalog.artifacts_of(product.id) if a.synthetic == requirement.synthetic]
+
+    def _candidate(self, requirement: Requirement, product: Product, a: Artifact, bm25: float,
+                   sim: tuple[float, float, tuple[str, str, float]]) -> Candidate:
+        emb_max, emb_cover, best = sim
         scope = check_scope(self._req_text[requirement.id], requirement.section, product.code, product.line_of_business)
-        result = []
-        for a in sorted(kept.values(), key=lambda a: (a.code, a.version)):
-            emb_max, emb_cover, best = sims[a.id]
-            qty = check_quantities(self._qty[requirement.id], self._qty[a.id])
-            shared_gloss = sorted(self._glossary[requirement.id] & self._glossary[a.id])
-            kind = a.kind if a.kind in KINDS else "form_other"
-            features = {
-                "emb_max": emb_max, "emb_cover": emb_cover,
-                "bm25": raw_bm25[a.id] / top_bm25,
-                "glossary": coverage(self._glossary[requirement.id], self._glossary[a.id]),
-                **{"type_" + k: float(k == kind) for k in KINDS},
-                "line_fit": float(scope.fit), "exclusion": float(scope.excluded),
-                "qty_agree": float(len(qty.agree)), "qty_conflict": float(qty.conflicting),
-            }
-            result.append(Candidate(requirement, product, a, {k: round(v, 6) for k, v in features.items()}, best,
-                                    [self._surface[requirement.id].get(t, t)
-                                     for t in self._bm25.shared_terms(query, self._art_index[a.id])],
-                                    shared_gloss, qty, scope,
-                                    self.catalog.existing.get((requirement.id, a.id))))
-        return result
+        qty = check_quantities(self._qty[requirement.id], self._qty[a.id])
+        kind = a.kind if a.kind in KINDS else "form_other"
+        features = {
+            "emb_max": emb_max, "emb_cover": emb_cover, "bm25": bm25,
+            "glossary": coverage(self._glossary[requirement.id], self._glossary[a.id]),
+            **{"type_" + k: float(k == kind) for k in KINDS},
+            "line_fit": float(scope.fit), "exclusion": float(scope.excluded),
+            "qty_agree": float(len(qty.agree)), "qty_conflict": float(qty.conflicting),
+        }
+        return Candidate(requirement, product, a, {k: round(v, 6) for k, v in features.items()}, best,
+                         [self._surface[requirement.id].get(t, t)
+                          for t in self._bm25.shared_terms(self._req_terms[requirement.id], self._art_index[a.id])],
+                         sorted(self._glossary[requirement.id] & self._glossary[a.id]), qty, scope,
+                         self.catalog.existing.get((requirement.id, a.id)))
 
     def _similarity(self, req_id: str, art_id: str) -> tuple[float, float, tuple[str, str, float]]:
         """(best sentence similarity, mean over requirement sentences of their best match, the best pair)."""

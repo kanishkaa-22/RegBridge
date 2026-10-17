@@ -19,6 +19,9 @@ pending until a human reviewer decides.
 4. **Explain and warn**: the rationale names the strongest feature contributions; rule-based flags warn about
    conflicting figures (`number_mismatch: 15 days vs 14 days`), units (working days), amounts, percentages,
    exclusions and scope.
+5. **Learn**: `train` fits a logistic regression on reviewers' decisions (calibrated), evaluates it against the
+   current model on held-out requirement families, and makes it active only if it is clearly better. A few
+   lower-confidence suggestions per run are flagged as exploration, so the model also learns where it is unsure.
 
 ## Install (Windows, PowerShell)
 
@@ -39,6 +42,9 @@ regbridge-ai suggest --dry-run                     # print suggestions, submit n
 regbridge-ai suggest --include-existing            # also existing pairs and not-applicable cells (dry run)
 regbridge-ai suggest                               # submit (needs REGBRIDGE_AI_SERVICE_USER_ID)
 regbridge-ai explain <requirementId> <artifactId>  # features, contributions, flags, rationale
+regbridge-ai train [--dry-run]                     # challenger vs champion; promote only if better
+regbridge-ai evaluate                              # held-out metrics per version, live precision, scope flags
+regbridge-ai models                                # model versions and their status
 ```
 
 Settings: `REGBRIDGE_AI_*` environment variables or a git-ignored `.env` (see `.env.example`). The backend must run

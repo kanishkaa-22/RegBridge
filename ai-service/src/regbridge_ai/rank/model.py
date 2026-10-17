@@ -21,13 +21,19 @@ class LinearModel:
     intercept: float
     threshold: float             # suggest from this probability up
     trained_on: str = "none"     # data kind of the training data: none / synthetic / real
+    recipe: str = "cold"         # how it was made: cold (hand-set) / lr (logistic regression + Platt calibration)
+    cutoff: str | None = None    # the latest decision (decidedAt, UTC) it was trained on
+    isotonic: list[list[float]] | None = None   # [[logits...], [probabilities...]] once there are >= 500 labels
 
     def logit(self, x: np.ndarray) -> float:
         z = (x - np.array(self.mean)) / np.array(self.scale)
         return float(self.intercept + z @ np.array(self.coef))
 
     def probability(self, x: np.ndarray) -> float:
-        return 1.0 / (1.0 + math.exp(-self.logit(x)))
+        z = self.logit(x)
+        if self.isotonic:
+            return float(np.interp(z, self.isotonic[0], self.isotonic[1]))
+        return 1.0 / (1.0 + math.exp(-z))
 
     def contributions(self, x: np.ndarray) -> dict[str, float]:
         z = (x - np.array(self.mean)) / np.array(self.scale)

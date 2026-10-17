@@ -170,9 +170,21 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Backend over HTTP only (never the database): reads the browse APIs (artifacts with includeBody=true, mappings,
   applicability) and the training examples; writes only POST /api/suggestion-runs as the service account
   (REGBRIDGE_AI_SERVICE_USER_ID; dev-auth until Spring Security).
-- Retrieve (BM25 + embeddings) -> rank (linear model over explainable features, probability of approval) -> learn
-  (step 3: trained on reviewer decisions, group cross-validation by requirement family, champion/challenger).
-  Version 0 = hand-set cold-start weights. Model name regbridge-ranker, version e.g. 0+cold.bge-small.f1.
+- Retrieve (BM25 + embeddings) -> rank (linear model over explainable features, probability of approval) -> learn.
+  Version 0 = hand-set cold-start weights (tuned after seeing the seed: the seed is no accuracy evidence; that comes
+  from the held-out simulation). Model name regbridge-ranker, versions 0+cold.bge-small.f1, 1+lr.bge-small.f1, ...
+- Learning: regbridge-ai train reads GET /api/training-examples (approved = 1, rejected = 0; rejections in a confirmed,
+  not withdrawn not-applicable cell are scope, left out; pending never). Logistic regression on standardised
+  features, Platt calibration on out-of-fold logits folded into the coefficients (isotonic from 500 labels);
+  GroupKFold by requirement family (familyId); threshold = lowest with out-of-fold precision >= 0.8. The champion is
+  scored on the same folds (an lr champion retrained per fold only on decisions up to its cutoff). Promotion only if:
+  >= 30 decisions with >= 8 of each, average precision +0.01, wins >= 80% of 200 bootstrap resamples over families,
+  Brier not worse by > 0.01, precision at threshold not lower by > 0.02. Models in REGBRIDGE_AI_MODEL_DIR (models/,
+  git-ignored; JSON, no pickle): one champion, earlier ones retired, losers rejected. A model is never used on the
+  other data kind (synthetic vs real).
+- Exploration: per run 10% of the regular suggestions (rounded up, at least 1 when any candidate qualifies, at most
+  10), probability 0.15 to the threshold, weighted by p(1 - p), seeded; flagged "exploration: ..." and measured
+  separately by regbridge-ai evaluate.
 - Suggests per requirement x product the top 3 above the threshold that don't exist yet, newest non-expired artifact
   version; skips what the backend would skip. Pairs with conflicting figures are suggested by a separate rule
   (they would pass if the figures agreed), with the reason in the rationale and the conflict flag.
@@ -180,7 +192,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   stricter figure (48 hours where 72 are allowed) is a rationale note, not a flag. Rationale <= 1000 characters,
   built from the largest feature contributions.
 - CLI: regbridge-ai suggest [--dry-run] [--include-existing] [--product CODE] [--json], explain <req> <artifact>,
-  download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
+  train [--dry-run], evaluate, models, download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
 - Settings: REGBRIDGE_AI_* environment variables or ai-service/.env (git-ignored; .env.example committed);
   REGBRIDGE_AI_TODAY reproduces a run as of a date.
 - Tests: pytest from ai-service/ (no network: socket guard, backend mocked with respx, deterministic hashing
@@ -269,6 +281,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   requirement.id and artifact.id (for the AI service's existing-pair check and for UI links)
 - regbridge (real data) is still empty
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
+- AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items

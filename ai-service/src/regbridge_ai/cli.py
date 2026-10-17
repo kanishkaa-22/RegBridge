@@ -1,15 +1,27 @@
-"""regbridge-ai: suggest mappings (dry run or submit), explain one pair, download the embedding model."""
+"""regbridge-ai: suggest mappings (dry run or submit), explain one pair, train and evaluate model versions, list
+them, download the embedding model."""
 import argparse
 import json
 import sys
+from collections import defaultdict
 
 from regbridge_ai.backend.client import BackendClient, BackendError
 from regbridge_ai.catalog import Catalog, today_in_india
 from regbridge_ai.config import Settings
+from regbridge_ai.flags import check_scope
+from regbridge_ai.learn.active import EXPLORATION_FLAG
+from regbridge_ai.learn.dataset import EXPLORATION_PREFIX, MixedDataKindError, build_dataset, now_utc
+from regbridge_ai.learn.promote import decide
+from regbridge_ai.learn.registry import DataKindMismatch, Registry, check_data_kind
+from regbridge_ai.learn.train import evaluate_champion, train_challenger
 from regbridge_ai.rank.cold_start import cold_start_model
 from regbridge_ai.rank.features import FeatureBuilder
+from regbridge_ai.rank.model import LinearModel
+from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
-from regbridge_ai.suggest import Suggestion, run_bodies, suggest
+from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
+
+assert EXPLORATION_FLAG.startswith(EXPLORATION_PREFIX)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,24 +36,37 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("explain", help="features, flags and rationale of one requirement x artifact pair")
     e.add_argument("requirement_id")
     e.add_argument("artifact_id")
+    t = sub.add_parser("train", help="train a challenger on reviewer decisions; promote it only if it beats the champion")
+    t.add_argument("--dry-run", action="store_true", help="report only; don't save the challenger")
+    sub.add_parser("evaluate", help="held-out metrics per model version, live precision per version, scope flags")
+    sub.add_parser("models", help="list the model versions")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
     settings = Settings()
+    registry = Registry(settings.model_dir)
     try:
         if args.command == "download-model":
-            embedder = _embedder(settings)
-            embedder.embed(["warm-up"])
+            _embedder(settings).embed(["warm-up"])
             print(f"model {settings.embedding_model} ready in {settings.model_cache_dir}")
             return 0
+        if args.command == "models":
+            return _models(registry)
         with BackendClient(settings.backend_url, settings.service_user_id, settings.http_timeout) as client:
             catalog = load_catalog(client, settings.today or today_in_india())
             embedder = _embedder(settings)
+            model = registry.champion() or cold_start_model(embedder.name, settings.cold_start_threshold)
+            check_data_kind(model, data_kind(catalog))
+            if args.command == "train":
+                return _train(client, catalog, embedder, model, registry, settings, args.dry_run)
+            if args.command == "evaluate":
+                return _evaluate(client, catalog, registry)
             builder = FeatureBuilder(catalog, embedder)
-            model = cold_start_model(embedder.name, settings.cold_start_threshold)
             if args.command == "explain":
                 return _explain(catalog, builder, model, args.requirement_id, args.artifact_id)
             suggestions = suggest(catalog, builder, model, settings.suggest_top_k, settings.retrieve_k,
-                                  include_existing=args.include_existing, product_code=args.product)
+                                  include_existing=args.include_existing, product_code=args.product,
+                                  exploration_share=0.0 if args.include_existing else settings.exploration_share,
+                                  exploration_max=settings.exploration_max, seed=settings.seed)
             bodies = run_bodies(suggestions, model)
             if args.json:
                 print(json.dumps(bodies, indent=2, ensure_ascii=False))
@@ -65,11 +90,21 @@ def main(argv: list[str] | None = None) -> int:
     except BackendError as error:
         print(f"backend error: {error}", file=sys.stderr)
         return 1
+    except (DataKindMismatch, MixedDataKindError) as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 3
 
 
 def load_catalog(client: BackendClient, today) -> Catalog:
     return Catalog.build(client.requirements(current=True), client.products(), client.artifacts(), client.mappings(),
                          client.confirmed_not_applicable(), today)
+
+
+def data_kind(catalog: Catalog) -> str:
+    kinds = {r.synthetic for r in catalog.requirements} | {p.synthetic for p in catalog.products}
+    if len(kinds) > 1:
+        raise MixedDataKindError("the backend holds synthetic and real data together")
+    return "real" if kinds == {False} else "synthetic"
 
 
 def _embedder(settings: Settings) -> FastEmbedEmbedder:
@@ -80,15 +115,104 @@ def print_table(suggestions: list[Suggestion], version: str, catalog: Catalog) -
     new = [s for s in suggestions if s.reason != "existing"]
     print(f"regbridge-ranker {version} on {catalog.today} (India): {len(new)} new suggestions"
           + (f", {len(suggestions) - len(new)} existing pairs shown" if len(new) < len(suggestions) else ""))
-    print(f"{'requirement':<18} {'product':<8} {'artifact':<12} {'conf':>5}  {'reason':<10} flags")
+    print(f"{'requirement':<18} {'product':<8} {'artifact':<12} {'conf':>5}  {'reason':<11} flags")
     for s in suggestions:
         c = s.candidate
         reason = s.reason if s.reason != "existing" else f"[{c.existing}]"
         if (c.requirement.id, c.product.id) in catalog.not_applicable:
             reason += " (n/a)"
         print(f"{c.requirement.section:<18} {c.product.code:<8} {c.artifact.code + ' v' + str(c.artifact.version):<12} "
-              f"{s.confidence:>5.3f}  {reason:<10} {'; '.join(s.flags)}")
+              f"{s.confidence:>5.3f}  {reason:<11} {'; '.join(s.flags)}")
 
+
+# ---------------- learning ----------------
+
+def _train(client, catalog, embedder, champion: LinearModel, registry: Registry, settings: Settings,
+           dry_run: bool) -> int:
+    if not settings.service_user_id:
+        print("REGBRIDGE_AI_SERVICE_USER_ID is not set: training examples are for the service account only.",
+              file=sys.stderr)
+        return 2
+    data, _ = build_dataset(client.training_examples(), client.training_not_applicable(), catalog, embedder)
+    counts = data.counts
+    print(f"decisions: {counts['total']} usable ({counts['positive']} approved, {counts['negative']} rejected) in "
+          f"{counts['groups']} requirement families; {counts['left_out_scope']} scope rejections left out "
+          f"({data.data_kind} data)")
+    print(f"champion: {champion.version} ({champion.recipe})")
+    if counts["groups"] < 2 or counts["positive"] == 0 or counts["negative"] == 0:
+        print("not enough decisions to train and evaluate (need both outcomes in at least 2 requirement families); "
+              "the champion stays.")
+        return 0
+    number = registry.next_number()
+    challenger = train_challenger(data, number, embedder.name, settings.target_precision)
+    old = evaluate_champion(champion, data)
+    decision = decide(counts, challenger.metrics, old.metrics, data.groups, data.y, challenger.oof_probabilities,
+                      old.oof_probabilities, settings.min_labels, settings.min_per_class, settings.promotion_min_gain,
+                      settings.seed)
+    print(f"challenger: {challenger.model.version}, threshold {challenger.model.threshold} "
+          f"(target precision {settings.target_precision} {'reached' if challenger.target_reached else 'NOT reached'})")
+    print(_metrics_table({"champion": old.metrics, "challenger": challenger.metrics}))
+    for reason in decision.reasons:
+        print("  " + reason)
+    print(f"decision: {'PROMOTE' if decision.promote else 'keep the champion'}"
+          + (" (dry run: nothing saved)" if dry_run else ""))
+    if not dry_run:
+        registry.add(challenger.model, {
+            "trained_at": now_utc(), "cutoff": challenger.model.cutoff, "data_kind": data.data_kind, "labels": counts,
+            "metrics": challenger.metrics, "target_precision": settings.target_precision,
+            "target_reached": challenger.target_reached,
+            "champion": {"version": champion.version, "metrics": old.metrics},
+            "decision": decision.reasons, "win_share": decision.win_share}, decision.promote)
+    return 0
+
+
+def _evaluate(client, catalog: Catalog, registry: Registry) -> int:
+    print("held-out metrics per version (group cross-validation at training time):")
+    rows = {e["version"] + f" [{e['status']}]": e["metrics"] for e in registry.entries()}
+    print(_metrics_table(rows) if rows else "  no trained versions yet (version 0 = cold start)")
+    print("\nlive precision per version (reviewer decisions on its suggestions; exploration counted separately):")
+    live = defaultdict(lambda: {"regular": [0, 0], "exploration": [0, 0]})
+    for e in client.training_examples():
+        version = (e.get("suggestion") or {}).get("modelVersion")
+        if version is None:
+            continue
+        kind = "exploration" if any(f.startswith(EXPLORATION_PREFIX) for f in e.get("flags") or []) else "regular"
+        live[version][kind][0 if e["status"] == "approved" else 1] += 1
+    for version, kinds in sorted(live.items()):
+        parts = []
+        for kind, (approved, rejected) in kinds.items():
+            if approved + rejected:
+                parts.append(f"{kind} {approved}/{approved + rejected} approved "
+                             f"(precision {approved / (approved + rejected):.3f})")
+        print(f"  {version}: " + "; ".join(parts))
+    na = [d for d in client.training_not_applicable() if not d["withdrawn"]]
+    flagged = sum(1 for d in na if check_scope(d["requirement"]["verbatimText"], d["requirement"]["section"],
+                                               d["product"]["code"], d["product"]["lineOfBusiness"] or "").flags)
+    print(f"\nscope flags: {flagged} of {len(na)} confirmed not-applicable decisions would have been flagged "
+          f"(possible_exclusion / possible_scope)")
+    return 0
+
+
+def _metrics_table(rows: dict[str, dict]) -> str:
+    keys = ["n", "positives", "threshold", "precision", "recall", "f1", "average_precision", "brier", "ece"]
+    lines = [f"  {'':<34}" + "".join(f"{k[:9]:>10}" for k in keys)]
+    for name, m in rows.items():
+        lines.append(f"  {name:<34}" + "".join(f"{'-' if m.get(k) is None else m[k]:>10}" for k in keys))
+    return "\n".join(lines)
+
+
+def _models(registry: Registry) -> int:
+    entries = registry.entries()
+    if not entries:
+        print("no trained versions; version 0 (cold start) is in use")
+    for e in entries:
+        m = e["metrics"]
+        print(f"{e['version']:<28} {e['status']:<9} trained {e['trained_at']} on {e['labels']['total']} decisions "
+              f"({e['data_kind']}); AP {m['average_precision']}, Brier {m['brier']}, threshold {m['threshold']}")
+    return 0
+
+
+# ---------------- explain ----------------
 
 def _explain(catalog: Catalog, builder: FeatureBuilder, model, requirement_id: str, artifact_id: str) -> int:
     requirement = next((r for r in catalog.requirements if r.id == requirement_id), None)
@@ -97,14 +221,12 @@ def _explain(catalog: Catalog, builder: FeatureBuilder, model, requirement_id: s
         print("unknown id, superseded requirement or expired/older artifact version", file=sys.stderr)
         return 1
     product = next(p for p in catalog.products if p.id == artifact.product_id)
-    c = next((c for c in builder.candidates(requirement, product, len(catalog.artifacts)) if c.artifact.id == artifact_id))
+    c = builder.pair(requirement, product, artifact)
     x = builder.vector(c)
     p = model.probability(x)
-    from regbridge_ai.rationale import build_rationale
-    from regbridge_ai.suggest import _flags
     print(f"{requirement.section} x {product.code} {artifact.code} v{artifact.version}"
           f"{' (existing: ' + c.existing + ')' if c.existing else ''}")
-    print(f"probability {p:.3f} (threshold {model.threshold})")
+    print(f"model {model.version}: probability {p:.3f} (threshold {model.threshold})")
     for name, value in sorted(model.contributions(x).items(), key=lambda kv: -abs(kv[1])):
         if c.features[name] or value:
             print(f"  {name:<22} value {c.features[name]:>8.3f}  contribution {value:+.3f}")

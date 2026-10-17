@@ -44,6 +44,9 @@ def build_rationale(c: Candidate, contributions: dict[str, float], probability: 
     negatives = [p for name, v in sorted(contributions.items(), key=lambda kv: (kv[1], kv[0]))
                  if v < -0.5 and (p := _phrase(name, c))]
     parts = []
+    if reason == "exploration":
+        parts.append("Exploration: shown below the usual threshold, so reviewers' decisions teach the model where it "
+                     "is unsure.")
     if reason == "conflict":
         parts.append("Shown although approval is unlikely: the artifact appears to address the requirement but its "
                      "figures conflict (approve only if it complies).")

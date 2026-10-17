@@ -5,7 +5,8 @@ Per cell (pairs the backend would skip are left out first: not-applicable cells,
 - "threshold": among the cell's top-k by probability (existing pairs included, so a well-covered cell doesn't
   collect weaker extras), every new pair at or above the model's threshold;
 - "conflict": a new pair whose figures conflict but that would pass the threshold if they agreed. Approval is
-  unlikely (approved = addresses AND complies), but the reviewer must see it to record the gap.
+  unlikely (approved = addresses AND complies), but the reviewer must see it to record the gap;
+- "exploration": a few new pairs from below the threshold (learn/active.py), flagged as such.
 """
 import hashlib
 import json
@@ -14,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from regbridge_ai.catalog import Catalog
 from regbridge_ai.flags import MAX_FLAG_LENGTH
+from regbridge_ai.learn.active import EXPLORATION_FLAG, pick_exploration
 from regbridge_ai.rank.features import Candidate, FeatureBuilder
 from regbridge_ai.rank.model import MODEL_NAME, LinearModel
 from regbridge_ai.rationale import build_rationale
@@ -25,7 +27,7 @@ MAX_FLAGS = 5
 @dataclass(frozen=True)
 class Suggestion:
     candidate: Candidate
-    reason: str                 # threshold / conflict / existing (shown with --include-existing only)
+    reason: str                 # threshold / conflict / exploration / existing (--include-existing only)
     probability: float
     rationale: str
     flags: tuple[str, ...]
@@ -37,8 +39,10 @@ class Suggestion:
 
 
 def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k: int, retrieve_k: int,
-            include_existing: bool = False, product_code: str | None = None) -> list[Suggestion]:
+            include_existing: bool = False, product_code: str | None = None, exploration_share: float = 0.0,
+            exploration_max: int = 0, seed: int = 0) -> list[Suggestion]:
     result = []
+    pool = []   # new pairs not suggested: exploration candidates (candidate, probability, contributions)
     for requirement in catalog.requirements:
         for product in catalog.products:
             if product_code and product.code != product_code:
@@ -67,6 +71,17 @@ def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k
                 if reason:
                     result.append(Suggestion(c, reason, p, build_rationale(c, contributions, p, model.version, reason),
                                              _flags(c)))
+                elif c.existing is None and not not_applicable:
+                    pool.append((c, p, contributions))
+    regular = sum(1 for s in result if s.reason != "existing")
+    seed_text = f"{seed}|{model.version}|{catalog.today}|" + ",".join(
+        f"{c.requirement.id}:{c.artifact.id}" for c, _, _ in pool)
+    for i in pick_exploration([(c, p) for c, p, _ in pool], regular, exploration_share, exploration_max,
+                              model.threshold, seed_text):
+        c, p, contributions = pool[i]
+        flags = (EXPLORATION_FLAG.format(confidence=p),) + _flags(c)
+        result.append(Suggestion(c, "exploration", p, build_rationale(c, contributions, p, model.version, "exploration"),
+                                 flags[:MAX_FLAGS]))
     return result
 
 
