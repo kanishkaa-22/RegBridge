@@ -152,3 +152,27 @@ def test_hard_world_has_decoys_traps_and_more_conflicts_and_the_easy_world_is_un
         return sum(a["label"] == "conflict" for a in w["answers"]) / len(w["answers"])
     assert share(hard) > share(easy)
     assert json.loads((DEMO / "learning-demo.json").read_text(encoding="utf-8")) == hard
+
+
+# ---------------- follow-up 1: the conflict rule uses the cold-start relevance ----------------
+
+def test_a_strict_champion_still_shows_conflicts_when_relevance_comes_from_the_cold_start(seed_catalog):
+    builder = FeatureBuilder(seed_catalog, HashingEmbedder())
+    req = next(r for r in seed_catalog.requirements if r.section == "Regulation 11(1)")
+    art = next(a for a in seed_catalog.artifacts if a.code == "CGL-G02")
+    prod = next(p for p in seed_catalog.products if p.id == art.product_id)
+    c = builder.pair(req, prod, art)
+    assert c.existing is None and c.quantities.conflicts
+    cold = cold_start_model("hashing", 0.5)
+    without = cold.probability(builder.vector(c) * [0 if f == "qty_conflict" else 1 for f in cold.features])
+    relevance = cold_start_model("hashing", without - 0.001)        # the pair is just relevant enough
+    strict = cold_start_model("hashing", 0.999)                     # a champion that shows almost nothing
+
+    def shown(**kwargs):
+        return [s for s in suggest(seed_catalog, builder, strict, 3, 20, **kwargs)
+                if s.candidate.requirement.id == req.id and s.candidate.artifact.id == art.id]
+
+    assert shown() == []                                           # the old rule: the champion hides the conflict
+    found = shown(conflict_relevance=relevance)
+    assert len(found) == 1 and found[0].reason == "conflict"
+    assert found[0].probability == strict.probability(builder.vector(c))   # confidence stays the champion's

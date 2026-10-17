@@ -54,11 +54,15 @@ class Params:
     min_per_class: int = 8
     min_gain: float = 0.01
     cold_threshold: float = 0.5
-    design: str = "fixed"            # fixed (anchored + audit) or first
+    design: str = "fixed+conflict"   # fixed+conflict (production), fixed (anchored + audit), first
+
+    @property
+    def fixed(self) -> bool:
+        return self.design.startswith("fixed")
 
     @property
     def audit_share(self) -> float:
-        return 0.2 if self.design == "fixed" else 0.0
+        return 0.2 if self.fixed else 0.0
 
 
 @dataclass
@@ -76,6 +80,7 @@ class RoundResult:
     precision: float | None         # held-out: share of those that are correct
     recall: float | None            # held-out: share of all correct pairs that were suggested
     conflicts_flagged: str          # held-out: true conflicts shown with a conflict flag / all true conflicts
+    conflicts_shown: str            # held-out: true conflicts among the suggestions shown (any reason) / all
     average_precision: float | None  # held-out, all retrieved pairs
     brier: float | None
     ece: float | None
@@ -105,19 +110,20 @@ def run(world: dict, embedder: Embedder, p: Params, registry_dir: Path | None = 
     with tempfile.TemporaryDirectory() as tmp:
         registry = Registry(registry_dir or Path(tmp) / "models")
         cold = cold_start_model(embedder.name, p.cold_threshold)
+        relevance = cold if p.design == "fixed+conflict" else None
         held_out = _held_out_catalog(world, hidden)
         held_builder = FeatureBuilder(held_out, embedder)
-        cfg = LoopConfig(recipe="anchored" if p.design == "fixed" else "lr", audit_promotion=p.design == "fixed",
+        cfg = LoopConfig(recipe="anchored" if p.fixed else "lr", audit_promotion=p.fixed,
                          target_precision=p.target_precision, min_labels=p.min_labels,
                          min_per_class=p.min_per_class, min_gain=p.min_gain, seed=p.seed)
-        results = [_round_result(p, 0, backend, None, cold, "cold start", held_out, held_builder, answers)]
+        results = [_round_result(p, 0, backend, None, cold, "cold start", held_out, held_builder, answers, relevance)]
         for r in range(1, p.rounds + 1):
             champion = registry.champion() or cold
             catalog = Catalog.build(backend.requirements(), backend.products(), backend.artifacts(),
                                     backend.mappings(), backend.confirmed_not_applicable(), TODAY)
             shown = suggest(catalog, FeatureBuilder(catalog, embedder), champion, p.top_k, p.retrieve_k,
                             exploration_share=p.exploration_share, exploration_max=p.exploration_max, seed=p.seed + r,
-                            audit_share=p.audit_share)
+                            audit_share=p.audit_share, conflict_relevance=relevance)
             for body in run_bodies(shown, champion):
                 backend.submit_run(body)
             _review(backend, answers, p, rng, r)
@@ -134,7 +140,7 @@ def run(world: dict, embedder: Embedder, p: Params, registry_dir: Path | None = 
                 event = f"promoted {version}" if outcome.decision.promote else \
                     f"kept ({version}: {_first_failure(outcome.decision.reasons)})"
             results.append(_round_result(p, r, backend, data, registry.champion() or cold, event, held_out,
-                                         held_builder, answers))
+                                         held_builder, answers, relevance))
     return results
 
 
@@ -174,7 +180,8 @@ def _held_out_catalog(world: dict, hidden: set[str]) -> Catalog:
 
 
 def _round_result(p: Params, r: int, backend: MemoryBackend, data, model: LinearModel, event: str,
-                  held_out: Catalog, builder: FeatureBuilder, answers: Answers) -> RoundResult:
+                  held_out: Catalog, builder: FeatureBuilder, answers: Answers,
+                  relevance: LinearModel | None = None) -> RoundResult:
     probs, labels = [], []
     for req in held_out.requirements:
         for prod in held_out.products:
@@ -182,7 +189,7 @@ def _round_result(p: Params, r: int, backend: MemoryBackend, data, model: Linear
                 probs.append(model.probability(builder.vector(c)))
                 labels.append(int(answers.of(req.id, c.artifact.id, prod.id) == "correct"))
     m = metrics(np.array(probs), np.array(labels), model.threshold)
-    shown = suggest(held_out, builder, model, p.top_k, p.retrieve_k)
+    shown = suggest(held_out, builder, model, p.top_k, p.retrieve_k, conflict_relevance=relevance)
     regular = [s for s in shown if s.reason == "threshold"]
     truth = [answers.of(s.candidate.requirement.id, s.candidate.artifact.id, s.candidate.product.id) for s in regular]
     all_correct = {(a["requirementId"], a["artifactId"]) for a in backend.world["answers"]
@@ -191,24 +198,27 @@ def _round_result(p: Params, r: int, backend: MemoryBackend, data, model: Linear
                      if a["label"] == "conflict" and a["requirementId"] in {q.id for q in held_out.requirements}}
     flagged = {(s.candidate.requirement.id, s.candidate.artifact.id) for s in shown
                if any(f.split(":")[0].endswith("mismatch") for f in s.flags)}
+    shown_pairs = {(s.candidate.requirement.id, s.candidate.artifact.id) for s in shown}
     counts = data.counts if data is not None else {"total": 0, "positive": 0, "negative": 0, "left_out_scope": 0}
     hits = sum(t == "correct" for t in truth)
     return RoundResult(
         p.design, p.strategy, r, counts["total"], counts["positive"], counts["negative"], counts["left_out_scope"],
         model.version, event, len(regular), round(hits / len(regular), 4) if regular else None,
         round(hits / len(all_correct), 4) if all_correct else None,
-        f"{len(flagged & all_conflicts)}/{len(all_conflicts)}", m["average_precision"], m["brier"], m["ece"])
+        f"{len(flagged & all_conflicts)}/{len(all_conflicts)}", f"{len(shown_pairs & all_conflicts)}/{len(all_conflicts)}",
+        m["average_precision"], m["brier"], m["ece"])
 
 
 COLUMNS = ("| order | round | decisions (+/-) | champion | event | suggested | precision | recall | "
-           "conflicts flagged | AP | Brier | ECE |")
+           "conflicts flagged | conflicts shown | AP | Brier | ECE |")
 
 
 def table(results: list[RoundResult]) -> list[str]:
-    lines = [COLUMNS, "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [COLUMNS, "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
         lines.append(f"| {r.strategy} | {r.round} | {r.decisions} ({r.approved}/{r.rejected}) | {r.champion} | "
                      f"{r.event} | {r.suggested} | {_f(r.precision)} | {_f(r.recall)} | {r.conflicts_flagged} | "
+                     f"{r.conflicts_shown} | "
                      f"{_f(r.average_precision)} | {_f(r.brier)} | {_f(r.ece)} |")
     return lines
 
@@ -235,7 +245,8 @@ def write_reports(results: list[RoundResult], out: Path, p: Params, world_path: 
 
 HELD_OUT_NOTE = ("Held-out columns are measured on requirement families nobody reviewed. precision/recall: the "
                  "suggestions a reviewer would see (threshold rule) against all correct pairs; conflicts flagged: true "
-                 "conflicts shown with a mismatch flag; AP, Brier, ECE: every retrieved pair.")
+                 "conflicts shown with a mismatch flag; conflicts shown: true conflicts among all suggestions shown "
+                 "(any reason); AP, Brier, ECE: every retrieved pair.")
 
 
 def _f(v) -> str:

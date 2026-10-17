@@ -192,7 +192,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   separately by regbridge-ai evaluate.
 - Suggests per requirement x product the top 3 above the threshold that don't exist yet, newest non-expired artifact
   version; skips what the backend would skip. Pairs with conflicting figures are suggested by a separate rule
-  (they would pass if the figures agreed), with the reason in the rationale and the conflict flag.
+  (they would pass if the figures agreed), with the reason in the rationale and the conflict flag. "Would pass" is
+  judged by the COLD-START model (probability with the conflict count set to 0 >= 0.5), never by a learned champion:
+  stricter learned thresholds otherwise hide conflicts (simulation run 3: 1 of 3 held-out conflicts shown; run 4 with
+  this rule: 3 of 3). The confidence shown stays the champion's.
 - Flags are rule-based warnings (number/unit/amount/percentage mismatch, possible_exclusion, possible_scope); a
   stricter figure (48 hours where 72 are allowed) is a rationale note, not a flag. Rationale <= 1000 characters,
   built from the largest feature contributions.

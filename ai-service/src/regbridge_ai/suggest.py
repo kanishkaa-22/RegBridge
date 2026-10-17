@@ -5,7 +5,9 @@ Per cell (pairs the backend would skip are left out first: not-applicable cells,
 - "threshold": among the cell's top-k by probability (existing pairs included, so a well-covered cell doesn't
   collect weaker extras), every new pair at or above the model's threshold;
 - "conflict": a new pair whose figures conflict but that would pass the threshold if they agreed. Approval is
-  unlikely (approved = addresses AND complies), but the reviewer must see it to record the gap;
+  unlikely (approved = addresses AND complies), but the reviewer must see it to record the gap. "Would pass" is judged
+  by conflict_relevance (the cold-start model in production, since 2026-10-17): a learned champion with a stricter
+  threshold would otherwise stop showing conflicts;
 - "exploration": a few new pairs from below the threshold (learn/active.py), flagged as such.
 A random 20% of the run's new suggestions (any reason) is also flagged as the audit sample: their decisions judge
 promotion, because they don't depend on any model's scores or on the order reviewers work in.
@@ -42,7 +44,9 @@ class Suggestion:
 
 def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k: int, retrieve_k: int,
             include_existing: bool = False, product_code: str | None = None, exploration_share: float = 0.0,
-            exploration_max: int = 0, seed: int = 0, audit_share: float = 0.0) -> list[Suggestion]:
+            exploration_max: int = 0, seed: int = 0, audit_share: float = 0.0,
+            conflict_relevance: LinearModel | None = None) -> list[Suggestion]:
+    relevance = conflict_relevance or model
     result = []
     pool = []   # new pairs not suggested: exploration candidates (candidate, probability, contributions)
     for requirement in catalog.requirements:
@@ -66,7 +70,7 @@ def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k
                         chosen[c.artifact.id] = "threshold"
                 for c, p, _ in scored:
                     if c.existing is None and c.quantities.conflicts and c.artifact.id not in chosen \
-                            and _without_conflict(model, builder, c) >= model.threshold:
+                            and _without_conflict(relevance, builder, c) >= relevance.threshold:
                         chosen[c.artifact.id] = "conflict"
             for c, p, contributions in scored:
                 reason = chosen.get(c.artifact.id) or ("existing" if include_existing and c.existing else None)

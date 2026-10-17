@@ -25,7 +25,8 @@ DEMO = ROOT.parent / "docs" / "synthetic-data"
 OUT = ROOT / "simulation-output"
 SECTIONS = [("easy", "first", "1. Easy world, first design (before the fix)"),
             ("hard", "first", "2. Hard world, first design (before the fix)"),
-            ("hard", "fixed", "3. Hard world, fixed design (A audit sample + B prior-anchored training)")]
+            ("hard", "fixed", "3. Hard world, fixed design (A audit sample + B prior-anchored training)"),
+            ("hard", "fixed+conflict", "4. Hard world, fixed design + conflict rule on cold-start relevance")]
 
 
 def demo_worlds() -> dict[str, dict]:
@@ -40,7 +41,8 @@ def demo_worlds() -> dict[str, dict]:
 
 def summary(results: list[sim.RoundResult]) -> list[str]:
     lines = ["| order | promotions | held-out AP round 0 -> 6 | precision 0 -> 6 | recall 0 -> 6 | "
-             "Brier 0 -> 6 | worst AP of any round |", "|---|---|---|---|---|---|---|"]
+             "Brier 0 -> 6 | worst AP of any round | conflicts shown 0 -> 6 (fewest) |",
+             "|---|---|---|---|---|---|---|---|"]
     for strategy in sim.STRATEGIES:
         rows = [r for r in results if r.strategy == strategy]
         first, last = rows[0], rows[-1]
@@ -48,7 +50,8 @@ def summary(results: list[sim.RoundResult]) -> list[str]:
         lines.append(f"| {strategy} | {promotions} | {sim._f(first.average_precision)} -> "
                      f"{sim._f(last.average_precision)} | {sim._f(first.precision)} -> {sim._f(last.precision)} | "
                      f"{sim._f(first.recall)} -> {sim._f(last.recall)} | {sim._f(first.brier)} -> {sim._f(last.brier)} "
-                     f"| {sim._f(min(r.average_precision for r in rows))} |")
+                     f"| {sim._f(min(r.average_precision for r in rows))} | {first.conflicts_shown} -> "
+                     f"{last.conflicts_shown} ({min((r.conflicts_shown for r in rows), key=lambda v: int(v.split('/')[0]))}) |")
     return lines
 
 
@@ -58,8 +61,9 @@ def main() -> None:
     params = sim.Params()
     started = time.time()
     lines = ["# Learning simulation - RegBridge AI service", "", f"**{sim.BANNER}**", "",
-             "Pre-registered on 2026-10-17 (notes P.5) before these runs: the fix (A, B), the harder world (D1-D4) "
-             "and this report plan. Nothing was tuned after seeing results.", "",
+             "Pre-registered on 2026-10-17 before these runs: runs 1-3 (notes P.5: the fix A, B, the harder world "
+             "D1-D4, this report plan) and run 4 (notes P.6: the conflict rule). Nothing was tuned after seeing "
+             "results; runs 1-3 are re-run by the same script and reproduce the earlier numbers.", "",
              f"Parameters: {params.rounds} rounds x {params.budget} reviewer decisions, reviewer noise {params.noise}, "
              f"held-out share {params.held_out} of the 60 requirement families (never suggested to or reviewed by "
              f"anyone), seed {params.seed}, embedder {embedder.name}, top {params.top_k} per cell, exploration "

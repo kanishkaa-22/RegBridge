@@ -52,8 +52,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="review order: uncertainty (closest to 0.5 first), confidence (highest first), random, or all")
     m.add_argument("--noise", type=float, default=0.05, help="share of reviewer mistakes")
     m.add_argument("--held-out", type=float, default=0.2, help="share of requirement families never reviewed")
-    m.add_argument("--design", choices=["fixed", "first"], default="fixed",
-                   help="fixed: prior-anchored training + audit sample (default); first: the original design")
+    m.add_argument("--design", choices=["fixed+conflict", "fixed", "first"], default="fixed+conflict",
+                   help="fixed+conflict: anchored training + audit sample + conflict rule on cold-start relevance "
+                        "(default, as in production); fixed: without that conflict rule; first: the original design")
     m.add_argument("--out", default="simulation-output", help="folder for simulation.md and simulation.csv")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
@@ -84,7 +85,8 @@ def main(argv: list[str] | None = None) -> int:
                                   include_existing=args.include_existing, product_code=args.product,
                                   exploration_share=0.0 if args.include_existing else settings.exploration_share,
                                   exploration_max=settings.exploration_max, seed=settings.seed,
-                                  audit_share=0.0 if args.include_existing else settings.audit_share)
+                                  audit_share=0.0 if args.include_existing else settings.audit_share,
+                                  conflict_relevance=cold_start_model(embedder.name, settings.cold_start_threshold))
             bodies = run_bodies(suggestions, model)
             if args.json:
                 print(json.dumps(bodies, indent=2, ensure_ascii=False))
