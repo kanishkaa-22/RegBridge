@@ -271,6 +271,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   password (admin create/reset) allows only /api/auth/* until changed (403 password-change-required).
 - The dev-only X-User-Id header is gone: it means nothing (401 without a session or key), and the app refuses to
   start while any regbridge.dev-auth.* setting exists (DevAuthRemovedGuard).
+- A real AI service key: an admin creates the service account and a key (above) and puts the key into the
+  ai-service's environment (REGBRIDGE_AI_API_KEY or its git-ignored .env); it is shown only once and stored only as
+  SHA-256. Rotate before it expires (180 days).
 - Users are managed by admins (/api/admin/users): never deleted (deactivated); a password reset, role change,
   deactivation, own password change or lockout ends the user's sessions (SessionRegistry); nobody demotes or
   deactivates the last active admin, an admin never deactivates themselves; every change is audited with the admin
@@ -347,6 +350,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   /reset-password, /unlock); API-key authentication for service accounts (the ai-service sends REGBRIDGE_AI_API_KEY);
   dev-auth removed. Step 2 rules: /api/admin/** admin only, the rest of /api/** any authenticated caller (services
   still check roles on writes)
+- Spring Security step 3: service accounts and API keys (admins): POST /api/admin/service-accounts (role service, no
+  password), POST /api/admin/service-accounts/{id}/api-keys (label, validDays default 180, at most 365; 201 with the
+  full key shown once), GET /api/admin/api-keys (paged; serviceAccountId, status active / expired / revoked; sort
+  createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
+  keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
+  its keys
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
 - AI service step 4: learning demo world (docs/synthetic-data/learning_demo.py -> learning-demo.json via

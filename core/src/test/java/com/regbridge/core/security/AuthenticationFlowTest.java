@@ -233,6 +233,34 @@ class AuthenticationFlowTest {
 	}
 
 	@Test
+	void anAdminCreatesAServiceAccountAndAKeyThatWorksUntilRevoked() {
+		HttpResponse<String> account = send("POST", "/api/admin/service-accounts", "{\"email\":\"svc-" + UUID.randomUUID()
+				+ "@example.in\",\"displayName\":\"Flow service\"}", admin.headers());
+		assertThat(account.statusCode()).as(account.body()).isEqualTo(201);
+		String accountId = body(account).get("id").asString();
+		assertThat(body(account).get("role").asString()).isEqualTo("service");
+
+		HttpResponse<String> created = send("POST", "/api/admin/service-accounts/" + accountId + "/api-keys",
+				"{\"label\":\"flow test\",\"validDays\":30}", admin.headers());
+		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+		String apiKey = body(created).get("apiKey").asString();
+		String keyId = body(created).get("key").get("id").asString();
+		assertThat(created.headers().firstValue("Location")).hasValueSatisfying(
+				location -> assertThat(location).endsWith("/api/admin/api-keys/" + keyId));
+		// the key is shown once: the list and the detail never contain it
+		String list = send("GET", "/api/admin/api-keys?serviceAccountId=" + accountId, null, admin.headers()).body();
+		assertThat(list).contains(keyId).doesNotContain(apiKey.substring(apiKey.lastIndexOf('_') + 1));
+
+		JsonNode me = body(send("GET", "/api/auth/me", null, "X-API-Key", apiKey));
+		assertThat(me.get("id").asString()).isEqualTo(accountId);
+		assertThat(send("POST", "/api/admin/api-keys/" + keyId + "/revoke", null, admin.headers()).statusCode())
+				.isEqualTo(200);
+		assertProblem(send("GET", "/api/auth/me", null, "X-API-Key", apiKey), 401, "unauthenticated");
+		assertProblem(send("POST", "/api/admin/api-keys/" + keyId + "/revoke", null, admin.headers()),
+				409, "api-key-already-revoked");
+	}
+
+	@Test
 	void theUiIsServedAtTheRootWithTheContentSecurityPolicy() {
 		HttpResponse<String> root = send("GET", "/", null);
 		assertThat(root.statusCode()).isEqualTo(200);
