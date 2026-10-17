@@ -86,9 +86,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@Override
 	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-		ProblemDetail problem = problem(HttpStatus.PAYLOAD_TOO_LARGE, "document-too-large", "Document too large",
+		ProblemDetail problem = problem(HttpStatus.CONTENT_TOO_LARGE, "document-too-large", "Document too large",
 				"The upload is larger than the maximum allowed size.");
-		return handleExceptionInternal(ex, problem, headers, HttpStatus.PAYLOAD_TOO_LARGE, request);
+		return handleExceptionInternal(ex, problem, headers, HttpStatus.CONTENT_TOO_LARGE, request);
 	}
 
 	/** A required multipart part is missing, e.g. the document's "file". */

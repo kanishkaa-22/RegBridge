@@ -77,7 +77,7 @@ class DocumentControllerTest {
 		when(service.upload(eq(USER), any())).thenThrow(new DocumentTooLargeException(30_000_000, 20_971_520));
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
 						.header("X-User-Id", USER.toString()))
-				.andExpect(status().isPayloadTooLarge())
+				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-too-large"))
 				.andExpect(jsonPath("$.maxBytes").value(20_971_520));
 
@@ -85,7 +85,7 @@ class DocumentControllerTest {
 		when(service.upload(eq(USER), any())).thenThrow(new MaxUploadSizeExceededException(20_971_520));
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
 						.header("X-User-Id", USER.toString()))
-				.andExpect(status().isPayloadTooLarge())
+				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-too-large"));
 
 		when(service.upload(eq(USER), any())).thenThrow(new UnsupportedDocumentFormatException("The document contains binary data."));
