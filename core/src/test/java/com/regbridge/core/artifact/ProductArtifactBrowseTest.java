@@ -125,6 +125,19 @@ class ProductArtifactBrowseTest {
 				"select id from artifact order by effective_date desc, id limit 100", UUID.class));
 	}
 
+	@Test
+	void includeBodyGivesEveryRowItsBodyAndAttributesAsStored() {
+		List<ArtifactListItem> items = artifacts.list(null, null, null, true, ALL).items();
+
+		assertThat(items).isNotEmpty().allSatisfy(item -> {
+			Map<String, Object> db = jdbc.queryForMap("select body, attributes::text as attributes from artifact where id = ?", item.id());
+			assertThat(item.body()).isEqualTo(db.get("body"));
+			assertThat(item.attributes()).isEqualTo(db.get("attributes"));
+		});
+		assertThat(artifacts.list(null, null, null, ALL).items())
+				.allSatisfy(item -> assertThat(item.body()).isNull());
+	}
+
 	// ---------------- artifact detail ----------------
 
 	@Test

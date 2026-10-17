@@ -23,13 +23,16 @@ public class ArtifactController {
 		this.service = service;
 	}
 
-	/** GET /api/artifacts?productId=&type=form|rule|rate|guideline&inForceOn=YYYY-MM-DD&page=&size=&sort= */
+	/**
+	 * GET /api/artifacts?productId=&type=form|rule|rate|guideline&inForceOn=YYYY-MM-DD&includeBody=true&page=&size=&sort=
+	 * (includeBody adds body and attributes to each row; default false)
+	 */
 	@GetMapping
 	public PageResponse<ArtifactListItem> list(@RequestParam(required = false) UUID productId,
 			@RequestParam(required = false) ArtifactType type,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inForceOn,
-			Pageable pageable) {
-		return service.list(productId, type, inForceOn, pageable);
+			@RequestParam(defaultValue = "false") boolean includeBody, Pageable pageable) {
+		return service.list(productId, type, inForceOn, includeBody, pageable);
 	}
 
 	/** GET /api/artifacts/{id} (404 Problem Details if unknown). */

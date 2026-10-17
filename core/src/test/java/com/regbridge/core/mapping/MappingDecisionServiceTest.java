@@ -40,6 +40,10 @@ import org.springframework.http.ProblemDetail;
 @ExtendWith(MockitoExtension.class)
 class MappingDecisionServiceTest {
 
+	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
+	static final UUID ARTIFACT_ID = UUID.fromString("e2e00000-0000-4000-8000-000000000002");
+
+
 	/** Nanosecond precision on purpose: the service must truncate to microseconds like PostgreSQL. */
 	private static final Instant NOW = Instant.parse("2026-09-27T10:15:02.123456789Z");
 	private static final Instant NOW_IN_DB = Instant.parse("2026-09-27T10:15:02.123456Z");
@@ -375,6 +379,6 @@ class MappingDecisionServiceTest {
 						mapping.getReviewedAt(), mapping.getComment(),
 						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true,
 						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true,
-						null, null, null, null, null, null, null, null)));
+						null, null, null, null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID)));
 	}
 }

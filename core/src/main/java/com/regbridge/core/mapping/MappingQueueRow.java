@@ -35,5 +35,7 @@ public record MappingQueueRow(
 		String[] flags,
 		UUID suggestionRunId,
 		String modelName,
-		String modelVersion) {
+		String modelVersion,
+		UUID requirementId,
+		UUID artifactId) {
 }

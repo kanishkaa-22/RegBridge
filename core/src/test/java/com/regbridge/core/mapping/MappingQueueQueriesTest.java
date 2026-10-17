@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,10 +66,29 @@ class MappingQueueQueriesTest {
 			assertThat(item.requirement().verbatimText()).isNotBlank();
 			assertThat(item.artifact().productCode()).isNotBlank();
 			assertThat(item.synthetic()).isTrue();
+			Map<String, Object> pair = jdbc.queryForMap("select requirement_id, artifact_id from mapping where id = ?", item.id());
+			assertThat(item.requirement().id()).isEqualTo(pair.get("requirement_id"));
+			assertThat(item.artifact().id()).isEqualTo(pair.get("artifact_id"));
 		});
 		// Seed rows share one created_at, so the tie-breaker decides: highest confidence first.
 		assertThat(page.items()).extracting(MappingQueueItem::confidence)
 				.isSortedAccordingTo(Comparator.<BigDecimal>reverseOrder());
+	}
+
+	@Test
+	void uncertaintySortPutsTheClosestToACoinTossFirst() {
+		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending,
+				PageRequest.of(0, 100, Sort.by(Sort.Order.desc("uncertainty"))));
+
+		assertThat(page.sort()).containsExactly("uncertainty,desc", "id,asc");
+		List<BigDecimal> withConfidence = page.items().stream().map(MappingQueueItem::confidence)
+				.takeWhile(java.util.Objects::nonNull).toList();
+		assertThat(withConfidence).isNotEmpty()
+				.extracting(c -> new BigDecimal("0.5").subtract(c.subtract(new BigDecimal("0.5")).abs()))
+				.isSortedAccordingTo(Comparator.<BigDecimal>reverseOrder());
+		// rows without a confidence (manual mappings) come last
+		assertThat(page.items().subList(withConfidence.size(), page.items().size()))
+				.allSatisfy(item -> assertThat(item.confidence()).isNull());
 	}
 
 	@Test

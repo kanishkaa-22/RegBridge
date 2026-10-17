@@ -18,11 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class MappingQueueService {
 
-	/** Allowed sort keys. Default: oldest first, then highest confidence (then id, always). */
+	/**
+	 * Allowed sort keys. Default: oldest first, then highest confidence (then id, always).
+	 * uncertainty = 0.5 - |confidence - 0.5| (0 = sure either way, 0.5 = a coin toss), so sort=uncertainty,desc puts
+	 * the suggestions a decision teaches the AI most about first; rows without a confidence go last.
+	 */
 	static final SortOptions SORT = SortOptions.of("m.id",
 			List.of(SortOptions.key("createdAt", "m.createdAt"),
 					SortOptions.nullableKey("confidence", "m.confidence"),
-					SortOptions.nullableKey("reviewedAt", "m.reviewedAt")),
+					SortOptions.nullableKey("reviewedAt", "m.reviewedAt"),
+					SortOptions.nullableKey("uncertainty", "(0.5 - abs(m.confidence - 0.5))")),
 			Sort.by(Sort.Order.asc("createdAt"), Sort.Order.desc("confidence")));
 
 	private final MappingQueries mappingQueries;
@@ -68,11 +73,13 @@ public class MappingQueueService {
 				row.reviewedAt(),
 				row.comment(),
 				new RequirementSummary(
+						row.requirementId(),
 						row.regulationCitation(),
 						row.section(),
 						row.verbatimText(),
 						row.requirementCurrent()),
 				new ArtifactSummary(
+						row.artifactId(),
 						row.productCode(),
 						row.artifactType(),
 						row.artifactCode(),

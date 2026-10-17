@@ -39,8 +39,14 @@ public class ArtifactService {
 	/** One page of artifacts; all filters are optional. */
 	public PageResponse<ArtifactListItem> list(UUID productId, ArtifactType type, LocalDate inForceOn,
 			Pageable pageable) {
+		return list(productId, type, inForceOn, false, pageable);
+	}
+
+	/** includeBody: each row also carries body and attributes (for the AI service), still 1 or 2 statements. */
+	public PageResponse<ArtifactListItem> list(UUID productId, ArtifactType type, LocalDate inForceOn,
+			boolean includeBody, Pageable pageable) {
 		SortOptions.Resolved sort = SORT.resolve(pageable.getSort());
-		return PageResponse.of(queries.list(productId, type, inForceOn, sort, pageable), sort.applied());
+		return PageResponse.of(queries.list(productId, type, inForceOn, includeBody, sort, pageable), sort.applied());
 	}
 
 	/** Artifact with body and attributes, all versions of its code, and its mappings (3 statements). */

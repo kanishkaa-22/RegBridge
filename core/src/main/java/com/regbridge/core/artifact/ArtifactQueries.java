@@ -31,8 +31,9 @@ public class ArtifactQueries {
 	/**
 	 * One page of artifacts: 1 statement, plus a count when needed. "In force on d" uses the same
 	 * half-open range as the database's validity column: effective <= d < expiration (or no expiration).
+	 * includeBody adds body and attributes to each row (same statements).
 	 */
-	public Page<ArtifactListItem> list(UUID productId, ArtifactType type, LocalDate inForceOn,
+	public Page<ArtifactListItem> list(UUID productId, ArtifactType type, LocalDate inForceOn, boolean includeBody,
 			SortOptions.Resolved sort, Pageable pageable) {
 		List<String> conditions = new ArrayList<>();
 		Map<String, Object> parameters = new HashMap<>();
@@ -52,7 +53,8 @@ public class ArtifactQueries {
 		return PagedQueries.jpql(entityManager, """
 				select new com.regbridge.core.artifact.ArtifactListItem(
 				    a.id, p.id, p.code, a.type, a.artifactCode, a.version, a.title, a.effectiveDate, a.expirationDate,
-				    a.synthetic)
+				    a.synthetic""" + (includeBody ? ", a.body, a.attributes" : "") + """
+				)
 				from Artifact a join a.product p
 				""" + where + sort.orderBy(),
 				"select count(a) from Artifact a join a.product p " + where,

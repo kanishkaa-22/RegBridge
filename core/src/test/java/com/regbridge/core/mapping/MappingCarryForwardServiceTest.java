@@ -44,6 +44,10 @@ import org.springframework.util.ReflectionUtils;
 @ExtendWith(MockitoExtension.class)
 class MappingCarryForwardServiceTest {
 
+	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
+	static final UUID ARTIFACT_ID = UUID.fromString("e2e00000-0000-4000-8000-000000000002");
+
+
 	/** 2026-10-11 05:00 UTC = 10:30 IST on 2026-10-11. */
 	private static final Instant NOW = Instant.parse("2026-10-11T05:00:00Z");
 	private static final LocalDate TODAY_IST = LocalDate.of(2026, 10, 11);
@@ -179,7 +183,7 @@ class MappingCarryForwardServiceTest {
 		when(mappingRepository.findQueueRowById(id)).thenReturn(Optional.of(new MappingQueueRow(id, MappingStatus.pending,
 				MappingOrigin.carried_forward, null, null, null, null, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text",
 				true, "SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording", true, "Synthetic Reviewer A",
-				"Still covered.", source.getId(), null, null, null, null, null)));
+				"Still covered.", source.getId(), null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID)));
 
 		MappingQueueItem item = service.carryForward(source.getId(), reviewerA.getId(),
 				new CarryForwardRequest("  Still covered.  "));

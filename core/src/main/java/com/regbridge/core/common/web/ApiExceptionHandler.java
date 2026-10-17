@@ -1,6 +1,7 @@
 package com.regbridge.core.common.web;
 
 import java.net.URI;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.Arrays;
@@ -118,6 +119,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		String expected;
 		if (type == LocalDate.class) {
 			expected = "must be a date (YYYY-MM-DD)";
+		}
+		else if (type == Instant.class) {
+			expected = "must be a timestamp (ISO-8601, e.g. 2026-10-17T06:30:00Z)";
 		}
 		else if (type != null && type.isEnum()) {
 			expected = "must be one of: " + Arrays.stream(type.getEnumConstants())

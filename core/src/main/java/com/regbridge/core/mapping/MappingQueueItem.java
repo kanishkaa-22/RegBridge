@@ -35,6 +35,7 @@ public record MappingQueueItem(
 
 	/** The requirement side; verbatimText is passed through unchanged. */
 	public record RequirementSummary(
+			UUID id,
 			String regulationCitation,
 			String section,
 			String verbatimText,
@@ -46,6 +47,7 @@ public record MappingQueueItem(
 
 	/** The artifact side. */
 	public record ArtifactSummary(
+			UUID id,
 			String productCode,
 			ArtifactType type,
 			String code,

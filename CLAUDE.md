@@ -108,6 +108,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 
 ## Core rules
 - AI only suggests mappings; a human reviewer approves or rejects them
+- Approved means the artifact addresses the requirement AND complies with it. An artifact that addresses it
+  but conflicts (e.g. 15 days where the requirement says 14) is rejected, so coverage shows the gap. The AI
+  still suggests such pairs, with a conflict flag; its training treats them as negatives.
 - The AI service is a service account (role service): it can only submit suggestions (POST
   /api/suggestion-runs) and never reviews or creates anything else (service 403 + V8 triggers). Every
   suggestion is pending, origin ai_suggested, linked to its run, with a rationale (required) and optional
@@ -196,8 +199,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Browse API Part A: GET /api/regulations (+ /{id}), GET /api/requirements (+ /{id}; q = keyword
   search on search_tsv, ranked by ts_rank_cd); GET /api/mappings now returns a PageResponse
 - Browse API Part B: GET /api/products (+ /{id}), GET /api/artifacts (+ /{id}; filters productId,
-  type, inForceOn = effective <= date < expiration; detail has body, attributes as raw JSON,
-  all versions of the code, and its mappings)
+  type, inForceOn = effective <= date < expiration; includeBody=true adds body and attributes to each row,
+  same statements; detail has body, attributes as raw JSON, all versions of the code, and its mappings)
 - Feature 3 done: POST /api/mappings (manual mapping, 201 + Location; pending; maker-checker;
   current requirement and non-expired artifact by Indian date; duplicate pair = 409),
   GET /api/mappings/{id}; queue DTO now shows createdByName and note
@@ -229,6 +232,13 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   suggestion, 200 for an idempotent retry), GET /api/suggestion-runs (paged; model, modelVersion),
   /{id} (run + its mappings with their current status). Queue, mapping detail and history show the
   rationale, flags and run (model + version)
+- Training examples (service account only): GET /api/training-examples (paged; decided mappings with the
+  exact requirement wording and artifact version they were decided on, incl. superseded wording and old
+  versions; familyId = first wording of the requirement, for leakage-free evaluation; filters status,
+  decidedAfter; sort decidedAt) and GET /api/training-examples/not-applicable (confirmed decisions, withdrawn
+  ones marked; a withdrawal doesn't change decidedAt, so refetch this list in full). Queue sort key
+  uncertainty = 0.5 - |confidence - 0.5| (sort=uncertainty,desc: most informative first); queue items carry
+  requirement.id and artifact.id (for the AI service's existing-pair check and for UI links)
 - regbridge (real data) is still empty
 - Later: real-time data sources for IRDAI regulations and artifacts
 

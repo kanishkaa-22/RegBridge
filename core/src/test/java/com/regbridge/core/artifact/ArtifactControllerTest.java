@@ -43,16 +43,16 @@ class ArtifactControllerTest {
 
 	@Test
 	void filtersAreOptional() throws Exception {
-		when(service.list(isNull(), isNull(), isNull(), any())).thenReturn(EMPTY);
+		when(service.list(isNull(), isNull(), isNull(), eq(false), any())).thenReturn(EMPTY);
 
 		mvc.perform(get("/api/artifacts")).andExpect(status().isOk());
 
-		verify(service).list(isNull(), isNull(), isNull(), any());
+		verify(service).list(isNull(), isNull(), isNull(), eq(false), any());
 	}
 
 	@Test
 	void filtersAreParsedAndReachTheService() throws Exception {
-		when(service.list(eq(PRODUCT), eq(ArtifactType.rate), eq(LocalDate.of(2026, 3, 31)), any()))
+		when(service.list(eq(PRODUCT), eq(ArtifactType.rate), eq(LocalDate.of(2026, 3, 31)), eq(false), any()))
 				.thenReturn(new PageResponse<>(List.of(new ArtifactListItem(ID, PRODUCT, "SYN-CVP", ArtifactType.rate,
 						"CVP-R01", 1, "Own Damage Rates", LocalDate.of(2024, 4, 1), LocalDate.of(2026, 4, 1), true)),
 						0, 20, 1, 1, false, List.of("productCode,asc", "type,asc", "code,asc", "version,asc", "id,asc")));
@@ -63,7 +63,23 @@ class ArtifactControllerTest {
 				.andExpect(jsonPath("$.items[0].code").value("CVP-R01"))
 				.andExpect(jsonPath("$.items[0].type").value("rate"))
 				.andExpect(jsonPath("$.items[0].expirationDate").value("2026-04-01"))
-				.andExpect(jsonPath("$.items[0].synthetic").value(true));
+				.andExpect(jsonPath("$.items[0].synthetic").value(true))
+				.andExpect(jsonPath("$.items[0].body").doesNotExist())   // only with includeBody
+				.andExpect(jsonPath("$.items[0].attributes").doesNotExist());
+	}
+
+	@Test
+	void includeBodyAddsBodyAndRawAttributes() throws Exception {
+		when(service.list(isNull(), isNull(), isNull(), eq(true), any()))
+				.thenReturn(new PageResponse<>(List.of(new ArtifactListItem(ID, PRODUCT, "SYN-CGL", ArtifactType.rate,
+						"CGL-R01", 2, "Base Rates", LocalDate.of(2026, 4, 1), null, true, "SYNTHETIC SAMPLE", ATTRIBUTES)),
+						0, 20, 1, 1, false, List.of("id,asc")));
+
+		mvc.perform(get("/api/artifacts").param("includeBody", "true"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].body").value("SYNTHETIC SAMPLE"))
+				.andExpect(jsonPath("$.items[0].attributes.rows[0].zone").value("A"))
+				.andExpect(content().string(containsString("\"attributes\":" + ATTRIBUTES)));
 	}
 
 	@Test

@@ -47,6 +47,10 @@ import org.springframework.util.ReflectionUtils;
 @ExtendWith(MockitoExtension.class)
 class ManualMappingServiceTest {
 
+	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
+	static final UUID ARTIFACT_ID = UUID.fromString("e2e00000-0000-4000-8000-000000000002");
+
+
 	/** 2026-10-10 05:00 UTC = 10:30 IST on 2026-10-10. */
 	private static final Instant NOW = Instant.parse("2026-10-10T05:00:00Z");
 	private static final LocalDate TODAY_IST = LocalDate.of(2026, 10, 10);
@@ -324,7 +328,7 @@ class ManualMappingServiceTest {
 		when(mappingRepository.findQueueRowById(id)).thenReturn(Optional.of(new MappingQueueRow(id, MappingStatus.pending,
 				MappingOrigin.manual, (BigDecimal) null, null, null, null, "SYN-IRA/REG/2025/03", "Regulation 14(2)",
 				"text", true, "SYN-CVP", ArtifactType.form, "CVP-W01", a.getVersion(), "Wording", true,
-				"Synthetic Reviewer A", null, null, null, null, null, null, null)));
+				"Synthetic Reviewer A", null, null, null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID)));
 		return id;
 	}
 

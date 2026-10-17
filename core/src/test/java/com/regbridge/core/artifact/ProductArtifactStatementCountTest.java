@@ -78,6 +78,11 @@ class ProductArtifactStatementCountTest {
 		assertThat(partial.result().totalItems()).isEqualTo(count("select count(*) from artifact"));
 		assertThat(filtered.result().items()).isNotEmpty();
 		assertThat(filtered.statements()).isEqualTo(1);
+
+		Counted<PageResponse<ArtifactListItem>> withBody =
+				counter.count(() -> artifacts.list(null, null, null, true, PageRequest.of(0, 5)));
+		assertThat(withBody.result().items()).allSatisfy(item -> assertThat(item.attributes()).isNotNull());
+		assertThat(withBody.statements()).isEqualTo(2);
 	}
 
 	@Test

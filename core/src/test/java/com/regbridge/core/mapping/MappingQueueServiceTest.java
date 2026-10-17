@@ -32,6 +32,10 @@ import org.springframework.data.domain.Sort;
 @ExtendWith(MockitoExtension.class)
 class MappingQueueServiceTest {
 
+	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
+	static final UUID ARTIFACT_ID = UUID.fromString("e2e00000-0000-4000-8000-000000000002");
+
+
 	private static final UUID RUN = UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2");
 
 	private static final String VERBATIM = "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, "
@@ -53,13 +57,15 @@ class MappingQueueServiceTest {
 				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, true,
 				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true,
 				"Synthetic AI service", null, null, "CVP-G01 requires a surveyor within 72 hours.",
-				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1");
+				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID);
 		givenQueue(MappingStatus.pending, List.of(row));
 
 		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending, FIRST_PAGE);
 
 		assertThat(page.items()).singleElement().satisfies(item -> {
 			assertThat(item.id()).isEqualTo(id);
+			assertThat(item.requirement().id()).isEqualTo(REQUIREMENT_ID);
+			assertThat(item.artifact().id()).isEqualTo(ARTIFACT_ID);
 			assertThat(item.status()).isEqualTo(MappingStatus.pending);
 			assertThat(item.origin()).isEqualTo(MappingOrigin.ai_suggested);
 			assertThat(item.confidence()).isEqualByComparingTo("0.870");
@@ -94,7 +100,7 @@ class MappingQueueServiceTest {
 				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", false,
 				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false,
 				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.", null, null, null, null,
-				null, null);
+				null, null, REQUIREMENT_ID, ARTIFACT_ID);
 		givenQueue(MappingStatus.rejected, List.of(row));
 
 		MappingQueueItem item = service.listByStatus(MappingStatus.rejected, FIRST_PAGE).items().getFirst();
@@ -137,7 +143,7 @@ class MappingQueueServiceTest {
 
 		assertThatThrownBy(() -> service.listByStatus(MappingStatus.pending, bad))
 				.isInstanceOf(InvalidInputException.class)
-				.hasMessage("Sort 'comment' is not allowed; use one of: createdAt, confidence, reviewedAt.");
+				.hasMessage("Sort 'comment' is not allowed; use one of: createdAt, confidence, reviewedAt, uncertainty.");
 		verifyNoInteractions(mappingQueries);
 	}
 
@@ -197,6 +203,6 @@ class MappingQueueServiceTest {
 		return new MappingQueueRow(UUID.randomUUID(), MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.800"), null, null, null,
 				"SYN-IRA/REG/2025/03", section, "text", true,
-				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1");
+				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID);
 	}
 }

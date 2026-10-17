@@ -48,7 +48,7 @@ class ArtifactServiceTest {
 		UUID product = UUID.randomUUID();
 		LocalDate day = LocalDate.of(2026, 4, 1);
 		ArgumentCaptor<SortOptions.Resolved> sort = ArgumentCaptor.forClass(SortOptions.Resolved.class);
-		when(queries.list(eq(product), eq(ArtifactType.rate), eq(day), sort.capture(), any()))
+		when(queries.list(eq(product), eq(ArtifactType.rate), eq(day), eq(false), sort.capture(), any()))
 				.thenReturn(new PageImpl<>(List.of()));
 
 		PageResponse<ArtifactListItem> page = service.list(product, ArtifactType.rate, day, PageRequest.of(0, 20));

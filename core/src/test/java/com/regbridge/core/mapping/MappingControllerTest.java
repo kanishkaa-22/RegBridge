@@ -48,6 +48,10 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import(DevAuthUserIdResolver.class)
 class MappingControllerTest {
 
+	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
+	static final UUID ARTIFACT_ID = UUID.fromString("e2e00000-0000-4000-8000-000000000002");
+
+
 	private static final UUID MAPPING = UUID.fromString("2baef2c1-dcb3-58c4-84e4-30fd14b16496");
 	private static final UUID USER = UUID.fromString("17708d35-ebe2-5b24-afac-8dc575a1db47");
 	private static final String APPROVE = "/api/mappings/" + MAPPING + "/approve";
@@ -85,6 +89,8 @@ class MappingControllerTest {
 				.andExpect(jsonPath("$.status").value("approved"))
 				.andExpect(jsonPath("$.reviewerName").value("Synthetic Reviewer A"))
 				.andExpect(jsonPath("$.requirement.section").value("Regulation 8(2)"))
+				.andExpect(jsonPath("$.requirement.id").value(REQUIREMENT_ID.toString()))
+				.andExpect(jsonPath("$.artifact.id").value(ARTIFACT_ID.toString()))
 				.andExpect(jsonPath("$.artifact.code").value("CVP-C01"));
 	}
 
@@ -418,8 +424,8 @@ class MappingControllerTest {
 		UUID created = UUID.fromString("0e2a1d6b-7c11-4c0e-9d55-3c0d6c2f9a10");
 		MappingQueueItem item = new MappingQueueItem(created, MappingStatus.pending, MappingOrigin.carried_forward, null,
 				null, null, null,
-				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
-				new ArtifactSummary("SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
+				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
+				new ArtifactSummary(ARTIFACT_ID, "SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
 				"Synthetic Reviewer A", "New wording covered too.", MAPPING, null, List.of(), null);
 		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
 				.thenReturn(item);
@@ -450,8 +456,8 @@ class MappingControllerTest {
 		return new MappingQueueItem(MAPPING, MappingStatus.approved, MappingOrigin.ai_suggested,
 				new BigDecimal("0.930"), "Synthetic Reviewer A", Instant.parse("2026-09-27T10:15:02.123456Z"),
 				"CIS covers all listed items.",
-				new RequirementSummary("SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
-				new ArtifactSummary("SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
+				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
+				new ArtifactSummary(ARTIFACT_ID, "SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
 				"Synthetic AI service", null, null, "CVP-C01 lists every item the CIS must show.",
 				List.of("number_mismatch: 15 days vs 14 days"),
 				new MappingQueueItem.SuggestionRef(UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2"),
