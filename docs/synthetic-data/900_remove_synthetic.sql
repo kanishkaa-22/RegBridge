@@ -24,6 +24,7 @@ DELETE FROM source_snapshot WHERE is_synthetic;      -- explicit: regulation no 
 DELETE FROM source_document WHERE is_synthetic;      -- after snapshots and batches that point to it
 DELETE FROM regulation      WHERE is_synthetic;
 DELETE FROM regulator       WHERE is_synthetic;
+DELETE FROM service_api_key WHERE is_synthetic;      -- before app_user (keys belong to the AI service account)
 DELETE FROM app_user        WHERE is_synthetic;
 
 COMMIT;
@@ -42,4 +43,5 @@ SELECT 'remaining synthetic rows' AS check,
      + (SELECT count(*) FROM source_document WHERE is_synthetic)
      + (SELECT count(*) FROM import_batch    WHERE is_synthetic)
      + (SELECT count(*) FROM import_item     WHERE is_synthetic)
-     + (SELECT count(*) FROM suggestion_run  WHERE is_synthetic) AS n;
+     + (SELECT count(*) FROM suggestion_run  WHERE is_synthetic)
+     + (SELECT count(*) FROM service_api_key WHERE is_synthetic) AS n;

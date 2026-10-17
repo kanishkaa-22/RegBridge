@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.StatementCounter.Counted;
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -43,6 +44,10 @@ class MappingHistoryDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private EntityManagerFactory entityManagerFactory;
@@ -165,7 +170,7 @@ class MappingHistoryDatabaseTest {
 	@Test
 	void deletedMappingIsStillAnsweredFromTheAuditLog() {
 		MappingQueueItem created = manual.create(reviewerA, new CreateMappingRequest(requirement, artifact, null));
-		jdbc.update("delete from mapping where id = ?", created.id());
+		owner.update("delete from mapping where id = ?", created.id());
 
 		MappingHistory result = history.history(created.id());
 
@@ -218,7 +223,7 @@ class MappingHistoryDatabaseTest {
 
 		Counted<MappingHistory> one = counter.count(() -> history.history(oneEvent));
 		Counted<MappingHistory> two = counter.count(() -> history.history(twoEvents));
-		jdbc.update("delete from mapping where id = ?", twoEvents);
+		owner.update("delete from mapping where id = ?", twoEvents);
 		Counted<MappingHistory> three = counter.count(() -> history.history(twoEvents));
 		Counted<Object> unknown = counter.count(() -> {
 			assertThatThrownBy(() -> history.history(UUID.randomUUID())).isInstanceOf(MappingNotFoundException.class);

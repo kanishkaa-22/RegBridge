@@ -47,13 +47,20 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   V7__regulation_import.sql = source_document, import_batch, import_item, the data-kind guard, and
   audit_trigger without file contents; V8__suggestion_intake.sql = role service, suggestion_run,
   mapping.suggestion_run_id / rationale / flags (strict: ai_suggested <=> run + rationale; fixed after
-  insert), and a service account never reviews or creates decisions, imports or documents), applied by Flyway
+  insert), and a service account never reviews or creates decisions, imports or documents;
+  V9__authentication.sql = BCrypt password_hash (cost >= 10, CHECK), must_change_password, failed_login_count,
+  locked_until; no password for service accounts; service_api_key (key_id + SHA-256 key_hash, expiry, revocation
+  once by an admin); synthetic credentials refused where regbridge.data_kind = 'real'; the last active admin (per
+  data kind) can't be demoted or deactivated; audit_trigger also drops password_hash and key_hash), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
-- Database role: regbridge_owner owns regbridge_dev and runs the Flyway migrations.
-  regbridge is still owned by postgres (to be revisited before real data is loaded).
-  The app reads DB_URL, DB_USER (default regbridge_owner) and DB_PASSWORD from the
-  environment; DB_URL defaults to regbridge_dev.
+- Database roles: regbridge_owner owns the schema and runs the Flyway migrations (FLYWAY_USER, default
+  regbridge_owner, and FLYWAY_PASSWORD). The app connects as the runtime role regbridge_app (DB_USER, default
+  regbridge_app, and DB_PASSWORD): SELECT, INSERT, UPDATE only - no DELETE (the app never deletes), no TRUNCATE
+  (would skip the audit triggers), no DDL, audit_log SELECT and INSERT only, flyway_schema_history SELECT only.
+  The role and its grants come from docs/db/runtime-role.sql, run by a superuser per database (idempotent; again
+  after migrating a database for the first time); its password is set with \password, never stored in a file.
+  Later tables get the same rights through ALTER DEFAULT PRIVILEGES. DB_URL defaults to regbridge_dev.
 - Databases: regbridge_dev = manual testing with synthetic data (running the app, curl);
   never used by automated tests. regbridge = real data only (later).
 - Each database says what it holds: ALTER DATABASE regbridge SET regbridge.data_kind = 'real' (and
@@ -68,6 +75,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   decisions; 8 earlier approved mappings made stale by the 11(3) rewording and the v2 artifacts, incl.
   CVP-R06 v1 expiring on 2027-01-01 when CVP-R06 v2 starts). All rows have is_synthetic =true. Load into regbridge_dev only,
   after Flyway has created the schema. Never mix with real regulation data.
+- Demo credentials (synthetic data only, documented on purpose): every synthetic person logs in with the password
+  RegBridge-Demo-2026; the synthetic AI service's API key is rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc.
+  They can never work on real data: V9 refuses synthetic credentials where regbridge.data_kind = 'real', and the app
+  refuses synthetic logins there.
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
@@ -81,7 +92,15 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Run tests from core/: .\mvnw.cmd test. Docker Desktop must be running; database tests use
   a throwaway PostgreSQL 18 container (Testcontainers, image postgres:18). No DB_PASSWORD needed.
 - Database tests use @WithPostgres (one shared container per test run; Flyway applies all
-  migrations; seed-data.sql is loaded once via psql in the container).
+  migrations as the owner; docs/db/runtime-role.sql grants regbridge_app; seed-data.sql is loaded once via psql in
+  the container).
+- Database tests run as the runtime role: every pooled connection does SET ROLE regbridge_app, so a test has exactly
+  the app's rights. Safety-net tests (direct SQL proving a trigger or constraint refuses something) and tests that
+  need a right the app lacks (DELETE) use OwnerSql explicitly: owner.update(...) runs as the owner inside the test's
+  own transaction (savepoint + SET LOCAL ROLE, rolled back with the test). Using it: ApplicabilityDatabaseTest,
+  ImportDatabaseTest, ManualMappingDatabaseTest, MappingDecisionDatabaseTest, SuggestionDatabaseTest (safety nets),
+  MappingHistoryDatabaseTest (deletes), AuthenticationSchemaTest (V9 safety nets). RuntimeRoleTest logs in directly
+  as regbridge_app and proves what it may not do.
 - Seed rows may only be changed in transactions that roll back.
 - Tests that commit may only commit rows they created themselves.
 - Count assertions use live counts, never fixed numbers.
@@ -235,13 +254,15 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local". Never enable it anywhere else.
 - Write transactions set the audit actor with set_config('app.user_id', <user>, true)
   (transaction-local, never session-wide: connections are pooled)
-- The app's database role must not have TRUNCATE on any table (TRUNCATE skips the audit
-  triggers). regbridge_owner owns the tables, so this needs a separate runtime role
-  with restricted grants, added in a later migration.
+- The app's database role (regbridge_app) has no TRUNCATE, DELETE or DDL rights (docs/db/runtime-role.sql).
+  A migration that creates another append-only table revokes UPDATE on it itself, guarded so it also runs where the
+  role doesn't exist: DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'regbridge_app') THEN
+  REVOKE UPDATE ON <table> FROM regbridge_app; END IF; END $$;
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V8
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V8 applied by Flyway
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V9
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V9 applied by Flyway; the app connects as
+  regbridge_app
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
@@ -302,6 +323,11 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items
+- Flyway runs inside the app with the owner's credentials (FLYWAY_USER / FLYWAY_PASSWORD), so the running app holds
+  the owner's password. Before deployment: run migrations as a separate step (e.g. a migration job or the Flyway
+  CLI) and give the app only regbridge_app's credentials.
+- No email-based password reset (there is no mail server): an admin resets a password and passes on the temporary
+  one. Self-service reset by email needs a mail service, signed single-use tokens and rate limits.
 - Before any deployment: fix the app's time zone. On Windows the JVM's default zone can be the
   old alias Asia/Calcutta, which PostgreSQL on Debian 13 (e.g. the postgres:18 image) rejects at
   connect ("invalid value for parameter TimeZone"). Run the app with -Duser.timezone=Asia/Kolkata

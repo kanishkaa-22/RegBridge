@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RegBridge synthetic test universe - Indian general insurance (generated - do not edit by hand)
 -- generator: generate_synthetic.py --policies 300 --seed 42 --as-of 2026-09-25
--- contents : {'users': 6, 'form': 25, 'rule': 30, 'rate': 21, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'suggestion_runs': 1, 'suggestions_flagged': 2, 'mappings': 20, 'mappings_decided': 2, 'mappings_history_approved': 8, 'applicability_confirmed': 3}
+-- contents : {'users': 6, 'api_keys': 1, 'form': 25, 'rule': 30, 'rate': 21, 'guideline': 5, 'policies': 300, 'policy_links': 2996, 'regulations': 3, 'snapshots': 4, 'requirements_current': 10, 'requirements_superseded': 1, 'suggestion_runs': 1, 'suggestions_flagged': 2, 'mappings': 20, 'mappings_decided': 2, 'mappings_history_approved': 8, 'applicability_confirmed': 3}
 -- ALL DATA IS FICTITIOUS (regulator, requirement text, rates, names). Amounts in INR.
 -- Load into regbridge_dev only. Remove with 900_remove_synthetic.sql.
 -- =====================================================================
@@ -17,13 +17,15 @@ DO $$ BEGIN
 END $$;
 DO $$ BEGIN PERFORM set_config('app.user_id', 'f5a49596-4f77-578e-9d9d-158562577479', true); END $$;  -- audit rows attributed to the seeder
 
--- ---------------- synthetic users ----------------
-INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES ('f5a49596-4f77-578e-9d9d-158562577479', 'seed-bot@regbridge.local', 'Synthetic data seeder', 'admin', true);
-INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES ('17708d35-ebe2-5b24-afac-8dc575a1db47', 'reviewer.a@regbridge.local', 'Synthetic Reviewer A', 'reviewer', true);
-INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('62437ca3-149a-5837-bfa8-6b09250b5cd8', 'reviewer.b@regbridge.local', 'Synthetic Reviewer B', 'reviewer', true, true);
-INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('aae52f3a-043c-5634-bb4d-ad733eca3ac5', 'reviewer.c@regbridge.local', 'Synthetic Reviewer C (inactive)', 'reviewer', false, true);
-INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('31ce890e-648b-559d-89ce-f6bacff52dcb', 'viewer@regbridge.local', 'Synthetic Viewer', 'viewer', true, true);
-INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES ('72bda4cd-8b65-54ca-a88c-f2beef0eb6dc', 'ai-service@regbridge.local', 'Synthetic AI service', 'service', true, true);
+-- ---------------- synthetic users (people log in with the DEMO password; see generate_synthetic.py) ----------------
+INSERT INTO app_user (id, email, display_name, role, password_hash, is_synthetic) VALUES ('f5a49596-4f77-578e-9d9d-158562577479', 'seed-bot@regbridge.local', 'Synthetic data seeder', 'admin', '$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi', true);
+INSERT INTO app_user (id, email, display_name, role, password_hash, is_synthetic) VALUES ('17708d35-ebe2-5b24-afac-8dc575a1db47', 'reviewer.a@regbridge.local', 'Synthetic Reviewer A', 'reviewer', '$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi', true);
+INSERT INTO app_user (id, email, display_name, role, is_active, password_hash, is_synthetic) VALUES ('62437ca3-149a-5837-bfa8-6b09250b5cd8', 'reviewer.b@regbridge.local', 'Synthetic Reviewer B', 'reviewer', true, '$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi', true);
+INSERT INTO app_user (id, email, display_name, role, is_active, password_hash, is_synthetic) VALUES ('aae52f3a-043c-5634-bb4d-ad733eca3ac5', 'reviewer.c@regbridge.local', 'Synthetic Reviewer C (inactive)', 'reviewer', false, '$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi', true);
+INSERT INTO app_user (id, email, display_name, role, is_active, password_hash, is_synthetic) VALUES ('31ce890e-648b-559d-89ce-f6bacff52dcb', 'viewer@regbridge.local', 'Synthetic Viewer', 'viewer', true, '$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi', true);
+INSERT INTO app_user (id, email, display_name, role, is_active, password_hash, is_synthetic) VALUES ('72bda4cd-8b65-54ca-a88c-f2beef0eb6dc', 'ai-service@regbridge.local', 'Synthetic AI service', 'service', true, NULL, true);
+-- the synthetic AI service's DEMO API key (only its id and the SHA-256 of the secret are stored)
+INSERT INTO service_api_key (id, user_id, key_id, key_hash, label, is_synthetic) VALUES ('0b9673d9-1188-560d-a551-c1c01f244990', '72bda4cd-8b65-54ca-a88c-f2beef0eb6dc', 'demoaisvc001', '51d4685e019194710079c6d6ac65208ef306d68ef1aea992f9b2ee6c1279c6a7', 'Synthetic demo key', true);
 
 -- ---------------- products ----------------
 INSERT INTO product (id, code, name, line_of_business, jurisdiction, is_synthetic) VALUES ('4e59ccc7-63de-5332-8a01-9a0502c10f2d', 'SYN-CVP', 'Commercial Vehicle Package Policy - Goods Carrying (synthetic)', 'motor_commercial', 'IN', true);

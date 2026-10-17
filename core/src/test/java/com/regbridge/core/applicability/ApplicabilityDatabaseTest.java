@@ -15,6 +15,7 @@ import com.regbridge.core.coverage.CoverageStatus;
 import com.regbridge.core.coverage.CoverageSummary;
 import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.StatementCounter.Counted;
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -51,6 +52,10 @@ class ApplicabilityDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private EntityManager entityManager;
@@ -316,7 +321,7 @@ class ApplicabilityDatabaseTest {
 	void databaseRefusesSelfConfirmation() {
 		UUID id = insert(freePair(false), "not_applicable", null, reviewerA);
 
-		assertThatThrownBy(() -> jdbc.update("""
+		assertThatThrownBy(() -> owner.update("""
 				update applicability_decision set status = 'confirmed', reviewer_id = ?, reviewed_at = now()
 				where id = ?""", reviewerA, id))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("applicability_maker_checker");
@@ -326,7 +331,7 @@ class ApplicabilityDatabaseTest {
 	void databaseRefusesChangingTheReason() {
 		UUID id = insert(freePair(false), "not_applicable", null, reviewerA);
 
-		assertThatThrownBy(() -> jdbc.update("update applicability_decision set reason = 'edited' where id = ?", id))
+		assertThatThrownBy(() -> owner.update("update applicability_decision set reason = 'edited' where id = ?", id))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("only the decision can change");
 	}
 

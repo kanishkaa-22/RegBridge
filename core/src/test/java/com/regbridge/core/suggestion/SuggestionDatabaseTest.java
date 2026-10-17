@@ -23,6 +23,7 @@ import com.regbridge.core.suggestion.SubmitSuggestionsRequest.Item;
 import com.regbridge.core.suggestion.SuggestionRunResult.ItemResult;
 import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.StatementCounter.Counted;
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import com.regbridge.core.user.NotAServiceAccountException;
 import com.regbridge.core.user.NotAllowedToReviewException;
@@ -71,6 +72,10 @@ class SuggestionDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private EntityManager entityManager;
@@ -254,7 +259,7 @@ class SuggestionDatabaseTest {
 	@Test
 	void databaseRefusesTheServiceAccountAsReviewer() {
 		UUID pending = jdbc.queryForObject("select id from mapping where status = 'pending' order by id limit 1", UUID.class);
-		assertThatThrownBy(() -> jdbc.update("update mapping set status = 'approved', reviewer_id = ?, reviewed_at = now() where id = ?",
+		assertThatThrownBy(() -> owner.update("update mapping set status = 'approved', reviewer_id = ?, reviewed_at = now() where id = ?",
 				aiService, pending)).isInstanceOf(DataAccessException.class).rootCause()
 				.hasMessageContaining("a service account can't be reviewer_id");
 	}
@@ -262,7 +267,7 @@ class SuggestionDatabaseTest {
 	@Test
 	void databaseRefusesChangingTheRationaleOrFlags() {
 		UUID flagged = jdbc.queryForObject("select id from mapping where flags is not null order by id limit 1", UUID.class);
-		assertThatThrownBy(() -> jdbc.update("update mapping set flags = null where id = ?", flagged))
+		assertThatThrownBy(() -> owner.update("update mapping set flags = null where id = ?", flagged))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("cannot be changed after insert");
 	}
 

@@ -19,6 +19,7 @@ import com.regbridge.core.mapping.CommentRequiredException;
 import com.regbridge.core.mapping.SyntheticRealMixException;
 import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.StatementCounter.Counted;
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import jakarta.persistence.EntityManager;
@@ -65,6 +66,10 @@ class ImportDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private EntityManager entityManager;
@@ -348,14 +353,14 @@ class ImportDatabaseTest {
 	@Test
 	void databaseRefusesChangingADocument() {
 		UUID id = upload("immutable").id();
-		assertThatThrownBy(() -> jdbc.update("update source_document set file_name = 'x' where id = ?", id))
+		assertThatThrownBy(() -> owner.update("update source_document set file_name = 'x' where id = ?", id))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("is immutable");
 	}
 
 	@Test
 	void databaseRefusesTheMakerDecidingTheirOwnBatch() {
 		UUID id = create(upload("maker").id(), item("Regulation 11(4)", "x")).id();
-		assertThatThrownBy(() -> jdbc.update(
+		assertThatThrownBy(() -> owner.update(
 				"update import_batch set status = 'confirmed', reviewer_id = ?, reviewed_at = now() where id = ?", reviewerA, id))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("import_batch");
 	}
@@ -363,7 +368,7 @@ class ImportDatabaseTest {
 	@Test
 	void databaseRefusesChangingAnItem() {
 		UUID id = create(upload("item").id(), item("Regulation 11(4)", "x")).id();
-		assertThatThrownBy(() -> jdbc.update("update import_item set verbatim_text = 'y' where batch_id = ?", id))
+		assertThatThrownBy(() -> owner.update("update import_item set verbatim_text = 'y' where batch_id = ?", id))
 				.isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("fixed after insert");
 	}
 

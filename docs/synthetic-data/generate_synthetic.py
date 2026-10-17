@@ -68,6 +68,18 @@ EXTRA_USERS = [
     ("viewer@regbridge.local", "Synthetic Viewer", "viewer", True),
     ("ai-service@regbridge.local", "Synthetic AI service", "service", True),
 ]
+# DEMO CREDENTIALS (V9) - synthetic data only, documented on purpose, never usable on real data: the database
+# refuses synthetic credentials where regbridge.data_kind = 'real', and the app refuses synthetic logins there.
+# Every synthetic person (not the AI service) logs in with DEMO_PASSWORD; the hash is precomputed (BCrypt, cost 10)
+# so that seed-data.sql stays identical from run to run.
+DEMO_PASSWORD = "RegBridge-Demo-2026"
+DEMO_PASSWORD_HASH = "$2b$10$/kNeysyH3SmUSClSYSJjPul3KmmsFq44Z9zhDWuyFkitoTLZI87Yi"
+# The synthetic AI service's demo API key: rbk_<key id>_<secret>; only the key id and SHA-256(secret) are stored.
+DEMO_API_KEY_ID = "demoaisvc001"
+DEMO_API_KEY_SECRET = "SYNTHETIC-demo-key-not-secret-0123456789abc"
+DEMO_API_KEY = f"rbk_{DEMO_API_KEY_ID}_{DEMO_API_KEY_SECRET}"
+DEMO_API_KEY_HASH = hashlib.sha256(DEMO_API_KEY_SECRET.encode("utf-8")).hexdigest()
+
 # The one suggestion run that produced every seed AI suggestion (V8: strict traceability)
 AI_SERVICE_EMAIL = "ai-service@regbridge.local"
 SEED_RUN_MODEL = ("synthetic-mapper", "0.1")
@@ -717,16 +729,24 @@ class Universe:
 
     # ---------------- users ----------------
     def build_users(self):
-        self.emit("-- ---------------- synthetic users ----------------")
+        self.emit("-- ---------------- synthetic users (people log in with the DEMO password; see generate_synthetic.py) "
+                  "----------------")
         for u, email, name, role in [(self.seed_user, SEED_USER_EMAIL, "Synthetic data seeder", "admin"),
                                      (self.reviewer, REVIEWER_EMAIL, "Synthetic Reviewer A", "reviewer")]:
-            self.emit("INSERT INTO app_user (id, email, display_name, role, is_synthetic) VALUES "
-                      f"({q(u)}, {q(email)}, {q(name)}, {q(role)}, true);")
+            self.emit("INSERT INTO app_user (id, email, display_name, role, password_hash, is_synthetic) VALUES "
+                      f"({q(u)}, {q(email)}, {q(name)}, {q(role)}, {q(DEMO_PASSWORD_HASH)}, true);")
             self.count("users")
         for email, name, role, active in EXTRA_USERS:
-            self.emit("INSERT INTO app_user (id, email, display_name, role, is_active, is_synthetic) VALUES "
-                      f"({q(uid('user', email))}, {q(email)}, {q(name)}, {q(role)}, {str(active).lower()}, true);")
+            password = "NULL" if role == "service" else q(DEMO_PASSWORD_HASH)   # a service account has no password
+            self.emit("INSERT INTO app_user (id, email, display_name, role, is_active, password_hash, is_synthetic) "
+                      f"VALUES ({q(uid('user', email))}, {q(email)}, {q(name)}, {q(role)}, {str(active).lower()}, "
+                      f"{password}, true);")
             self.count("users")
+        self.emit("-- the synthetic AI service's DEMO API key (only its id and the SHA-256 of the secret are stored)")
+        self.emit("INSERT INTO service_api_key (id, user_id, key_id, key_hash, label, is_synthetic) VALUES "
+                  f"({q(uid('api_key', DEMO_API_KEY_ID))}, {q(uid('user', AI_SERVICE_EMAIL))}, {q(DEMO_API_KEY_ID)}, "
+                  f"{q(DEMO_API_KEY_HASH)}, 'Synthetic demo key', true);")
+        self.counts["api_keys"] = 1
 
     # ---------------- catalogue ----------------
     def build_catalogue(self):

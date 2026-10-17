@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,10 @@ class MappingDecisionDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private PlatformTransactionManager transactionManager;
@@ -126,7 +131,7 @@ class MappingDecisionDatabaseTest {
 	@Test
 	void databaseRefusesRejectionWithoutComment() {
 		// Bypasses the service on purpose: the CHECK constraint is the safety net.
-		assertThatThrownBy(() -> jdbc.update(
+		assertThatThrownBy(() -> owner.update(
 				"update mapping set status = 'rejected', reviewer_id = ?, reviewed_at = now() where id = ?",
 				reviewerA, pendingMapping))
 				.isInstanceOf(DataIntegrityViolationException.class);
@@ -138,7 +143,7 @@ class MappingDecisionDatabaseTest {
 				"select id from mapping where status = 'approved' and is_synthetic limit 1", UUID.class);
 
 		// Bypasses the service on purpose: the V2 trigger is the safety net.
-		assertThatThrownBy(() -> jdbc.update(
+		assertThatThrownBy(() -> owner.update(
 				"update mapping set status = 'rejected', comment = 'changed my mind' where id = ?", approved))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.hasMessageContaining("decision is final");

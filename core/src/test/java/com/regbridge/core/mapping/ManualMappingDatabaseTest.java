@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.StatementCounter.Counted;
+import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -40,6 +41,10 @@ class ManualMappingDatabaseTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
+	@Autowired
+	private OwnerSql owner;
 
 	@Autowired
 	private EntityManagerFactory entityManagerFactory;
@@ -184,7 +189,7 @@ class ManualMappingDatabaseTest {
 	void databaseRefusesTheCreatorDecidingTheirOwnMapping() {
 		MappingQueueItem created = manual.create(reviewerA, new CreateMappingRequest(requirement, artifact, null));
 
-		assertThatThrownBy(() -> jdbc.update(
+		assertThatThrownBy(() -> owner.update(
 				"update mapping set status = 'approved', reviewer_id = created_by, reviewed_at = now() where id = ?",
 				created.id()))
 				.isInstanceOf(DataIntegrityViolationException.class)
@@ -193,7 +198,7 @@ class ManualMappingDatabaseTest {
 
 	@Test
 	void databaseRefusesAManualMappingWithoutCreator() {
-		assertThatThrownBy(() -> jdbc.update("""
+		assertThatThrownBy(() -> owner.update("""
 				insert into mapping (requirement_id, artifact_id, status, origin, is_synthetic)
 				values (?, ?, 'pending', 'manual', true)""", requirement, artifact))
 				.isInstanceOf(DataIntegrityViolationException.class)
@@ -204,7 +209,7 @@ class ManualMappingDatabaseTest {
 	void databaseRefusesChangingTheNote() {
 		MappingQueueItem created = manual.create(reviewerA, new CreateMappingRequest(requirement, artifact, "first"));
 
-		assertThatThrownBy(() -> jdbc.update("update mapping set note = 'edited' where id = ?", created.id()))
+		assertThatThrownBy(() -> owner.update("update mapping set note = 'edited' where id = ?", created.id()))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.hasMessageContaining("note cannot be changed");
 	}

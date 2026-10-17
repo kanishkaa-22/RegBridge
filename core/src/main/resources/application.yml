@@ -4,14 +4,19 @@ spring:
 
   # Connection details come from environment variables; the password has no default.
   # DB_URL defaults to the development database, never to the real-data one.
+  # The app connects as the runtime role regbridge_app (no DDL, no DELETE, no TRUNCATE; docs/db/runtime-role.sql).
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/regbridge_dev}
-    username: ${DB_USER:regbridge_owner}
+    username: ${DB_USER:regbridge_app}
     password: ${DB_PASSWORD}
 
-  # Flyway owns the schema (db/migration/V1__init_schema.sql, V2__..., ...).
+  # Flyway owns the schema (db/migration/V1__init_schema.sql, V2__..., ...) and runs as the owner, with its own
+  # credentials (FLYWAY_USER / FLYWAY_PASSWORD); the app itself never has DDL rights. (Open item: run migrations as
+  # a separate step, so the running app doesn't hold the owner's password at all.)
   flyway:
     enabled: true
+    user: ${FLYWAY_USER:regbridge_owner}
+    password: ${FLYWAY_PASSWORD:}
 
   jpa:
     # Hibernate only checks that entities match the schema; it never changes it.
