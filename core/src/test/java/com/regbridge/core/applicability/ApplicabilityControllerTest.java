@@ -1,5 +1,8 @@
 package com.regbridge.core.applicability;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -19,22 +22,24 @@ import java.util.UUID;
 import com.regbridge.core.applicability.ApplicabilityItem.Person;
 import com.regbridge.core.applicability.ApplicabilityItem.ProductRef;
 import com.regbridge.core.applicability.ApplicabilityItem.RequirementRef;
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.mapping.CommentRequiredException;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
+import com.regbridge.core.user.UserRole;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer with dev auth ON: routes, 201 + Location, bodies, filters and the Problem Details of each error. */
-@WebMvcTest(controllers = ApplicabilityController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = ApplicabilityController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class ApplicabilityControllerTest {
 
 	private static final UUID DECISION = UUID.fromString("4515fe95-b980-597d-92d4-667d65deb5e4");
@@ -57,7 +62,7 @@ class ApplicabilityControllerTest {
 		when(service.propose(USER, new ProposeApplicabilityRequest(REQUIREMENT, PRODUCT, "Fleet product.")))
 				.thenReturn(item(ApplicabilityStatus.pending));
 
-		mvc.perform(post("/api/applicability").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"requirementId\":\"%s\",\"productId\":\"%s\",\"reason\":\"Fleet product.\"}"
 								.formatted(REQUIREMENT, PRODUCT)))
@@ -83,7 +88,7 @@ class ApplicabilityControllerTest {
 		when(service.withdraw(eq(DECISION), eq(USER), eq(new WithdrawApplicabilityRequest("Back in scope."))))
 				.thenReturn(withdrawal);
 
-		mvc.perform(post("/api/applicability/" + DECISION + "/withdraw").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability/" + DECISION + "/withdraw").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Back in scope.\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "http://localhost/api/applicability/" + withdrawalId))
@@ -99,7 +104,7 @@ class ApplicabilityControllerTest {
 				Instant.parse("2026-10-11T05:00:00Z"), null, null, null, null, null, true, DECISION);
 		when(service.carryForward(DECISION, USER, new CarryForwardApplicabilityRequest("New reason."))).thenReturn(item);
 
-		mvc.perform(post("/api/applicability/" + DECISION + "/carry-forward").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability/" + DECISION + "/carry-forward").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"New reason.\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "http://localhost/api/applicability/" + carried))
@@ -112,10 +117,10 @@ class ApplicabilityControllerTest {
 		when(service.confirm(DECISION, USER, null)).thenReturn(item(ApplicabilityStatus.confirmed));
 		when(service.reject(DECISION, USER, "It applies.")).thenReturn(item(ApplicabilityStatus.rejected));
 
-		mvc.perform(post("/api/applicability/" + DECISION + "/confirm").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/applicability/" + DECISION + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("confirmed"));
-		mvc.perform(post("/api/applicability/" + DECISION + "/reject").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability/" + DECISION + "/reject").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"It applies.\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("rejected"));
@@ -165,15 +170,15 @@ class ApplicabilityControllerTest {
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.type").value(PROBLEM + "applicability-decision-not-found"));
-		mvc.perform(post("/api/applicability/" + DECISION + "/confirm").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/applicability/" + DECISION + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "maker-checker"))
 				.andExpect(jsonPath("$.detail").value("Synthetic Reviewer A proposed applicability decision " + DECISION
 						+ "; another reviewer must confirm or reject it."));
-		mvc.perform(post("/api/applicability/" + DECISION + "/reject").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/applicability/" + DECISION + "/reject").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "comment-required"));
-		mvc.perform(post("/api/applicability").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "applicability-decision-exists"))
@@ -187,7 +192,7 @@ class ApplicabilityControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value(
 						"Parameter 'kind' must be one of: not_applicable, withdrawal; got 'maybe'."));
-		mvc.perform(post("/api/applicability").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/applicability").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"requirementId\":\"abc\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value("Field 'requirementId' must be a UUID."));
@@ -195,11 +200,12 @@ class ApplicabilityControllerTest {
 	}
 
 	@Test
-	void writesNeedTheUserHeader() throws Exception {
-		mvc.perform(post("/api/applicability/" + DECISION + "/confirm"))
-				.andExpect(status().isBadRequest())
+	void writesNeedALoggedInUserAndTheOldUserHeaderMeansNothing() throws Exception {
+		mvc.perform(post("/api/applicability/" + DECISION + "/confirm").with(anonymous()).with(csrf())
+						.header("X-User-Id", USER.toString()))
+				.andExpect(status().isUnauthorized())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.detail").value("Header 'X-User-Id' is required."));
+				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:unauthenticated"));
 		verifyNoInteractions(service);
 	}
 

@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import com.regbridge.core.testsupport.HttpLogins;
 import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,7 +36,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Isolation: it commits only its own runs and suggestions, on pairs nobody else uses, and a reviewer then
  * rejects each suggestion, so the shared pending queue stays as the seed left it.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "regbridge.dev-auth.enabled=true")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @WithPostgres
 class SuggestionRaceTest {
 
@@ -47,6 +48,8 @@ class SuggestionRaceTest {
 
 	@LocalServerPort
 	private int port;
+
+	private HttpLogins logins;
 
 	@Autowired
 	private JdbcTemplate jdbc;
@@ -65,6 +68,7 @@ class SuggestionRaceTest {
 	void exactlyOneOfTwoSimultaneousRunsCreatesTheSuggestion() throws Exception {
 		UUID aiService = userId("ai-service@regbridge.local");
 		UUID reviewerB = userId("reviewer.b@regbridge.local");
+		logins().warmUp(aiService, reviewerB);
 		List<Map<String, Object>> pairs = jdbc.queryForList("""
 				select r.id as requirement_id, a.id as artifact_id
 				from requirement r join artifact a on a.is_synthetic
@@ -115,7 +119,7 @@ class SuggestionRaceTest {
 	private HttpRequest post(String path, UUID user, String json) {
 		return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
 				.timeout(Duration.ofSeconds(10))
-				.header("X-User-Id", user.toString())
+				.headers(logins().headersFor(user))
 				.header("Content-Type", "application/json")
 				.POST(BodyPublishers.ofString(json))
 				.build();
@@ -123,5 +127,13 @@ class SuggestionRaceTest {
 
 	private UUID userId(String email) {
 		return jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+	}
+
+	/** Real login (session + CSRF token) for people, the demo API key for the AI service. */
+	private HttpLogins logins() {
+		if (logins == null) {
+			logins = new HttpLogins(http, port, jdbc);
+		}
+		return logins;
 	}
 }

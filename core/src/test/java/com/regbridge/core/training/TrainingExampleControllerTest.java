@@ -1,5 +1,7 @@
 package com.regbridge.core.training;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -19,7 +21,6 @@ import java.util.UUID;
 
 import com.regbridge.core.TestEntities;
 import com.regbridge.core.artifact.ArtifactType;
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.mapping.MappingOrigin;
 import com.regbridge.core.mapping.MappingQueueItem.SuggestionRef;
@@ -29,16 +30,18 @@ import com.regbridge.core.training.TrainingExample.ArtifactRef;
 import com.regbridge.core.training.TrainingExample.RequirementRef;
 import com.regbridge.core.user.NotAServiceAccountException;
 import com.regbridge.core.user.UserRole;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer: parameter binding, the JSON shape (raw attributes, flags, run), errors. */
-@WebMvcTest(controllers = TrainingExampleController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = TrainingExampleController.class)
+@WithWebSecurity
+@WithAuthenticatedUser(role = UserRole.service)
 class TrainingExampleControllerTest {
 
 	private static final UUID SERVICE = UUID.fromString("72bda4cd-8b65-54ca-a88c-f2beef0eb6dc");
@@ -69,7 +72,7 @@ class TrainingExampleControllerTest {
 						true)),
 				0, 20, 1, 1, false, List.of("decidedAt,asc", "id,asc")));
 
-		mvc.perform(get("/api/training-examples").header("X-User-Id", SERVICE.toString())
+		mvc.perform(get("/api/training-examples").with(as(SERVICE, UserRole.service)).with(csrf())
 						.param("status", "rejected").param("decidedAfter", "2026-09-01T00:00:00Z"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.items[0].status").value("rejected"))
@@ -92,7 +95,7 @@ class TrainingExampleControllerTest {
 						new ProductRef(UUID.randomUUID(), "SYN-CVP", "Commercial Vehicle Package", "motor_commercial"), true)),
 				0, 20, 1, 1, false, List.of("decidedAt,asc", "id,asc")));
 
-		mvc.perform(get("/api/training-examples/not-applicable").header("X-User-Id", SERVICE.toString()))
+		mvc.perform(get("/api/training-examples/not-applicable").with(as(SERVICE, UserRole.service)).with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.items[0].withdrawn").value(true))
 				.andExpect(jsonPath("$.items[0].product.lineOfBusiness").value("motor_commercial"))
@@ -101,18 +104,18 @@ class TrainingExampleControllerTest {
 
 	@Test
 	void badParametersAre400AndANonServiceAccountIs403() throws Exception {
-		mvc.perform(get("/api/training-examples").header("X-User-Id", SERVICE.toString()).param("decidedAfter", "yesterday"))
+		mvc.perform(get("/api/training-examples").with(as(SERVICE, UserRole.service)).with(csrf()).param("decidedAfter", "yesterday"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value(
 						"Parameter 'decidedAfter' must be a timestamp (ISO-8601, e.g. 2026-10-17T06:30:00Z); got 'yesterday'."));
-		mvc.perform(get("/api/training-examples").header("X-User-Id", SERVICE.toString()).param("status", "maybe"))
+		mvc.perform(get("/api/training-examples").with(as(SERVICE, UserRole.service)).with(csrf()).param("status", "maybe"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value("Parameter 'status' must be one of: pending, approved, rejected; got 'maybe'."));
 		verifyNoInteractions(service);
 
 		when(service.mappings(eq(SERVICE), isNull(), isNull(), any())).thenThrow(new NotAServiceAccountException(
 				TestEntities.user("Synthetic Reviewer A", UserRole.reviewer, true, true), "Only a service account."));
-		mvc.perform(get("/api/training-examples").header("X-User-Id", SERVICE.toString()))
+		mvc.perform(get("/api/training-examples").with(as(SERVICE, UserRole.service)).with(csrf()))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:not-a-service-account"));
 	}

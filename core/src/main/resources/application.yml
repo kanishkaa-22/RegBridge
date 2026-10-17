@@ -38,6 +38,24 @@ spring:
         default-page-size: 20
         max-page-size: 100
 
+  # The built UI is served by SpaWebConfig (files from classpath:/static/, index.html for client-side routes).
+  web:
+    resources:
+      add-mappings: false
+
+# People log in with a server-side session (in memory). The cookie is HttpOnly (no script can read it), Secure
+# (browsers treat http://localhost as secure, so the demo and the Vite proxy still work), SameSite=Lax; the session
+# ends after 30 minutes without a request.
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: REGBRIDGE_SESSION
+        http-only: true
+        secure: true
+        same-site: lax
+
 regbridge:
   impact:
     # Change impact: an artifact version that expires within this many days (Indian date) is "due_soon".
@@ -45,3 +63,11 @@ regbridge:
   import:
     # Largest regulation document accepted (bytes). The database allows at most 20 MiB (V7 CHECK).
     max-document-bytes: 20971520
+  security:
+    # Login: per client address at most this many attempts in any rolling minute (429 after that)...
+    login-attempts-per-minute: 10
+    # ...and per account: this many wrong passwords in a row lock it for lockout-duration.
+    max-failed-logins: 5
+    lockout-duration: 15m
+    # BCrypt cost for new password hashes (each +1 doubles the work).
+    bcrypt-cost: 12

@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import com.regbridge.core.testsupport.HttpLogins;
 import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -37,7 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * the carried-forward mapping. A rejection changes no coverage status: these cells already have a pending
  * grievance-guideline suggestion.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "regbridge.dev-auth.enabled=true")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @WithPostgres
 class CarryForwardRaceTest {
 
@@ -49,6 +50,8 @@ class CarryForwardRaceTest {
 
 	@LocalServerPort
 	private int port;
+
+	private HttpLogins logins;
 
 	@Autowired
 	private JdbcTemplate jdbc;
@@ -70,6 +73,7 @@ class CarryForwardRaceTest {
 	void exactlyOneOfTwoSimultaneousCarryForwardsWinsAndTheOtherReviewerDecidesIt() throws Exception {
 		UUID reviewerA = userId("reviewer.a@regbridge.local");
 		UUID reviewerB = userId("reviewer.b@regbridge.local");
+		logins().warmUp(reviewerA, reviewerB);
 
 		for (String family : FAMILIES) {
 			UUID source = commitApprovedOldWordingMapping(family, reviewerB);
@@ -136,7 +140,7 @@ class CarryForwardRaceTest {
 	private HttpRequest post(String path, UUID user, String json) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
 				.timeout(Duration.ofSeconds(10))
-				.header("X-User-Id", user.toString());
+				.headers(logins().headersFor(user));
 		if (json == null) {
 			return request.POST(BodyPublishers.noBody()).build();
 		}
@@ -145,5 +149,13 @@ class CarryForwardRaceTest {
 
 	private UUID userId(String email) {
 		return jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+	}
+
+	/** Real login (session + CSRF token) for people, the demo API key for the AI service. */
+	private HttpLogins logins() {
+		if (logins == null) {
+			logins = new HttpLogins(http, port, jdbc);
+		}
+		return logins;
 	}
 }

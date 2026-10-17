@@ -63,8 +63,11 @@ class AuthenticationSchemaTest {
 
 	@Test
 	void syntheticPeopleHaveTheDemoPasswordAndTheAiServiceHasTheDemoKey() throws Exception {
-		assertThat(jdbc.queryForList("select password_hash from app_user where is_synthetic and role <> 'service'", String.class))
-				.isNotEmpty().containsOnly(DEMO_HASH);
+		// the seed's people (tests that commit create other synthetic users, with their own passwords)
+		assertThat(jdbc.queryForList("""
+				select password_hash from app_user
+				where is_synthetic and role <> 'service' and email like '%@regbridge.local'""", String.class))
+				.hasSize(5).containsOnly(DEMO_HASH);
 		assertThat(jdbc.queryForObject("select password_hash from app_user where id = ?", String.class, aiService)).isNull();
 		Map<String, Object> key = jdbc.queryForMap("select user_id, key_hash, revoked_at from service_api_key where key_id = 'demoaisvc001'");
 		assertThat(key.get("user_id")).isEqualTo(aiService);

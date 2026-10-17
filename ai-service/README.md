@@ -45,7 +45,7 @@ pytest                          # no network; add "-m model" for the real-model 
 ```
 regbridge-ai suggest --dry-run                     # print suggestions, submit nothing
 regbridge-ai suggest --include-existing            # also existing pairs and not-applicable cells (dry run)
-regbridge-ai suggest                               # submit (needs REGBRIDGE_AI_SERVICE_USER_ID)
+regbridge-ai suggest                               # submit as the service account
 regbridge-ai explain <requirementId> <artifactId>  # features, contributions, flags, rationale
 regbridge-ai train [--dry-run]                     # challenger vs champion; promote only if better
 regbridge-ai evaluate                              # held-out metrics per version, live precision, scope flags
@@ -53,8 +53,8 @@ regbridge-ai models                                # model versions and their st
 regbridge-ai simulate --strategy all               # SYNTHETIC offline simulation (learning-demo world)
 ```
 
-Settings: `REGBRIDGE_AI_*` environment variables or a git-ignored `.env` (see `.env.example`). The backend must run
-with dev-auth (local profile) until Spring Security; then the service gets OAuth2 client credentials.
+Settings: `REGBRIDGE_AI_*` environment variables or a git-ignored `.env` (see `.env.example`). Every command that
+calls the backend needs `REGBRIDGE_AI_API_KEY`, the service account's API key (sent as `X-API-Key`).
 
 ## Tests
 

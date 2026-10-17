@@ -1,20 +1,20 @@
 package com.regbridge.core.imports;
 
+import com.regbridge.core.security.AuthenticatedUser;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -28,11 +28,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class DocumentController {
 
 	private final DocumentService service;
-	private final DevAuthUserIdResolver userIdResolver;
 
-	public DocumentController(DocumentService service, DevAuthUserIdResolver userIdResolver) {
+	public DocumentController(DocumentService service) {
 		this.service = service;
-		this.userIdResolver = userIdResolver;
 	}
 
 	/**
@@ -41,10 +39,10 @@ public class DocumentController {
 	 */
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<DocumentItem> upload(
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestPart("file") MultipartFile file, @RequestParam(required = false) String sourceUrl,
 			@RequestParam(required = false) Instant retrievedAt) {
-		UUID userId = userIdResolver.resolve(userIdHeader);
+		UUID userId = user.id();
 		DocumentItem created = service.upload(userId,
 				new DocumentService.Upload(bytes(file), file.getOriginalFilename(), sourceUrl, retrievedAt));
 		return ResponseEntity

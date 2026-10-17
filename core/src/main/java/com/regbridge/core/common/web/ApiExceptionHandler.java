@@ -40,10 +40,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-	/** Our own business errors: 400 / 403 / 404 / 409 with stable types. */
+	/** Our own business errors: 400 / 401 / 403 / 404 / 409 / 429 with stable types (and headers such as Retry-After). */
 	@ExceptionHandler(ApiProblemException.class)
 	ResponseEntity<ProblemDetail> handleApiProblem(ApiProblemException ex) {
-		return ResponseEntity.status(ex.getStatus()).body(ex.toProblemDetail());
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.getStatus());
+		ex.getHeaders().forEach(response::header);
+		return response.body(ex.toProblemDetail());
 	}
 
 	/** Another transaction holds the row lock longer than the lock timeout. */

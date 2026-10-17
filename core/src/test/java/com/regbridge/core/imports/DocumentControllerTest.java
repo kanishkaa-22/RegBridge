@@ -1,5 +1,7 @@
 package com.regbridge.core.imports;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,17 +14,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
+import com.regbridge.core.user.UserRole;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -30,8 +33,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** HTTP layer of documents: multipart upload, Problem Details for 400/409/413/415, and the safe download. */
-@WebMvcTest(controllers = DocumentController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = DocumentController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class DocumentControllerTest {
 
 	private static final UUID USER = UUID.fromString("17708d35-ebe2-5b24-afac-8dc575a1db47");
@@ -52,7 +56,7 @@ class DocumentControllerTest {
 
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", "amendment.txt", "text/plain", BYTES))
 						.param("sourceUrl", URL).param("retrievedAt", "2026-10-13T06:00:00Z")
-						.header("X-User-Id", USER.toString()))
+						.with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "http://localhost/api/documents/" + DOCUMENT))
 				.andExpect(jsonPath("$.sha256").value("9b7d"))
@@ -65,7 +69,7 @@ class DocumentControllerTest {
 
 	@Test
 	void missingFilePartIs400() throws Exception {
-		mvc.perform(multipart("/api/documents").param("sourceUrl", URL).header("X-User-Id", USER.toString()))
+		mvc.perform(multipart("/api/documents").param("sourceUrl", URL).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.detail").value("Part 'file' is required."));
@@ -76,7 +80,7 @@ class DocumentControllerTest {
 	void tooLargeAndUnsupportedAreProblemDetails() throws Exception {
 		when(service.upload(eq(USER), any())).thenThrow(new DocumentTooLargeException(30_000_000, 20_971_520));
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
-						.header("X-User-Id", USER.toString()))
+						.with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-too-large"))
 				.andExpect(jsonPath("$.maxBytes").value(20_971_520));
@@ -84,13 +88,13 @@ class DocumentControllerTest {
 		// the servlet's own multipart limit ends up as the same problem
 		when(service.upload(eq(USER), any())).thenThrow(new MaxUploadSizeExceededException(20_971_520));
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
-						.header("X-User-Id", USER.toString()))
+						.with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-too-large"));
 
 		when(service.upload(eq(USER), any())).thenThrow(new UnsupportedDocumentFormatException("The document contains binary data."));
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
-						.header("X-User-Id", USER.toString()))
+						.with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isUnsupportedMediaType())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:unsupported-document-format"))
 				.andExpect(jsonPath("$.detail").value("The document contains binary data. Accepted: PDF, HTML, plain text (UTF-8)."));
@@ -101,7 +105,7 @@ class DocumentControllerTest {
 		when(service.upload(eq(USER), any())).thenThrow(new DocumentAlreadyExistsException(DOCUMENT, "9b7d", List.of()));
 
 		mvc.perform(multipart("/api/documents").file(new MockMultipartFile("file", BYTES)).param("sourceUrl", URL)
-						.header("X-User-Id", USER.toString()))
+						.with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-already-exists"))
 				.andExpect(jsonPath("$.existingDocumentId").value(DOCUMENT.toString()));

@@ -1,5 +1,8 @@
 package com.regbridge.core.mapping;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static com.regbridge.core.TestEntities.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.not;
@@ -24,7 +27,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
@@ -32,11 +34,12 @@ import com.regbridge.core.mapping.MappingQueueItem.RequirementSummary;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import com.regbridge.core.user.UserNotFoundException;
 import com.regbridge.core.user.UserRole;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
@@ -45,8 +48,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer with dev auth ON: status codes and the Problem Details JSON for every error. */
-@WebMvcTest(controllers = MappingController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = MappingController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class MappingControllerTest {
 
 	static final UUID REQUIREMENT_ID = UUID.fromString("e1e00000-0000-4000-8000-000000000001");
@@ -81,7 +85,7 @@ class MappingControllerTest {
 	void approveReturnsTheUpdatedMappingInTheQueueShape() throws Exception {
 		when(decisionService.approve(MAPPING, USER, "CIS covers all listed items.")).thenReturn(approvedItem());
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString())
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"comment\":\"CIS covers all listed items.\"}"))
 				.andExpect(status().isOk())
@@ -99,7 +103,7 @@ class MappingControllerTest {
 	void approveWithoutBodyPassesNullComment() throws Exception {
 		when(decisionService.approve(MAPPING, USER, null)).thenReturn(approvedItem());
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk());
 	}
 
@@ -107,7 +111,7 @@ class MappingControllerTest {
 	void rejectWithoutCommentIs400ProblemDetails() throws Exception {
 		when(decisionService.reject(MAPPING, USER, null)).thenThrow(new CommentRequiredException());
 
-		mvc.perform(post(REJECT).header("X-User-Id", USER.toString()))
+		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.type").value(PROBLEM + "comment-required"))
@@ -122,7 +126,7 @@ class MappingControllerTest {
 		var viewer = user("Synthetic Viewer", UserRole.viewer, true, true);
 		when(decisionService.approve(MAPPING, USER, null)).thenThrow(NotAllowedToReviewException.wrongRole(viewer));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "not-allowed-to-review"))
 				.andExpect(jsonPath("$.detail").value(
@@ -134,7 +138,7 @@ class MappingControllerTest {
 	void unknownMappingIs404() throws Exception {
 		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new MappingNotFoundException(MAPPING));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "mapping-not-found"))
 				.andExpect(jsonPath("$.mappingId").value(MAPPING.toString()));
@@ -144,10 +148,10 @@ class MappingControllerTest {
 	void unknownUserIs404() throws Exception {
 		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new UserNotFoundException(USER));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "user-not-found"))
-				.andExpect(jsonPath("$.detail").value("No user with id " + USER + " (from X-User-Id)."));
+				.andExpect(jsonPath("$.detail").value("No user with id " + USER + "."));
 	}
 
 	@Test
@@ -156,7 +160,7 @@ class MappingControllerTest {
 		when(decisionService.reject(MAPPING, USER, "late")).thenThrow(new MappingAlreadyDecidedException(
 				MAPPING, MappingStatus.approved, "Synthetic Reviewer A", decidedAt));
 
-		mvc.perform(post(REJECT).header("X-User-Id", USER.toString())
+		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"late\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "mapping-already-decided"))
@@ -167,7 +171,7 @@ class MappingControllerTest {
 
 	@Test
 	void idThatIsNotAUuidIs400() throws Exception {
-		mvc.perform(post("/api/mappings/abc/approve").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/mappings/abc/approve").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.type").value(PROBLEM + "invalid-input"))
@@ -176,17 +180,26 @@ class MappingControllerTest {
 	}
 
 	@Test
-	void missingUserHeaderIs400() throws Exception {
-		mvc.perform(post(APPROVE))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.type").value(PROBLEM + "invalid-input"))
-				.andExpect(jsonPath("$.detail").value("Header 'X-User-Id' is required."));
+	void anonymousIs401EvenWithTheOldUserHeader() throws Exception {
+		mvc.perform(post(APPROVE).with(anonymous()).with(csrf()).header("X-User-Id", USER.toString()))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.type").value(PROBLEM + "unauthenticated"))
+				.andExpect(jsonPath("$.instance").value(APPROVE));
+		verifyNoInteractions(decisionService);
+	}
+
+	@Test
+	void aWriteWithoutTheCsrfTokenIs403() throws Exception {
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.type").value(PROBLEM + "csrf-invalid"));
 		verifyNoInteractions(decisionService);
 	}
 
 	@Test
 	void malformedJsonIs400() throws Exception {
-		mvc.perform(post(REJECT).header("X-User-Id", USER.toString())
+		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{not json"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "invalid-input"))
@@ -246,7 +259,7 @@ class MappingControllerTest {
 		when(manualMappingService.create(USER, new CreateMappingRequest(requirement, artifact, "Covers it.")))
 				.thenReturn(approvedItem());
 
-		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/mappings").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"requirementId\":\"%s\",\"artifactId\":\"%s\",\"note\":\"Covers it.\"}"
 								.formatted(requirement, artifact)))
@@ -263,7 +276,7 @@ class MappingControllerTest {
 
 	@Test
 	void createWithAMalformedUuidInTheBodyIs400NamingTheField() throws Exception {
-		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/mappings").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"requirementId\":\"not-a-uuid\",\"artifactId\":\"%s\"}".formatted(MAPPING)))
 				.andExpect(status().isBadRequest())
@@ -277,7 +290,7 @@ class MappingControllerTest {
 		when(manualMappingService.create(eq(USER), any()))
 				.thenThrow(new InvalidInputException("Field 'artifactId' is required."));
 
-		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/mappings").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"requirementId\":\"%s\"}".formatted(MAPPING)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value("Field 'artifactId' is required."));
@@ -288,7 +301,7 @@ class MappingControllerTest {
 		when(manualMappingService.create(eq(USER), any())).thenThrow(new MappingAlreadyExistsException(
 				"Regulation 14(2)", "CVP-G01", 1, MAPPING, MappingStatus.pending, MappingOrigin.ai_suggested));
 
-		mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/mappings").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isConflict())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -308,7 +321,7 @@ class MappingControllerTest {
 				.thenThrow(new SyntheticRealMixException(true));
 
 		for (String type : List.of("requirement-superseded", "artifact-expired", "synthetic-real-mix")) {
-			mvc.perform(post("/api/mappings").header("X-User-Id", USER.toString())
+			mvc.perform(post("/api/mappings").with(as(USER, UserRole.reviewer)).with(csrf())
 							.contentType(MediaType.APPLICATION_JSON).content("{}"))
 					.andExpect(status().isUnprocessableContent())
 					.andExpect(jsonPath("$.type").value(PROBLEM + type))
@@ -321,7 +334,7 @@ class MappingControllerTest {
 		when(decisionService.approve(MAPPING, USER, null))
 				.thenThrow(new MakerCheckerException(MAPPING, "Synthetic Reviewer A"));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "maker-checker"))
 				.andExpect(jsonPath("$.detail").value("Synthetic Reviewer A created mapping " + MAPPING
@@ -397,7 +410,7 @@ class MappingControllerTest {
 	void lockTimeoutIs409ResourceBusy() throws Exception {
 		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new CannotAcquireLockException("lock timeout"));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "resource-busy"));
 	}
@@ -407,7 +420,7 @@ class MappingControllerTest {
 		when(decisionService.approve(MAPPING, USER, null))
 				.thenThrow(new DataIntegrityViolationException("violates check constraint \"mapping_check\""));
 
-		mvc.perform(post(APPROVE).header("X-User-Id", USER.toString()))
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "internal-error"))
 				.andExpect(content().string(not(containsString("mapping_check"))));
@@ -431,7 +444,7 @@ class MappingControllerTest {
 		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
 				.thenReturn(item);
 
-		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"New wording covered too.\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "http://localhost/api/mappings/" + created))
@@ -445,7 +458,7 @@ class MappingControllerTest {
 		when(carryForwardService.carryForward(eq(MAPPING), eq(USER), any())).thenThrow(
 				new NotCarriableException("Mapping", MAPPING, "pending", "an approved mapping"));
 
-		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/mappings/" + MAPPING + "/carry-forward").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value(PROBLEM + "not-carriable"))
 				.andExpect(jsonPath("$.detail").value("Mapping " + MAPPING

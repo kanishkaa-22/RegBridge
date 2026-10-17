@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import com.regbridge.core.testsupport.HttpLogins;
 import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,7 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * mapping on a (requirement, artifact) pair the seed doesn't use, and decides every one it
  * creates, so the shared pending queue is unchanged for other test classes.
  */
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "regbridge.dev-auth.enabled=true")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @WithPostgres
 class MappingDecisionRaceTest {
 
@@ -50,6 +51,8 @@ class MappingDecisionRaceTest {
 
 	@LocalServerPort
 	private int port;
+
+	private HttpLogins logins;
 
 	@Autowired
 	private JdbcTemplate jdbc;
@@ -72,6 +75,7 @@ class MappingDecisionRaceTest {
 		UUID seeder = userId("seed-bot@regbridge.local");
 		UUID reviewerA = userId("reviewer.a@regbridge.local");
 		UUID reviewerB = userId("reviewer.b@regbridge.local");
+		logins().warmUp(seeder, reviewerA, reviewerB);
 		List<UUID> mappings = createPendingMappings(ROUNDS, seeder);
 		int approveWon = 0;
 
@@ -124,7 +128,7 @@ class MappingDecisionRaceTest {
 		HttpRequest.Builder request = HttpRequest
 				.newBuilder(URI.create("http://localhost:" + port + "/api/mappings/" + mapping + "/" + action))
 				.timeout(Duration.ofSeconds(10))
-				.header("X-User-Id", user.toString());
+				.headers(logins().headersFor(user));
 		if (comment == null) {
 			return request.POST(BodyPublishers.noBody()).build();
 		}
@@ -156,5 +160,13 @@ class MappingDecisionRaceTest {
 
 	private UUID userId(String email) {
 		return jdbc.queryForObject("select id from app_user where email = ?", UUID.class, email);
+	}
+
+	/** Real login (session + CSRF token) for people, the demo API key for the AI service. */
+	private HttpLogins logins() {
+		if (logins == null) {
+			logins = new HttpLogins(http, port, jdbc);
+		}
+		return logins;
 	}
 }

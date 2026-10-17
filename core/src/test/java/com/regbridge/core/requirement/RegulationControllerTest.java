@@ -19,6 +19,8 @@ import java.util.UUID;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +32,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer: page JSON shape, parameters reaching the service, Problem Details errors. */
 @WebMvcTest(RegulationController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class RegulationControllerTest {
 
 	private static final UUID ID = UUID.fromString("0f0e0d0c-0b0a-4908-8706-050403020100");

@@ -21,7 +21,7 @@ from regbridge_ai.retrieve.embedder import HashingEmbedder
 from regbridge_ai.suggest import suggest
 
 BASE = "http://backend.test"
-SERVICE = "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc"
+KEY = "rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc"
 
 
 # ---------------- labelled decisions from the seed ----------------
@@ -304,7 +304,7 @@ def page(items):
 @pytest.fixture
 def backend(seed, monkeypatch, tmp_path):
     monkeypatch.setenv("REGBRIDGE_AI_BACKEND_URL", BASE)
-    monkeypatch.setenv("REGBRIDGE_AI_SERVICE_USER_ID", SERVICE)
+    monkeypatch.setenv("REGBRIDGE_AI_API_KEY", KEY)
     monkeypatch.setenv("REGBRIDGE_AI_TODAY", "2026-10-17")
     monkeypatch.setenv("REGBRIDGE_AI_MODEL_DIR", str(tmp_path / "models"))
     monkeypatch.setattr(cli, "_embedder", lambda settings: HashingEmbedder())

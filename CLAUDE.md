@@ -79,6 +79,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   RegBridge-Demo-2026; the synthetic AI service's API key is rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc.
   They can never work on real data: V9 refuses synthetic credentials where regbridge.data_kind = 'real', and the app
   refuses synthetic logins there.
+- First real admin (regbridge, once): from core/ run .\mvnw.cmd -q compile exec:java
+  "-Dexec.mainClass=com.regbridge.core.security.HashPassword" (asks twice, checks the password rules, prints only the
+  BCrypt hash); then psql -U regbridge_owner -d regbridge and at the psql prompt (not on the PowerShell command line:
+  the hash contains $): INSERT INTO app_user (email, display_name, role, password_hash, must_change_password) VALUES
+  ('<email>', '<name>', 'admin', '<hash>', true); The first login then asks for a new password. Every other user is
+  created by an admin (POST /api/admin/users).
 - Regenerate: python docs/synthetic-data/generate_synthetic.py --policies 300 --seed 42
 - Remove synthetic rows: docs/synthetic-data/900_remove_synthetic.sql
 - Never edit seed-data.sql by hand; change the generator and regenerate.
@@ -101,6 +107,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   ImportDatabaseTest, ManualMappingDatabaseTest, MappingDecisionDatabaseTest, SuggestionDatabaseTest (safety nets),
   MappingHistoryDatabaseTest (deletes), AuthenticationSchemaTest (V9 safety nets). RuntimeRoleTest logs in directly
   as regbridge_app and proves what it may not do.
+- Web tests (@WebMvcTest) use the real security chain: @WithWebSecurity, a default caller @WithAuthenticatedUser
+  (role reviewer unless set), per request .with(TestAuth.as(id, role)) and .with(csrf()) on writes. Cookie
+  attributes and CSRF rotation are only checked over real HTTP (AuthenticationFlowTest): MockMvc's csrf() swaps
+  the CSRF repository. Tests over HTTP (RANDOM_PORT) log in for real with HttpLogins (seed users, demo password;
+  the AI service with the demo API key). Tests run with BCrypt cost 10 and no practical login limit
+  (src/test/resources/config/application.yml); the limit has its own tests.
 - Seed rows may only be changed in transactions that roll back.
 - Tests that commit may only commit rows they created themselves.
 - Count assertions use live counts, never fixed numbers.
@@ -187,8 +199,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Free and local on CPU: fastembed (ONNX) with BAAI/bge-small-en-v1.5, own BM25, scikit-learn (step 3). No paid API;
   no regulation or artifact text leaves the machine. An LLM step, if ever added, is local and off by default.
 - Backend over HTTP only (never the database): reads the browse APIs (artifacts with includeBody=true, mappings,
-  applicability) and the training examples; writes only POST /api/suggestion-runs as the service account
-  (REGBRIDGE_AI_SERVICE_USER_ID; dev-auth until Spring Security).
+  applicability) and the training examples; writes only POST /api/suggestion-runs as the service account,
+  authenticated by its API key on every request (REGBRIDGE_AI_API_KEY, sent as X-API-Key).
 - Retrieve (BM25 + embeddings) -> rank (linear model over explainable features, probability of approval) -> learn.
   Version 0 = hand-set cold-start weights (tuned after seeing the seed: the seed is no accuracy evidence; that comes
   from the held-out simulation). Model name regbridge-ranker, versions 0+cold.bge-small.f1, 1+lr.bge-small.f1, ...
@@ -248,10 +260,25 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 ## Security
 - Never hardcode passwords or secrets; read them from environment variables (e.g. DB_PASSWORD)
 - Keep local config files and .env in .gitignore
-- Dev-only identity: the X-User-Id header names the acting user until Spring Security is added.
-  It works only when regbridge.dev-auth.enabled=true (default false). Enable it only in
-  core/config/application-local.yml (git-ignored), run with the "local" profile:
-  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local". Never enable it anywhere else.
+- Authentication (Spring Security, package security): people log in with email + password (POST /api/auth/login)
+  and get a server-side session (in memory; cookie REGBRIDGE_SESSION: HttpOnly, Secure, SameSite=Lax; 30 minutes
+  idle; new session id at login); service accounts send X-API-Key on every request (no session). CSRF for cookie
+  requests (SPA pattern): the XSRF-TOKEN cookie's value goes in the X-XSRF-TOKEN header on every POST (GET
+  /api/auth/csrf sets it; it changes at login); requests with X-API-Key need none. Every failed login is the same
+  401 login-failed (dummy BCrypt check for unknown emails); 5 wrong passwords in a row lock the account for 15
+  minutes; at most 10 login attempts per minute per client address (429 + Retry-After). BCrypt cost 12 (tests 10).
+  Passwords: 12 to 64 characters, at most 72 UTF-8 bytes, not the email, never the demo password. A temporary
+  password (admin create/reset) allows only /api/auth/* until changed (403 password-change-required).
+- The dev-only X-User-Id header is gone: it means nothing (401 without a session or key), and the app refuses to
+  start while any regbridge.dev-auth.* setting exists (DevAuthRemovedGuard).
+- Users are managed by admins (/api/admin/users): never deleted (deactivated); a password reset, role change,
+  deactivation, own password change or lockout ends the user's sessions (SessionRegistry); nobody demotes or
+  deactivates the last active admin, an admin never deactivates themselves; every change is audited with the admin
+  as actor (the audit actor always comes from the authenticated user).
+- Security headers on every response: CSP (default-src 'self', no inline script or style, frame-ancestors 'none'),
+  Referrer-Policy no-referrer, Permissions-Policy, X-Frame-Options DENY, nosniff, no-store. The built UI is served
+  by Spring Boot from classpath:/static/ (index.html for client-side routes, never for /api/); in development the
+  Vite dev server proxies /api, so the browser sees one origin either way.
 - Write transactions set the audit actor with set_config('app.user_id', <user>, true)
   (transaction-local, never session-wide: connections are pooled)
 - The app's database role (regbridge_app) has no TRUNCATE, DELETE or DDL rights (docs/db/runtime-role.sql).
@@ -265,7 +292,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   regbridge_app
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
-  audit actor via set_config, errors as Problem Details RFC 9457, dev-only X-User-Id)
+  audit actor via set_config, errors as Problem Details RFC 9457; the acting user now comes from the login)
 - Tests: database tests run on a throwaway PostgreSQL 18 container (Testcontainers), never on regbridge_dev
 - Browse API Part A: GET /api/regulations (+ /{id}), GET /api/requirements (+ /{id}; q = keyword
   search on search_tsv, ranked by ts_rank_cd); GET /api/mappings now returns a PageResponse
@@ -314,6 +341,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   given text (any of the mapping's flags; matched literally: LIKE wildcards % _ ! in the filter are escaped; trimmed;
   1 to 200 characters, else 400); combines with status, sort and paging; still 1 or 2 statements
 - regbridge (real data) is still empty
+- Spring Security step 2: session login (POST /api/auth/login, /logout, GET /api/auth/me, /csrf, POST
+  /api/auth/password), lockout and per-address login limit, CSRF, security headers, the UI served from the same
+  origin; user management (GET/POST /api/admin/users, GET /{id}, POST /{id}/role, /deactivate, /reactivate,
+  /reset-password, /unlock); API-key authentication for service accounts (the ai-service sends REGBRIDGE_AI_API_KEY);
+  dev-auth removed. Step 2 rules: /api/admin/** admin only, the rest of /api/** any authenticated caller (services
+  still check roles on writes)
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
 - AI service step 4: learning demo world (docs/synthetic-data/learning_demo.py -> learning-demo.json via
@@ -328,6 +361,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   CLI) and give the app only regbridge_app's credentials.
 - No email-based password reset (there is no mail server): an admin resets a password and passes on the temporary
   one. Self-service reset by email needs a mail service, signed single-use tokens and rate limits.
+- Before any deployment: serve over HTTPS only (the cookies are Secure; browsers make an exception only for
+  localhost) and add HSTS at the proxy.
 - Before any deployment: fix the app's time zone. On Windows the JVM's default zone can be the
   old alias Asia/Calcutta, which PostgreSQL on Debian 13 (e.g. the postgres:18 image) rejects at
   connect ("invalid value for parameter TimeZone"). Run the app with -Duser.timezone=Asia/Kolkata
@@ -336,9 +371,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   order). Natural ordering needs a parsed sort key (e.g. a generated column); not done yet.
 - A rejected requirement + artifact pair can't be proposed again (one mapping per pair, and
   decisions are final). A deliberate "reopen" feature (new migration + audit trail) is needed later.
-- Service accounts authenticate via dev-auth (X-User-Id) for now. With Spring Security: OAuth2 client
-  credentials (the AI service gets a short-lived JWT with a scope like suggestions:write; the backend is a
-  resource server and maps the client id to the service account); fallback a hashed, rotatable API key.
+- Service accounts use a hashed, rotatable API key (X-API-Key). OAuth2 client credentials (a short-lived JWT with
+  a scope like suggestions:write, the backend as resource server) would be stronger; it needs an authorization
+  server.
+- Sessions and the login rate limit are in memory, per app instance: a restart logs everyone out, and more than
+  one instance needs shared sessions (e.g. Spring Session JDBC) and a shared limit. The rate limit uses the TCP
+  peer address; behind a reverse proxy it must trust that proxy's X-Forwarded-For (server.forward-headers-strategy).
 - AI accuracy per model version (approved vs rejected per run, confidence calibration) is not exposed
   yet; the data is there (mapping.suggestion_run_id -> suggestion_run.model_name / model_version).
 - Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is

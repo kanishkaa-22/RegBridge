@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.common.web.PageResponse;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer: parameter parsing, JSON shapes, Problem Details errors. */
 @WebMvcTest(CoverageController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class CoverageControllerTest {
 
 	private static final UUID REQUIREMENT = UUID.fromString("87f86f8d-d329-5507-b51e-403e6c048810");

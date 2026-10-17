@@ -13,6 +13,13 @@ spring:
       hibernate:
         generate_statistics: true
 
+# Tests log in many times from 127.0.0.1; the per-address limit itself is tested with its own setting.
+# BCrypt cost 10 (the lowest the V9 CHECK accepts) keeps the many test logins fast; the app uses 12.
+regbridge:
+  security:
+    login-attempts-per-minute: 100000
+    bcrypt-cost: 10
+
 logging:
   level:
     # Statistics would otherwise print a metrics block after every session.

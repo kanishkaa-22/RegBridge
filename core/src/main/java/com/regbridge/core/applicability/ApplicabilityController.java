@@ -2,15 +2,15 @@ package com.regbridge.core.applicability;
 
 import java.util.UUID;
 
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
+import com.regbridge.core.security.AuthenticatedUser;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,13 +23,10 @@ public class ApplicabilityController {
 
 	private final ApplicabilityService service;
 	private final ApplicabilityReadService readService;
-	private final DevAuthUserIdResolver userIdResolver;
 
-	public ApplicabilityController(ApplicabilityService service, ApplicabilityReadService readService,
-			DevAuthUserIdResolver userIdResolver) {
+	public ApplicabilityController(ApplicabilityService service, ApplicabilityReadService readService) {
 		this.service = service;
 		this.readService = readService;
-		this.userIdResolver = userIdResolver;
 	}
 
 	/**
@@ -62,25 +59,25 @@ public class ApplicabilityController {
 	 */
 	@PostMapping
 	public ResponseEntity<ApplicabilityItem> propose(
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) ProposeApplicabilityRequest body) {
-		return created(service.propose(userIdResolver.resolve(userIdHeader), body));
+		return created(service.propose(user.id(), body));
 	}
 
 	/** POST /api/applicability/{id}/confirm, optional body {"comment": "..."}. */
 	@PostMapping("/{id}/confirm")
 	public ApplicabilityItem confirm(@PathVariable UUID id,
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) ReviewApplicabilityRequest body) {
-		return service.confirm(id, userIdResolver.resolve(userIdHeader), body == null ? null : body.comment());
+		return service.confirm(id, user.id(), body == null ? null : body.comment());
 	}
 
 	/** POST /api/applicability/{id}/reject, body {"comment": "..."} (required). */
 	@PostMapping("/{id}/reject")
 	public ApplicabilityItem reject(@PathVariable UUID id,
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) ReviewApplicabilityRequest body) {
-		return service.reject(id, userIdResolver.resolve(userIdHeader), body == null ? null : body.comment());
+		return service.reject(id, user.id(), body == null ? null : body.comment());
 	}
 
 	/**
@@ -89,9 +86,9 @@ public class ApplicabilityController {
 	 */
 	@PostMapping("/{id}/withdraw")
 	public ResponseEntity<ApplicabilityItem> withdraw(@PathVariable UUID id,
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) WithdrawApplicabilityRequest body) {
-		return created(service.withdraw(id, userIdResolver.resolve(userIdHeader), body));
+		return created(service.withdraw(id, user.id(), body));
 	}
 
 	/**
@@ -100,9 +97,9 @@ public class ApplicabilityController {
 	 */
 	@PostMapping("/{id}/carry-forward")
 	public ResponseEntity<ApplicabilityItem> carryForward(@PathVariable UUID id,
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) CarryForwardApplicabilityRequest body) {
-		return created(service.carryForward(id, userIdResolver.resolve(userIdHeader), body));
+		return created(service.carryForward(id, user.id(), body));
 	}
 
 	/** 201 with Location /api/applicability/{new id}. */

@@ -1,5 +1,7 @@
 package com.regbridge.core.imports;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,21 +19,23 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.impact.WordDiff;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
+import com.regbridge.core.user.UserRole;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer of imports: body binding ("new" flag), 201 + Location, decisions, JSON shape and errors. */
-@WebMvcTest(controllers = ImportController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = ImportController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class ImportControllerTest {
 
 	private static final UUID USER = UUID.fromString("17708d35-ebe2-5b24-afac-8dc575a1db47");
@@ -53,7 +57,7 @@ class ImportControllerTest {
 		ArgumentCaptor<CreateImportRequest> request = ArgumentCaptor.forClass(CreateImportRequest.class);
 		when(service.create(eq(USER), request.capture())).thenReturn(detail(ImportStatus.pending));
 
-		mvc.perform(post("/api/imports").header("X-User-Id", USER.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/imports").with(as(USER, UserRole.reviewer)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"documentId": "%s", "regulationId": "%s",
 								 "items": [{"section": "Regulation 11(1)", "verbatimText": "two days", "page": 7},
@@ -79,12 +83,12 @@ class ImportControllerTest {
 		when(service.reject(BATCH, USER, "Page 8 differs.")).thenReturn(detail(ImportStatus.rejected));
 		when(service.cancel(BATCH, USER, null)).thenReturn(detail(ImportStatus.cancelled));
 
-		mvc.perform(post("/api/imports/" + BATCH + "/confirm").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/imports/" + BATCH + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("confirmed"));
-		mvc.perform(post("/api/imports/" + BATCH + "/reject").header("X-User-Id", USER.toString())
+		mvc.perform(post("/api/imports/" + BATCH + "/reject").with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Page 8 differs.\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("rejected"));
-		mvc.perform(post("/api/imports/" + BATCH + "/cancel").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/imports/" + BATCH + "/cancel").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cancelled"));
 	}
 
@@ -105,11 +109,11 @@ class ImportControllerTest {
 				.thenThrow(new ImportStaleException(BATCH, List.of("Regulation 11(1)")));
 		when(service.create(eq(USER), any())).thenThrow(new ImportPendingExistsException("Regulation X", BATCH));
 
-		mvc.perform(post("/api/imports/" + BATCH + "/confirm").header("X-User-Id", USER.toString()))
+		mvc.perform(post("/api/imports/" + BATCH + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:import-stale"))
 				.andExpect(jsonPath("$.sections[0]").value("Regulation 11(1)"));
-		mvc.perform(post("/api/imports").header("X-User-Id", USER.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/imports").with(as(USER, UserRole.reviewer)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.pendingBatchId").value(BATCH.toString()));

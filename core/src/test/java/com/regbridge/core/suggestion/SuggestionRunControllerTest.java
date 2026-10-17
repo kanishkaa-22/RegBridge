@@ -1,5 +1,7 @@
 package com.regbridge.core.suggestion;
 
+import static com.regbridge.core.testsupport.TestAuth.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -16,25 +18,26 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.regbridge.core.TestEntities;
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.mapping.MappingStatus;
 import com.regbridge.core.suggestion.SuggestionRunResult.ItemResult;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.NotAServiceAccountException;
 import com.regbridge.core.user.UserRole;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer of the intake: binding (flags), 201 vs 200 (retry), the per-item JSON shape and errors. */
-@WebMvcTest(controllers = SuggestionRunController.class, properties = "regbridge.dev-auth.enabled=true")
-@Import(DevAuthUserIdResolver.class)
+@WebMvcTest(controllers = SuggestionRunController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class SuggestionRunControllerTest {
 
 	private static final UUID SERVICE = UUID.fromString("72bda4cd-8b65-54ca-a88c-f2beef0eb6dc");
@@ -57,7 +60,7 @@ class SuggestionRunControllerTest {
 				ItemResult.created(0, MAPPING, new BigDecimal("0.823")),
 				ItemResult.skipped(1, SkipReason.pair_exists).withExisting(MAPPING, MappingStatus.pending)), false));
 
-		mvc.perform(post("/api/suggestion-runs").header("X-User-Id", SERVICE.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/suggestion-runs").with(as(SERVICE, UserRole.service)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"model": {"name": "synthetic-mapper", "version": "0.2"}, "idempotencyKey": "k1",
 								 "suggestions": [
@@ -87,7 +90,7 @@ class SuggestionRunControllerTest {
 	void anIdempotentRetryIs200WithoutLocation() throws Exception {
 		when(intake.submit(eq(SERVICE), any())).thenReturn(new SuggestionRunResult(summary(), null, true));
 
-		mvc.perform(post("/api/suggestion-runs").header("X-User-Id", SERVICE.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/suggestion-runs").with(as(SERVICE, UserRole.service)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
 				.andExpect(status().isOk())
 				.andExpect(header().doesNotExist("Location"))
@@ -98,14 +101,14 @@ class SuggestionRunControllerTest {
 	@Test
 	void badInputIs400AndANonServiceAccountIs403() throws Exception {
 		when(intake.submit(eq(SERVICE), any())).thenThrow(new InvalidInputException("A run has at most 200 suggestions; got 201."));
-		mvc.perform(post("/api/suggestion-runs").header("X-User-Id", SERVICE.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/suggestion-runs").with(as(SERVICE, UserRole.service)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.detail").value("A run has at most 200 suggestions; got 201."));
 
 		AppUser reviewer = TestEntities.user("Synthetic Reviewer A", UserRole.reviewer, true, true);
 		when(intake.submit(eq(SERVICE), any())).thenThrow(new NotAServiceAccountException(reviewer, "Only a service account."));
-		mvc.perform(post("/api/suggestion-runs").header("X-User-Id", SERVICE.toString()).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post("/api/suggestion-runs").with(as(SERVICE, UserRole.service)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:not-a-service-account"));

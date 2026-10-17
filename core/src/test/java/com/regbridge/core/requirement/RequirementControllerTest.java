@@ -18,6 +18,8 @@ import java.util.UUID;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -27,6 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer: defaults, parameters reaching the service, JSON shape, Problem Details errors. */
 @WebMvcTest(RequirementController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class RequirementControllerTest {
 
 	private static final UUID ID = UUID.fromString("0a0b0c0d-0e0f-4011-8213-141516171819");

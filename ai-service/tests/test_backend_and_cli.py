@@ -10,7 +10,7 @@ from regbridge_ai.backend.client import BackendClient, BackendError
 from regbridge_ai.retrieve.embedder import HashingEmbedder
 
 BASE = "http://backend.test"
-SERVICE = "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc"
+KEY = "rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc"
 
 
 def page(items, has_next=False):
@@ -24,10 +24,10 @@ def test_lists_follow_every_page_and_send_the_service_account():
         httpx.Response(200, json=page([{"id": "a1"}], has_next=True)),
         httpx.Response(200, json=page([{"id": "a2"}])),
     ])
-    with BackendClient(BASE, SERVICE) as client:
+    with BackendClient(BASE, KEY) as client:
         assert [a["id"] for a in client.artifacts()] == ["a1", "a2"]
     first, second = route.calls[0].request, route.calls[1].request
-    assert first.headers["X-User-Id"] == SERVICE
+    assert first.headers["X-API-Key"] == KEY and "X-User-Id" not in first.headers
     assert first.url.params["includeBody"] == "true" and first.url.params["size"] == "100"
     assert (first.url.params["page"], second.url.params["page"]) == ("0", "1")
 
@@ -53,7 +53,7 @@ def test_mappings_cover_every_status_and_not_applicable_uses_the_active_confirme
 def test_errors_carry_the_problem_details():
     respx.get(f"{BASE}/api/training-examples").mock(return_value=httpx.Response(403, json={
         "type": "urn:regbridge:problem:not-a-service-account", "detail": "only a service account can read"}))
-    with BackendClient(BASE, "reviewer") as client, pytest.raises(BackendError) as error:
+    with BackendClient(BASE, "rbk_not_a_service_key") as client, pytest.raises(BackendError) as error:
         client.training_examples()
     assert error.value.status == 403
     assert error.value.problem["type"] == "urn:regbridge:problem:not-a-service-account"
@@ -63,7 +63,7 @@ def test_errors_carry_the_problem_details():
 @respx.mock
 def test_submit_returns_status_and_result():
     respx.post(f"{BASE}/api/suggestion-runs").mock(return_value=httpx.Response(200, json={"replayed": True}))
-    with BackendClient(BASE, SERVICE) as client:
+    with BackendClient(BASE, KEY) as client:
         assert client.submit_run({"model": {}}) == (200, {"replayed": True})
 
 
@@ -72,6 +72,7 @@ def test_submit_returns_status_and_result():
 @pytest.fixture
 def backend(seed, monkeypatch):
     monkeypatch.setenv("REGBRIDGE_AI_BACKEND_URL", BASE)
+    monkeypatch.setenv("REGBRIDGE_AI_API_KEY", KEY)
     monkeypatch.setenv("REGBRIDGE_AI_COLD_START_THRESHOLD", "0.05")   # the hashing stand-in scores lower than the model
     monkeypatch.setenv("REGBRIDGE_AI_TODAY", "2026-10-17")
     monkeypatch.setattr(cli, "_embedder", lambda settings: HashingEmbedder())
@@ -104,19 +105,27 @@ def test_include_existing_shows_the_seed_conflict_flag(backend, capsys):
     assert "SYN-CVP" not in out
 
 
-def test_submit_needs_the_service_account(backend, capsys, monkeypatch):
-    monkeypatch.delenv("REGBRIDGE_AI_SERVICE_USER_ID", raising=False)
-    assert cli.main(["suggest"]) == 2
-    assert "REGBRIDGE_AI_SERVICE_USER_ID is not set" in capsys.readouterr().err
+@pytest.mark.parametrize("command", [["suggest"], ["suggest", "--dry-run"], ["train"], ["evaluate"]])
+def test_every_backend_command_needs_the_api_key(backend, capsys, monkeypatch, command):
+    monkeypatch.delenv("REGBRIDGE_AI_API_KEY", raising=False)
+    assert cli.main(command) == 2
+    assert "REGBRIDGE_AI_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_the_api_key_is_never_printed(monkeypatch):
+    monkeypatch.setenv("REGBRIDGE_AI_API_KEY", KEY)
+    settings = cli.Settings()
+    assert KEY not in repr(settings) and KEY not in str(settings.api_key)
+    assert settings.api_key.get_secret_value() == KEY
 
 
 def test_submit_posts_the_run_as_the_service_account(backend, capsys, monkeypatch):
-    monkeypatch.setenv("REGBRIDGE_AI_SERVICE_USER_ID", SERVICE)
+    monkeypatch.setenv("REGBRIDGE_AI_API_KEY", KEY)
     bodies = []
 
     def accept(request):
         bodies.append(json.loads(request.content))
-        assert request.headers["X-User-Id"] == SERVICE
+        assert request.headers["X-API-Key"] == KEY
         n = len(bodies[-1]["suggestions"])
         return httpx.Response(201, json={"run": {"id": "r1", "counts": {"submitted": n, "created": n, "skipped": 0},
                                                  "skippedByReason": {}},

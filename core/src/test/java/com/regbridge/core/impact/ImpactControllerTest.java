@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.common.web.PageResponse;
+import com.regbridge.core.testsupport.WithAuthenticatedUser;
+import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -25,6 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** HTTP layer of the impact report: parameters, JSON shape (diff, links) and bad values. */
 @WebMvcTest(controllers = ImpactController.class)
+@WithWebSecurity
+@WithAuthenticatedUser
 class ImpactControllerTest {
 
 	private static final UUID SOURCE = UUID.fromString("87590146-4a8e-5400-97fd-00aae0bfa38c");

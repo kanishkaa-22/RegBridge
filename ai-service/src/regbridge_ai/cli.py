@@ -69,7 +69,11 @@ def main(argv: list[str] | None = None) -> int:
             return _models(registry)
         if args.command == "simulate":
             return _simulate(args, settings)
-        with BackendClient(settings.backend_url, settings.service_user_id, settings.http_timeout) as client:
+        if settings.api_key is None or not settings.api_key.get_secret_value():
+            print("REGBRIDGE_AI_API_KEY is not set: the backend answers only authenticated requests "
+                  "(the service account's API key).", file=sys.stderr)
+            return 2
+        with BackendClient(settings.backend_url, settings.api_key.get_secret_value(), settings.http_timeout) as client:
             catalog = load_catalog(client, settings.today or today_in_india())
             embedder = _embedder(settings)
             model = registry.champion() or cold_start_model(embedder.name, settings.cold_start_threshold)
@@ -95,9 +99,6 @@ def main(argv: list[str] | None = None) -> int:
             if args.dry_run or args.include_existing:
                 print("\nDry run: nothing submitted.")
                 return 0
-            if not settings.service_user_id:
-                print("REGBRIDGE_AI_SERVICE_USER_ID is not set: cannot submit.", file=sys.stderr)
-                return 2
             for body in bodies:
                 status, result = client.submit_run(body)
                 run = result["run"]
@@ -149,10 +150,6 @@ def print_table(suggestions: list[Suggestion], version: str, catalog: Catalog) -
 
 def _train(client, catalog, embedder, champion: LinearModel, registry: Registry, settings: Settings,
            dry_run: bool) -> int:
-    if not settings.service_user_id:
-        print("REGBRIDGE_AI_SERVICE_USER_ID is not set: training examples are for the service account only.",
-              file=sys.stderr)
-        return 2
     data, _ = build_dataset(client.training_examples(), client.training_not_applicable(), catalog, embedder)
     counts = data.counts
     print(f"decisions: {counts['total']} usable ({counts['positive']} approved, {counts['negative']} rejected) in "

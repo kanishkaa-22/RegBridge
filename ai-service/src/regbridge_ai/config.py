@@ -2,6 +2,7 @@
 import datetime as dt
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,7 +11,7 @@ class Settings(BaseSettings):
 
     # backend (HTTP only; never the database)
     backend_url: str = "http://localhost:8080"
-    service_user_id: str | None = None   # the service account (X-User-Id in dev)
+    api_key: SecretStr | None = None     # the service account's API key (X-API-Key); never printed
     http_timeout: float = 30.0
     today: dt.date | None = None         # default: today in India; set it to reproduce a run as of a date
 

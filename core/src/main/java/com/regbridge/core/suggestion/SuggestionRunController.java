@@ -2,24 +2,24 @@ package com.regbridge.core.suggestion;
 
 import java.util.UUID;
 
-import com.regbridge.core.common.auth.DevAuthUserIdResolver;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.suggestion.SuggestionRunResult.SuggestionRunSummary;
+import com.regbridge.core.security.AuthenticatedUser;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * Suggestion intake for the AI service (a service account), and the runs it submitted. Dev identity via
- * X-User-Id like every caller; with Spring Security this becomes OAuth2 client credentials (CLAUDE.md).
+ * Suggestion intake for the AI service (a service account, authenticated with X-API-Key), and the runs it
+ * submitted.
  */
 @RestController
 @RequestMapping("/api/suggestion-runs")
@@ -27,13 +27,10 @@ public class SuggestionRunController {
 
 	private final SuggestionIntakeService intake;
 	private final SuggestionReadService reads;
-	private final DevAuthUserIdResolver userIdResolver;
 
-	public SuggestionRunController(SuggestionIntakeService intake, SuggestionReadService reads,
-			DevAuthUserIdResolver userIdResolver) {
+	public SuggestionRunController(SuggestionIntakeService intake, SuggestionReadService reads) {
 		this.intake = intake;
 		this.reads = reads;
-		this.userIdResolver = userIdResolver;
 	}
 
 	/**
@@ -42,9 +39,9 @@ public class SuggestionRunController {
 	 */
 	@PostMapping
 	public ResponseEntity<SuggestionRunResult> submit(
-			@RequestHeader(name = DevAuthUserIdResolver.HEADER, required = false) String userIdHeader,
+			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) SubmitSuggestionsRequest body) {
-		SuggestionRunResult result = intake.submit(userIdResolver.resolve(userIdHeader), body);
+		SuggestionRunResult result = intake.submit(user.id(), body);
 		if (result.replayed()) {
 			return ResponseEntity.ok(result);
 		}

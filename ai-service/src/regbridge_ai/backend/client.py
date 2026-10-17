@@ -17,9 +17,10 @@ class BackendError(Exception):
 
 
 class BackendClient:
-    def __init__(self, base_url: str, user_id: str | None = None, timeout: float = 30.0,
+    def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 30.0,
                  transport: httpx.BaseTransport | None = None):
-        headers = {"X-User-Id": user_id} if user_id else {}
+        # the service account's API key on every request (the backend answers no anonymous request)
+        headers = {"X-API-Key": api_key} if api_key else {}
         self._http = httpx.Client(base_url=base_url, headers=headers, timeout=timeout, transport=transport)
 
     def close(self) -> None:
