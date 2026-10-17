@@ -19,9 +19,14 @@ pending until a human reviewer decides.
 4. **Explain and warn**: the rationale names the strongest feature contributions; rule-based flags warn about
    conflicting figures (`number_mismatch: 15 days vs 14 days`), units (working days), amounts, percentages,
    exclusions and scope.
-5. **Learn**: `train` fits a logistic regression on reviewers' decisions (calibrated), evaluates it against the
-   current model on held-out requirement families, and makes it active only if it is clearly better. A few
-   lower-confidence suggestions per run are flagged as exploration, so the model also learns where it is unsure.
+5. **Learn**: `train` fits corrections on top of the cold-start score from reviewers' decisions (calibrated),
+   evaluates it against the current model on held-out requirement families, and makes it active only if it is
+   clearly better **on the audit sample**: a random 20% of each run, flagged, whose decisions don't depend on any
+   model's scores or on the order reviewers work in. A few lower-confidence suggestions per run are flagged as
+   exploration, so the model also learns where it is unsure.
+6. **Simulate** (SYNTHETIC): `simulate` runs the whole loop offline on the learning-demo world with known answers and
+   measures each model version on requirement families nobody reviewed; `scripts/learning_report.py` writes the
+   committed report `simulation-output/simulation.md`.
 
 ## Install (Windows, PowerShell)
 
@@ -45,6 +50,7 @@ regbridge-ai explain <requirementId> <artifactId>  # features, contributions, fl
 regbridge-ai train [--dry-run]                     # challenger vs champion; promote only if better
 regbridge-ai evaluate                              # held-out metrics per version, live precision, scope flags
 regbridge-ai models                                # model versions and their status
+regbridge-ai simulate --strategy all               # SYNTHETIC offline simulation (learning-demo world)
 ```
 
 Settings: `REGBRIDGE_AI_*` environment variables or a git-ignored `.env` (see `.env.example`). The backend must run

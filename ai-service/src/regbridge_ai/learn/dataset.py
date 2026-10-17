@@ -16,6 +16,7 @@ from regbridge_ai.rank.features import Candidate, FeatureBuilder
 from regbridge_ai.retrieve.embedder import Embedder
 
 EXPLORATION_PREFIX = "exploration:"
+AUDIT_PREFIX = "audit:"
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class Row:
     model_version: str | None
     exploration: bool
     candidate: Candidate
+    audit: bool = False      # part of a run's random audit sample (used to judge promotion)
 
 
 @dataclass
@@ -39,9 +41,14 @@ class Dataset:
     left_out_scope: int      # rejected mappings left out because the pair is not applicable
 
     @property
+    def audit(self) -> np.ndarray:
+        return np.array([r.audit for r in self.rows], dtype=bool)
+
+    @property
     def counts(self) -> dict[str, int]:
         return {"total": len(self.rows), "positive": int(self.y.sum()), "negative": int(len(self.y) - self.y.sum()),
-                "groups": len(set(self.groups.tolist())), "left_out_scope": self.left_out_scope}
+                "groups": len(set(self.groups.tolist())), "left_out_scope": self.left_out_scope,
+                "audit": int(self.audit.sum()) if self.rows else 0}
 
     def subset(self, mask: np.ndarray) -> "Dataset":
         rows = [r for r, keep in zip(self.rows, mask) if keep]
@@ -78,7 +85,8 @@ def build_dataset(examples: list[dict], not_applicable: list[dict], catalog: Cat
         candidate = builder.pair(requirements[e["requirement"]["id"]], product, a)
         rows.append(Row(e["mappingId"], 1 if e["status"] == "approved" else 0, e["requirement"]["familyId"],
                         e["decidedAt"], (e.get("suggestion") or {}).get("modelVersion"),
-                        any(f.startswith(EXPLORATION_PREFIX) for f in e.get("flags") or []), candidate))
+                        any(f.startswith(EXPLORATION_PREFIX) for f in e.get("flags") or []), candidate,
+                        any(f.startswith(AUDIT_PREFIX) for f in e.get("flags") or [])))
     x = np.array([builder.vector(r.candidate) for r in rows]) if rows else np.zeros((0, 0))
     y = np.array([r.label for r in rows], dtype=int)
     groups = np.array([r.family_id for r in rows])

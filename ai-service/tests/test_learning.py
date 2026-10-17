@@ -329,7 +329,8 @@ def test_train_dry_run_reports_and_saves_nothing(backend, capsys):
     assert cli.main(["train", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert " scope rejections left out (synthetic data)" in out
-    assert "champion: 0+cold.hashing.f1 (cold)" in out and "challenger: 1+lr.hashing.f1" in out
+    assert "champion: 0+cold.hashing.f1 (cold)" in out and "challenger: 1+anchored.hashing.f1" in out
+    assert "promotion judged on audit decisions: 0" in out          # the labelled examples carry no audit flag
     assert "decision: " in out and "(dry run: nothing saved)" in out
     assert not (backend / "registry.json").exists()
 
@@ -338,11 +339,12 @@ def test_train_records_the_challenger_and_models_lists_it(backend, capsys):
     assert cli.main(["train"]) == 0
     out = capsys.readouterr().out
     entries = json.loads((backend / "registry.json").read_text(encoding="utf-8"))["versions"]
-    assert len(entries) == 1 and entries[0]["version"] == "1+lr.hashing.f1"
+    assert len(entries) == 1 and entries[0]["version"] == "1+anchored.hashing.f1"
+    assert entries[0]["evaluation_rows"]["kind"] == "audit"
     assert entries[0]["status"] == ("champion" if "decision: PROMOTE" in out else "rejected")
     assert entries[0]["champion"]["version"] == "0+cold.hashing.f1" and entries[0]["decision"]
     assert cli.main(["models"]) == 0
-    assert "1+lr.hashing.f1" in capsys.readouterr().out
+    assert "1+anchored.hashing.f1" in capsys.readouterr().out
 
 
 def test_evaluate_reports_live_precision_and_scope_flags(backend, capsys):

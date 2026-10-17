@@ -7,6 +7,8 @@ Per cell (pairs the backend would skip are left out first: not-applicable cells,
 - "conflict": a new pair whose figures conflict but that would pass the threshold if they agreed. Approval is
   unlikely (approved = addresses AND complies), but the reviewer must see it to record the gap;
 - "exploration": a few new pairs from below the threshold (learn/active.py), flagged as such.
+A random 20% of the run's new suggestions (any reason) is also flagged as the audit sample: their decisions judge
+promotion, because they don't depend on any model's scores or on the order reviewers work in.
 """
 import hashlib
 import json
@@ -15,7 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from regbridge_ai.catalog import Catalog
 from regbridge_ai.flags import MAX_FLAG_LENGTH
-from regbridge_ai.learn.active import EXPLORATION_FLAG, pick_exploration
+from regbridge_ai.learn.active import AUDIT_FLAG, EXPLORATION_FLAG, pick_audit, pick_exploration
 from regbridge_ai.rank.features import Candidate, FeatureBuilder
 from regbridge_ai.rank.model import MODEL_NAME, LinearModel
 from regbridge_ai.rationale import build_rationale
@@ -40,7 +42,7 @@ class Suggestion:
 
 def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k: int, retrieve_k: int,
             include_existing: bool = False, product_code: str | None = None, exploration_share: float = 0.0,
-            exploration_max: int = 0, seed: int = 0) -> list[Suggestion]:
+            exploration_max: int = 0, seed: int = 0, audit_share: float = 0.0) -> list[Suggestion]:
     result = []
     pool = []   # new pairs not suggested: exploration candidates (candidate, probability, contributions)
     for requirement in catalog.requirements:
@@ -82,6 +84,10 @@ def suggest(catalog: Catalog, builder: FeatureBuilder, model: LinearModel, top_k
         flags = (EXPLORATION_FLAG.format(confidence=p),) + _flags(c)
         result.append(Suggestion(c, "exploration", p, build_rationale(c, contributions, p, model.version, "exploration"),
                                  flags[:MAX_FLAGS]))
+    new = [i for i, s in enumerate(result) if s.reason != "existing"]
+    for i in pick_audit(len(new), audit_share, seed_text):
+        s = result[new[i]]
+        result[new[i]] = replace(s, flags=((AUDIT_FLAG,) + s.flags)[:MAX_FLAGS])
     return result
 
 

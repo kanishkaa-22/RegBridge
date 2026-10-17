@@ -174,12 +174,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   Version 0 = hand-set cold-start weights (tuned after seeing the seed: the seed is no accuracy evidence; that comes
   from the held-out simulation). Model name regbridge-ranker, versions 0+cold.bge-small.f1, 1+lr.bge-small.f1, ...
 - Learning: regbridge-ai train reads GET /api/training-examples (approved = 1, rejected = 0; rejections in a confirmed,
-  not withdrawn not-applicable cell are scope, left out; pending never). Logistic regression on standardised
-  features, Platt calibration on out-of-fold logits folded into the coefficients (isotonic from 500 labels);
-  GroupKFold by requirement family (familyId); threshold = lowest with out-of-fold precision >= 0.8. The champion is
-  scored on the same folds (an lr champion retrained per fold only on decisions up to its cutoff). Promotion only if:
-  >= 30 decisions with >= 8 of each, average precision +0.01, wins >= 80% of 200 bootstrap resamples over families,
-  Brier not worse by > 0.01, precision at threshold not lower by > 0.02. Models in REGBRIDGE_AI_MODEL_DIR (models/,
+  not withdrawn not-applicable cell are scope, left out; pending never). Recipe "anchored" (default): cold-start logit
+  + learned corrections on standardised features, L2 penalty lambda = 10 (L-BFGS); recipe "lr" = the first design.
+  Platt calibration on out-of-fold logits folded into the coefficients (isotonic from 500 labels); GroupKFold by
+  requirement family (familyId). The champion is scored on the same folds (retrained per fold only on decisions up
+  to its cutoff). Promotion is judged ONLY on decided audit items (A: each run flags a random 20% of its new
+  suggestions "audit: random sample for evaluation"; their decisions don't depend on model scores or review order);
+  training uses every decision; threshold = lowest with out-of-fold audit precision >= 0.8. Promotion only if:
+  >= 30 audit decisions with >= 8 of each, average precision +0.01, wins >= 80% of 200 bootstrap resamples over
+  families, Brier not worse by > 0.01, precision at threshold not lower by > 0.02. Why: the simulation showed that
+  judging promotion on all decisions under the uncertainty review order promoted a much worse model (selection bias).
+  Reviewers should decide audit items first (a queue filter on the audit flag is a backend follow-up). Models in REGBRIDGE_AI_MODEL_DIR (models/,
   git-ignored; JSON, no pickle): one champion, earlier ones retired, losers rejected. A model is never used on the
   other data kind (synthetic vs real).
 - Exploration: per run 10% of the regular suggestions (rounded up, at least 1 when any candidate qualifies, at most
@@ -192,7 +197,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   stricter figure (48 hours where 72 are allowed) is a rationale note, not a flag. Rationale <= 1000 characters,
   built from the largest feature contributions.
 - CLI: regbridge-ai suggest [--dry-run] [--include-existing] [--product CODE] [--json], explain <req> <artifact>,
-  train [--dry-run], evaluate, models, download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
+  train [--dry-run], evaluate, models, simulate, download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
 - Settings: REGBRIDGE_AI_* environment variables or ai-service/.env (git-ignored; .env.example committed);
   REGBRIDGE_AI_TODAY reproduces a run as of a date.
 - Tests: pytest from ai-service/ (no network: socket guard, backend mocked with respx, deterministic hashing
@@ -282,6 +287,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - regbridge (real data) is still empty
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
+- AI service step 4: learning demo world (docs/synthetic-data/learning_demo.py -> learning-demo.json via
+  generate_synthetic.py --learning-demo; SYNTHETIC, known answers, never loaded into a database), offline simulation
+  (regbridge-ai simulate; ai-service/scripts/learning_report.py writes simulation-output/simulation.md, the only
+  committed simulation output), the fix (audit sample + prior-anchored training)
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items

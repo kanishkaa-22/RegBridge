@@ -11,6 +11,17 @@ import numpy as np
 
 EXPLORATION_FLOOR = 0.15
 EXPLORATION_FLAG = "exploration: below the usual threshold (confidence {confidence:.3f})"
+AUDIT_FLAG = "audit: random sample for evaluation"
+
+
+def pick_audit(count_new: int, share: float, seed_text: str) -> list[int]:
+    """The audit sample: share x (new suggestions of the run), rounded up, drawn uniformly at random (seeded).
+    Uniform on purpose: these decisions judge promotion, so they must not depend on any model's scores."""
+    count = min(count_new, math.ceil(share * count_new)) if share > 0 else 0
+    if count <= 0:
+        return []
+    seed = int.from_bytes(hashlib.sha256(("audit|" + seed_text).encode("utf-8")).digest()[:8], "big")
+    return sorted(np.random.default_rng(seed).choice(count_new, size=count, replace=False).tolist())
 
 
 def pick_exploration(pool: list[tuple[object, float]], regular: int, share: float, max_count: int, threshold: float,

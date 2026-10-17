@@ -4,22 +4,26 @@ import argparse
 import json
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 from regbridge_ai.backend.client import BackendClient, BackendError
 from regbridge_ai.catalog import Catalog, today_in_india
 from regbridge_ai.config import Settings
 from regbridge_ai.flags import check_scope
 from regbridge_ai.learn.active import EXPLORATION_FLAG
-from regbridge_ai.learn.dataset import EXPLORATION_PREFIX, MixedDataKindError, build_dataset, now_utc
-from regbridge_ai.learn.promote import decide
+from regbridge_ai.learn.dataset import AUDIT_PREFIX, EXPLORATION_PREFIX, MixedDataKindError, build_dataset, now_utc
+from regbridge_ai.learn.loop import LoopConfig, train_and_decide
 from regbridge_ai.learn.registry import DataKindMismatch, Registry, check_data_kind
-from regbridge_ai.learn.train import evaluate_champion, train_challenger
 from regbridge_ai.rank.cold_start import cold_start_model
 from regbridge_ai.rank.features import FeatureBuilder
 from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
+from regbridge_ai import simulate as simulation
+from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
+
+DEMO_WORLD = Path(__file__).resolve().parents[3] / "docs" / "synthetic-data" / "learning-demo.json"
 
 assert EXPLORATION_FLAG.startswith(EXPLORATION_PREFIX)
 
@@ -40,6 +44,17 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--dry-run", action="store_true", help="report only; don't save the challenger")
     sub.add_parser("evaluate", help="held-out metrics per model version, live precision per version, scope flags")
     sub.add_parser("models", help="list the model versions")
+    m = sub.add_parser("simulate", help="SYNTHETIC offline simulation of the learning loop on the learning-demo world")
+    m.add_argument("--world", default=str(DEMO_WORLD), help="learning-demo JSON (generate_synthetic.py --learning-demo)")
+    m.add_argument("--rounds", type=int, default=6)
+    m.add_argument("--budget", type=int, default=80, help="reviewer decisions per round")
+    m.add_argument("--strategy", choices=[*STRATEGIES, "all"], default="uncertainty",
+                   help="review order: uncertainty (closest to 0.5 first), confidence (highest first), random, or all")
+    m.add_argument("--noise", type=float, default=0.05, help="share of reviewer mistakes")
+    m.add_argument("--held-out", type=float, default=0.2, help="share of requirement families never reviewed")
+    m.add_argument("--design", choices=["fixed", "first"], default="fixed",
+                   help="fixed: prior-anchored training + audit sample (default); first: the original design")
+    m.add_argument("--out", default="simulation-output", help="folder for simulation.md and simulation.csv")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
     settings = Settings()
@@ -51,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "models":
             return _models(registry)
+        if args.command == "simulate":
+            return _simulate(args, settings)
         with BackendClient(settings.backend_url, settings.service_user_id, settings.http_timeout) as client:
             catalog = load_catalog(client, settings.today or today_in_india())
             embedder = _embedder(settings)
@@ -66,7 +83,8 @@ def main(argv: list[str] | None = None) -> int:
             suggestions = suggest(catalog, builder, model, settings.suggest_top_k, settings.retrieve_k,
                                   include_existing=args.include_existing, product_code=args.product,
                                   exploration_share=0.0 if args.include_existing else settings.exploration_share,
-                                  exploration_max=settings.exploration_max, seed=settings.seed)
+                                  exploration_max=settings.exploration_max, seed=settings.seed,
+                                  audit_share=0.0 if args.include_existing else settings.audit_share)
             bodies = run_bodies(suggestions, model)
             if args.json:
                 print(json.dumps(bodies, indent=2, ensure_ascii=False))
@@ -143,12 +161,14 @@ def _train(client, catalog, embedder, champion: LinearModel, registry: Registry,
         print("not enough decisions to train and evaluate (need both outcomes in at least 2 requirement families); "
               "the champion stays.")
         return 0
-    number = registry.next_number()
-    challenger = train_challenger(data, number, embedder.name, settings.target_precision)
-    old = evaluate_champion(champion, data)
-    decision = decide(counts, challenger.metrics, old.metrics, data.groups, data.y, challenger.oof_probabilities,
-                      old.oof_probabilities, settings.min_labels, settings.min_per_class, settings.promotion_min_gain,
-                      settings.seed)
+    cfg = LoopConfig(recipe=settings.recipe, audit_promotion=settings.audit_share > 0,
+                     target_precision=settings.target_precision, min_labels=settings.min_labels,
+                     min_per_class=settings.min_per_class, min_gain=settings.promotion_min_gain, seed=settings.seed)
+    outcome = train_and_decide(data, champion, cold_start_model(embedder.name, settings.cold_start_threshold),
+                               registry.next_number(), embedder.name, cfg)
+    challenger, old, decision = outcome.challenger, outcome.champion, outcome.decision
+    print(f"promotion judged on {outcome.evaluation_rows['kind']} decisions: {outcome.evaluation_rows['total']} "
+          f"({outcome.evaluation_rows['positive']} approved, {outcome.evaluation_rows['negative']} rejected)")
     print(f"challenger: {challenger.model.version}, threshold {challenger.model.threshold} "
           f"(target precision {settings.target_precision} {'reached' if challenger.target_reached else 'NOT reached'})")
     print(_metrics_table({"champion": old.metrics, "challenger": challenger.metrics}))
@@ -162,7 +182,8 @@ def _train(client, catalog, embedder, champion: LinearModel, registry: Registry,
             "metrics": challenger.metrics, "target_precision": settings.target_precision,
             "target_reached": challenger.target_reached,
             "champion": {"version": champion.version, "metrics": old.metrics},
-            "decision": decision.reasons, "win_share": decision.win_share}, decision.promote)
+            "decision": decision.reasons, "win_share": decision.win_share,
+            "evaluation_rows": outcome.evaluation_rows}, decision.promote)
     return 0
 
 
@@ -170,14 +191,18 @@ def _evaluate(client, catalog: Catalog, registry: Registry) -> int:
     print("held-out metrics per version (group cross-validation at training time):")
     rows = {e["version"] + f" [{e['status']}]": e["metrics"] for e in registry.entries()}
     print(_metrics_table(rows) if rows else "  no trained versions yet (version 0 = cold start)")
-    print("\nlive precision per version (reviewer decisions on its suggestions; exploration counted separately):")
-    live = defaultdict(lambda: {"regular": [0, 0], "exploration": [0, 0]})
+    print("\nlive precision per version (reviewer decisions on its suggestions; exploration separately; the audit "
+          "sample is the unbiased estimate):")
+    live = defaultdict(lambda: {"regular": [0, 0], "exploration": [0, 0], "audit sample": [0, 0]})
     for e in client.training_examples():
         version = (e.get("suggestion") or {}).get("modelVersion")
         if version is None:
             continue
-        kind = "exploration" if any(f.startswith(EXPLORATION_PREFIX) for f in e.get("flags") or []) else "regular"
+        flags = e.get("flags") or []
+        kind = "exploration" if any(f.startswith(EXPLORATION_PREFIX) for f in flags) else "regular"
         live[version][kind][0 if e["status"] == "approved" else 1] += 1
+        if any(f.startswith(AUDIT_PREFIX) for f in flags):     # also counted above; unbiased estimate of precision
+            live[version]["audit sample"][0 if e["status"] == "approved" else 1] += 1
     for version, kinds in sorted(live.items()):
         parts = []
         for kind, (approved, rejected) in kinds.items():
@@ -199,6 +224,37 @@ def _metrics_table(rows: dict[str, dict]) -> str:
     for name, m in rows.items():
         lines.append(f"  {name:<34}" + "".join(f"{'-' if m.get(k) is None else m[k]:>10}" for k in keys))
     return "\n".join(lines)
+
+
+def _simulate(args, settings: Settings) -> int:
+    world = json.loads(Path(args.world).read_text(encoding="utf-8"))
+    if world.get("synthetic") is not True:
+        print("refused: the simulation only runs on the SYNTHETIC learning-demo world", file=sys.stderr)
+        return 3
+    embedder = _embedder(settings)
+    print(simulation.BANNER)
+    results = []
+    for strategy in (STRATEGIES if args.strategy == "all" else (args.strategy,)):
+        params = simulation.Params(rounds=args.rounds, budget=args.budget, strategy=strategy, noise=args.noise,
+                                   design=args.design,
+                                   held_out=args.held_out, seed=settings.seed, top_k=settings.suggest_top_k,
+                                   retrieve_k=settings.retrieve_k, exploration_share=settings.exploration_share,
+                                   exploration_max=settings.exploration_max, target_precision=settings.target_precision,
+                                   min_labels=settings.min_labels, min_per_class=settings.min_per_class,
+                                   min_gain=settings.promotion_min_gain, cold_threshold=settings.cold_start_threshold)
+        for r in simulation.run(world, embedder, params):
+            results.append(r)
+            print(f"{r.strategy:<11} round {r.round}: {r.decisions:>3} decisions, champion {r.champion:<22} "
+                  f"{r.event:<34} held-out: {r.suggested:>3} suggested, precision {_f(r.precision)}, "
+                  f"recall {_f(r.recall)}, AP {_f(r.average_precision)}, Brier {_f(r.brier)}, "
+                  f"conflicts flagged {r.conflicts_flagged}")
+    report = simulation.write_reports(results, Path(args.out), params, args.world, embedder.name)
+    print(f"report: {report} (+ simulation.csv)")
+    return 0
+
+
+def _f(v) -> str:
+    return "-" if v is None else f"{v:.3f}"
 
 
 def _models(registry: Registry) -> int:

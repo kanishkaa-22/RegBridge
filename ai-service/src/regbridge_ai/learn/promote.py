@@ -20,13 +20,13 @@ class Decision:
 
 def decide(counts: dict, challenger: dict, champion: dict, groups: np.ndarray, y: np.ndarray,
            p_challenger: np.ndarray, p_champion: np.ndarray, min_labels: int, min_per_class: int, min_gain: float,
-           seed: int) -> Decision:
+           seed: int, what: str = "decisions") -> Decision:
     """All must hold: enough labels, average precision up by min_gain, the challenger wins in >= 80% of bootstrap
     resamples over requirement families, Brier not worse by more than 0.01, precision at the threshold not lower by
     more than 0.02."""
     reasons, ok = [], True
     if counts["total"] < min_labels or counts["positive"] < min_per_class or counts["negative"] < min_per_class:
-        return Decision(False, [f"not enough decisions: {counts['total']} ({counts['positive']} approved, "
+        return Decision(False, [f"not enough {what}: {counts['total']} ({counts['positive']} approved, "
                                 f"{counts['negative']} rejected); need {min_labels} with {min_per_class} of each"])
     ap_new, ap_old = challenger["average_precision"], champion["average_precision"]
     gain = (ap_new or 0) - (ap_old or 0)

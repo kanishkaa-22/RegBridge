@@ -24,8 +24,10 @@ class Settings(BaseSettings):
     suggest_top_k: int = 3
     cold_start_threshold: float = 0.5    # until a trained model sets its own threshold (step 3)
 
-    # learning (step 3)
+    # learning
     model_dir: Path = Path("models")
+    recipe: str = "anchored"             # anchored (cold start + corrections, the fix) or lr (the first design)
+    audit_share: float = 0.2             # random audit sample per run; promotion is judged on its decisions only
     target_precision: float = 0.8
     exploration_share: float = 0.1
     exploration_max: int = 10
