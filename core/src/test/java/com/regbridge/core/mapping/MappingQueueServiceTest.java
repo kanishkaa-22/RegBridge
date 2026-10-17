@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -127,7 +129,7 @@ class MappingQueueServiceTest {
 	@Test
 	void defaultSortIsOldestFirstThenHighestConfidenceThenId() {
 		ArgumentCaptor<SortOptions.Resolved> sort = ArgumentCaptor.forClass(SortOptions.Resolved.class);
-		when(mappingQueries.queue(eq(MappingStatus.pending), sort.capture(), any()))
+		when(mappingQueries.queue(eq(MappingStatus.pending), isNull(), sort.capture(), any()))
 				.thenReturn(new PageImpl<>(List.of(), FIRST_PAGE, 0));
 
 		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending, FIRST_PAGE);
@@ -196,7 +198,7 @@ class MappingQueueServiceTest {
 	}
 
 	private void givenQueue(MappingStatus status, List<MappingQueueRow> rows, Pageable pageable, long total) {
-		when(mappingQueries.queue(eq(status), any(), any())).thenReturn(new PageImpl<>(rows, pageable, total));
+		when(mappingQueries.queue(eq(status), isNull(), any(), any())).thenReturn(new PageImpl<>(rows, pageable, total));
 	}
 
 	private static MappingQueueRow rowWithSection(String section) {
@@ -204,5 +206,21 @@ class MappingQueueServiceTest {
 				new BigDecimal("0.800"), null, null, null,
 				"SYN-IRA/REG/2025/03", section, "text", true,
 				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID);
+	}
+
+	@Test
+	void flagFilterIsTrimmedAndBlankOrTooLongIs400WithoutAQuery() {
+		when(mappingQueries.queue(eq(MappingStatus.pending), eq("audit"), any(), any()))
+				.thenReturn(new PageImpl<>(List.of(), FIRST_PAGE, 0));
+
+		service.listByStatus(MappingStatus.pending, "  audit ", FIRST_PAGE);
+
+		verify(mappingQueries).queue(eq(MappingStatus.pending), eq("audit"), any(), any());
+		assertThatThrownBy(() -> service.listByStatus(MappingStatus.pending, "   ", FIRST_PAGE))
+				.isInstanceOf(InvalidInputException.class)
+				.hasMessage("Parameter 'flag' must be 1 to 200 characters (a flag prefix, e.g. audit).");
+		assertThatThrownBy(() -> service.listByStatus(MappingStatus.pending, "a".repeat(201), FIRST_PAGE))
+				.isInstanceOf(InvalidInputException.class);
+		verifyNoMoreInteractions(mappingQueries);
 	}
 }

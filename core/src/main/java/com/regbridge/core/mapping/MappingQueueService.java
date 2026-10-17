@@ -3,6 +3,7 @@ package com.regbridge.core.mapping;
 import java.util.List;
 import java.util.UUID;
 
+import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
@@ -36,10 +37,26 @@ public class MappingQueueService {
 		this.mappingQueries = mappingQueries;
 	}
 
+	static final int MAX_FLAG_FILTER_LENGTH = 200;
+
 	/** One page of the review queue for a status. */
 	public PageResponse<MappingQueueItem> listByStatus(MappingStatus status, Pageable pageable) {
+		return listByStatus(status, null, pageable);
+	}
+
+	/**
+	 * One page of the review queue for a status; with flag, only mappings having a flag that starts with it (e.g.
+	 * flag=audit: the AI's random audit sample, which reviewers decide first). Blank or longer than 200 = 400.
+	 */
+	public PageResponse<MappingQueueItem> listByStatus(MappingStatus status, String flag, Pageable pageable) {
+		String prefix = flag == null ? null : flag.strip();
+		if (prefix != null && (prefix.isEmpty() || prefix.length() > MAX_FLAG_FILTER_LENGTH)) {
+			throw new InvalidInputException("Parameter 'flag' must be 1 to %d characters (a flag prefix, e.g. audit)."
+					.formatted(MAX_FLAG_FILTER_LENGTH));
+		}
 		SortOptions.Resolved sort = SORT.resolve(pageable.getSort());
-		Page<MappingQueueItem> page = mappingQueries.queue(status, sort, pageable).map(MappingQueueService::toItem);
+		Page<MappingQueueItem> page = mappingQueries.queue(status, prefix, sort, pageable)
+				.map(MappingQueueService::toItem);
 		return PageResponse.of(page, sort.applied());
 	}
 

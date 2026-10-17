@@ -1,5 +1,6 @@
 package com.regbridge.core.mapping;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,10 +28,30 @@ public class MappingQueries {
 
 	/** One page of the review queue for a status. */
 	public Page<MappingQueueRow> queue(MappingStatus status, SortOptions.Resolved sort, Pageable pageable) {
-		return PagedQueries.jpql(entityManager,
-				MappingRepository.QUEUE_SELECT + "where m.status = :status\n" + sort.orderBy(),
-				"select count(m) from Mapping m where m.status = :status",
-				Map.of("status", status), MappingQueueRow.class, pageable);
+		return queue(status, null, sort, pageable);
+	}
+
+	/**
+	 * One page of the review queue for a status, optionally only mappings with a flag that starts with flagPrefix
+	 * (e.g. "audit" for the AI's audit sample). The prefix is matched literally: LIKE wildcards in it are escaped.
+	 */
+	public Page<MappingQueueRow> queue(MappingStatus status, String flagPrefix, SortOptions.Resolved sort,
+			Pageable pageable) {
+		String where = "where m.status = :status\n";
+		Map<String, Object> parameters = new HashMap<>(Map.of("status", status));
+		if (flagPrefix != null) {
+			// unnest over another entity's column must be a lateral join (Hibernate 7 set-returning function)
+			where += "and exists (select 1 from Mapping x join lateral unnest(x.flags) f where x.id = m.id\n"
+					+ "    and cast(f as String) like :flagPrefix escape '!')\n";
+			parameters.put("flagPrefix", likePrefix(flagPrefix));
+		}
+		return PagedQueries.jpql(entityManager, MappingRepository.QUEUE_SELECT + where + sort.orderBy(),
+				"select count(m) from Mapping m " + where, parameters, MappingQueueRow.class, pageable);
+	}
+
+	/** "50%_off!" -> "50!%!_off!!%": the text matched literally, followed by anything. */
+	static String likePrefix(String prefix) {
+		return prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
 	}
 
 	/** One mapping in the queue shape. */

@@ -41,13 +41,14 @@ public class MappingController {
 	}
 
 	/**
-	 * GET /api/mappings?status=pending|approved|rejected&page=&size=&sort=
-	 * (default pending; unknown status = 400). Returns one page (PageResponse).
+	 * GET /api/mappings?status=pending|approved|rejected&flag=&page=&size=&sort=
+	 * (default pending; unknown status = 400). flag: only mappings with a flag starting with it, e.g. flag=audit for
+	 * the AI's audit sample (reviewers decide those first). Returns one page (PageResponse).
 	 */
 	@GetMapping
 	public PageResponse<MappingQueueItem> list(@RequestParam(defaultValue = "pending") MappingStatus status,
-			Pageable pageable) {
-		return mappingQueueService.listByStatus(status, pageable);
+			@RequestParam(required = false) String flag, Pageable pageable) {
+		return mappingQueueService.listByStatus(status, flag, pageable);
 	}
 
 	/** GET /api/mappings/{id}: one mapping (404 Problem Details if unknown). */

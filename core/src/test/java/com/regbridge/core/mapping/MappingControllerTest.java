@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -195,7 +196,7 @@ class MappingControllerTest {
 
 	@Test
 	void queueReturnsThePageObjectNotABareArray() throws Exception {
-		when(queueService.listByStatus(eq(MappingStatus.approved), any())).thenReturn(new PageResponse<>(
+		when(queueService.listByStatus(eq(MappingStatus.approved), isNull(), any())).thenReturn(new PageResponse<>(
 				List.of(approvedItem()), 0, 20, 1, 1, false, List.of("createdAt,asc", "confidence,desc", "id,asc")));
 
 		mvc.perform(get("/api/mappings").param("status", "approved"))
@@ -213,7 +214,7 @@ class MappingControllerTest {
 	@Test
 	void queuePagingParametersReachTheServiceAndSizeIsCappedAt100() throws Exception {
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-		when(queueService.listByStatus(eq(MappingStatus.pending), pageable.capture()))
+		when(queueService.listByStatus(eq(MappingStatus.pending), isNull(), pageable.capture()))
 				.thenReturn(new PageResponse<>(List.of(), 3, 100, 0, 0, false, List.of("id,asc")));
 
 		mvc.perform(get("/api/mappings").param("page", "3").param("size", "500").param("sort", "confidence,desc"))
@@ -225,12 +226,12 @@ class MappingControllerTest {
 	@Test
 	void queueDefaultsToPage0Size20() throws Exception {
 		ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-		when(queueService.listByStatus(eq(MappingStatus.pending), pageable.capture()))
+		when(queueService.listByStatus(eq(MappingStatus.pending), isNull(), pageable.capture()))
 				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0, false, List.of("id,asc")));
 
 		mvc.perform(get("/api/mappings")).andExpect(status().isOk());
 
-		verify(queueService).listByStatus(eq(MappingStatus.pending), any());
+		verify(queueService).listByStatus(eq(MappingStatus.pending), isNull(), any());
 		assertThat(pageable.getValue().getPageNumber()).isZero();
 		assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
 		assertThat(pageable.getValue().getSort().isUnsorted()).isTrue();
@@ -462,5 +463,16 @@ class MappingControllerTest {
 				List.of("number_mismatch: 15 days vs 14 days"),
 				new MappingQueueItem.SuggestionRef(UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2"),
 						"synthetic-mapper", "0.1"));
+	}
+
+	@Test
+	void flagFilterReachesTheService() throws Exception {
+		when(queueService.listByStatus(eq(MappingStatus.pending), eq("audit"), any()))
+				.thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0, false, List.of("id,asc")));
+
+		mvc.perform(get("/api/mappings").param("flag", "audit"))
+				.andExpect(status().isOk());
+
+		verify(queueService).listByStatus(eq(MappingStatus.pending), eq("audit"), any());
 	}
 }

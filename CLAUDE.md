@@ -184,7 +184,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   >= 30 audit decisions with >= 8 of each, average precision +0.01, wins >= 80% of 200 bootstrap resamples over
   families, Brier not worse by > 0.01, precision at threshold not lower by > 0.02. Why: the simulation showed that
   judging promotion on all decisions under the uncertainty review order promoted a much worse model (selection bias).
-  Reviewers should decide audit items first (a queue filter on the audit flag is a backend follow-up). Models in REGBRIDGE_AI_MODEL_DIR (models/,
+  Reviewers decide audit items first: GET /api/mappings?status=pending&flag=audit, then the rest of the queue in
+  any order (e.g. sort=uncertainty,desc). Promotion relies on this: if audit items wait while others are decided, the
+  evaluation sample shrinks, and a reviewer choosing which audit items to decide would bias it again. Models in REGBRIDGE_AI_MODEL_DIR (models/,
   git-ignored; JSON, no pickle): one champion, earlier ones retired, losers rejected. A model is never used on the
   other data kind (synthetic vs real).
 - Exploration: per run 10% of the regular suggestions (rounded up, at least 1 when any candidate qualifies, at most
@@ -287,6 +289,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   ones marked; a withdrawal doesn't change decidedAt, so refetch this list in full). Queue sort key
   uncertainty = 0.5 - |confidence - 0.5| (sort=uncertainty,desc: most informative first); queue items carry
   requirement.id and artifact.id (for the AI service's existing-pair check and for UI links)
+- Queue flag filter: GET /api/mappings?status=pending&flag=audit lists only mappings with a flag starting with the
+  given text (any of the mapping's flags; matched literally: LIKE wildcards % _ ! in the filter are escaped; trimmed;
+  1 to 200 characters, else 400); combines with status, sort and paging; still 1 or 2 statements
 - regbridge (real data) is still empty
 - AI service step 2: ai-service/ with retrieval, cold-start ranker, flags, rationale, CLI (suggest, explain)
 - AI service step 3: learning loop (train, evaluate, models; calibration, champion/challenger, exploration)
