@@ -277,7 +277,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   ai-service's environment (REGBRIDGE_AI_API_KEY or its git-ignored .env); it is shown only once and stored only as
   SHA-256. Rotate before it expires (180 days).
 - Users are managed by admins (/api/admin/users): never deleted (deactivated); a password reset, role change,
-  deactivation, own password change or lockout ends the user's sessions (SessionRegistry); nobody demotes or
+  deactivation or own password change ends the user's sessions (SessionRegistry); a lockout only blocks new logins
+  (open sessions stay, so someone typing wrong passwords for a reviewer's email can't log them out); nobody demotes or
   deactivates the last active admin, an admin never deactivates themselves; every change is audited with the admin
   as actor (the audit actor always comes from the authenticated user).
 - Role matrix (AccessRules; SecurityMatrixTest holds the same table independently and checks every endpoint found
@@ -410,7 +411,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   server.
 - Sessions and the login rate limit are in memory, per app instance: a restart logs everyone out, and more than
   one instance needs shared sessions (e.g. Spring Session JDBC) and a shared limit. The rate limit uses the TCP
-  peer address; behind a reverse proxy it must trust that proxy's X-Forwarded-For (server.forward-headers-strategy).
+  peer address and never X-Forwarded-For (server.forward-headers-strategy: none, pinned); behind a reverse proxy,
+  switch to NATIVE with server.tomcat.remoteip.internal-proxies naming exactly that proxy.
 - AI accuracy per model version (approved vs rejected per run, confidence calibration) is not exposed
   yet; the data is there (mapping.suggestion_run_id -> suggestion_run.model_name / model_version).
 - Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is

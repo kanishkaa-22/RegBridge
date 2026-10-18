@@ -23,8 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  * <li>Every failure is the same 401 (LoginFailedException); unknown emails and accounts without a password still
  * get a BCrypt check against a dummy hash, so the response time doesn't tell whether an account exists.</li>
- * <li>Lockout: after max-failed-logins wrong passwords in a row the account is locked for lockout-duration (and its
- * sessions end); attempts while locked are refused without counting. A successful login resets the count.</li>
+ * <li>Lockout: after max-failed-logins wrong passwords in a row the account is locked for lockout-duration: new
+ * logins are refused, but sessions already open stay (anyone can type wrong passwords for someone else's email,
+ * and that must not log the real user out). Attempts while locked are refused without counting. A successful
+ * login resets the count.</li>
  * <li>Failures commit (noRollbackFor), so the count survives the 401.</li>
  * <li>A synthetic account can never log in where the database holds real data.</li>
  * </ul>
@@ -127,9 +129,9 @@ public class LoginService {
 
 	private void wrongPassword(UserAccount account, Instant now) {
 		if (account.recordFailedLogin(now, maxFailures, lockout)) {
+			// no session ends here: a lockout only stops new logins (see the class comment)
 			log.warn("User {} locked until {} after {} wrong passwords", account.getId(), account.getLockedUntil(),
 					maxFailures);
-			sessions.endSessionsAfterCommit(account.getId());
 		}
 	}
 

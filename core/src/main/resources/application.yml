@@ -47,6 +47,10 @@ spring:
 # (browsers treat http://localhost as secure, so the demo and the Vite proxy still work), SameSite=Lax; the session
 # ends after 30 minutes without a request.
 server:
+  # Never take the client address from X-Forwarded-For / Forwarded (the login rate limit uses it). Pinned, because
+  # Spring Boot turns header handling on by itself when it detects a cloud platform. Behind a trusted reverse proxy:
+  # NATIVE plus server.tomcat.remoteip.internal-proxies set to exactly that proxy.
+  forward-headers-strategy: none
   servlet:
     session:
       timeout: 30m

@@ -14,7 +14,10 @@ import org.springframework.stereotype.Component;
 /**
  * Per-IP limit on login attempts (successful or not): at most N in any rolling minute. Besides the per-account
  * lockout, this slows down guessing across many accounts from one address. In memory, per app instance (like the
- * sessions). The client address is the TCP peer (request.getRemoteAddr()); forwarded headers are not trusted.
+ * sessions). The client address is the TCP peer (request.getRemoteAddr()). Forwarded headers (X-Forwarded-For,
+ * Forwarded) are never trusted: server.forward-headers-strategy is pinned to none, so neither Tomcat nor Spring
+ * rewrites the address from them (Spring Boot would otherwise switch it on by itself on a detected cloud platform).
+ * Behind a reverse proxy, every client would share the proxy's address: configure that proxy as trusted first.
  */
 @Component
 public class LoginRateLimiter {

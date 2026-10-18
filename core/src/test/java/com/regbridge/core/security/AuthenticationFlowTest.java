@@ -115,9 +115,10 @@ class AuthenticationFlowTest {
 	}
 
 	@Test
-	void fiveWrongPasswordsLockTheAccountAndAnAdminCanUnlockIt() {
+	void fiveWrongPasswordsBlockNewLoginsButKeepOpenSessionsAndAnAdminCanUnlock() {
 		Created user = createUser("reviewer");
 		String password = changeTemporaryPassword(user);
+		Session working = logins.login(user.email(), password);   // the real user, already at work
 		for (int i = 0; i < 4; i++) {
 			failedLogin(user.email(), "not the password " + i);
 		}
@@ -127,6 +128,11 @@ class AuthenticationFlowTest {
 		assertThat(locked.get("locked").asBoolean()).isTrue();
 		assertThat(locked.get("failedLoginCount").asInt()).isZero();
 		failedLogin(user.email(), password);   // even the right password, while locked
+		// someone else's wrong passwords must not log the real user out: the open session still works, writes too
+		JsonNode me = body(send("GET", "/api/auth/me", null, working.headers()));
+		assertThat(me.get("id").asString()).isEqualTo(user.id().toString());
+		assertThat(send("GET", "/api/mappings", null, working.headers()).statusCode()).isEqualTo(200);
+		assertProblem(send("POST", "/api/mappings", "{}", working.headers()), 400, "invalid-input");
 
 		assertThat(send("POST", "/api/admin/users/" + user.id() + "/unlock", null, admin.headers()).statusCode())
 				.isEqualTo(200);
