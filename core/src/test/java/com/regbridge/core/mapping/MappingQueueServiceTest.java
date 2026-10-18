@@ -59,7 +59,7 @@ class MappingQueueServiceTest {
 				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, true,
 				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true,
 				"Synthetic AI service", null, null, "CVP-G01 requires a surveyor within 72 hours.",
-				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID);
+				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID, null);
 		givenQueue(MappingStatus.pending, List.of(row));
 
 		PageResponse<MappingQueueItem> page = service.listByStatus(MappingStatus.pending, FIRST_PAGE);
@@ -102,7 +102,7 @@ class MappingQueueServiceTest {
 				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", false,
 				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false,
 				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.", null, null, null, null,
-				null, null, REQUIREMENT_ID, ARTIFACT_ID);
+				null, null, REQUIREMENT_ID, ARTIFACT_ID, null);
 		givenQueue(MappingStatus.rejected, List.of(row));
 
 		MappingQueueItem item = service.listByStatus(MappingStatus.rejected, FIRST_PAGE).items().getFirst();
@@ -205,7 +205,7 @@ class MappingQueueServiceTest {
 		return new MappingQueueRow(UUID.randomUUID(), MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.800"), null, null, null,
 				"SYN-IRA/REG/2025/03", section, "text", true,
-				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID);
+				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID, null);
 	}
 
 	@Test

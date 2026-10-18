@@ -104,6 +104,7 @@ public class MappingQueueService {
 						row.artifactTitle()),
 				row.synthetic(),
 				row.createdByName(),
+				row.createdById(),
 				row.note(),
 				row.carriedForwardFrom(),
 				row.rationale(),

@@ -37,5 +37,6 @@ public record MappingQueueRow(
 		String modelName,
 		String modelVersion,
 		UUID requirementId,
-		UUID artifactId) {
+		UUID artifactId,
+		UUID createdById) {
 }

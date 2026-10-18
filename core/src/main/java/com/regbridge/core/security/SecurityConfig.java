@@ -26,7 +26,12 @@ import org.springframework.security.web.context.RequestAttributeSecurityContextR
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
@@ -53,7 +58,14 @@ public class SecurityConfig {
 	static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
 			+ "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
 			+ "frame-ancestors 'none'";
+	/**
+	 * Swagger UI's own bundle inserts a style element; on its pages only, inline styles are allowed (scripts stay
+	 * 'self'). The docs are for logged-in people only, and the app's pages keep the strict policy.
+	 */
+	static final String SWAGGER_CSP = CSP.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
 	static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+
+	private static final RequestMatcher SWAGGER_UI = PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui/**");
 
 	@Bean
 	SecurityFilterChain api(HttpSecurity http, SecurityProblems problems, CookieCsrfTokenRepository csrfTokens,
@@ -72,7 +84,10 @@ public class SecurityConfig {
 						.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
 						.deleteCookies(SESSION_COOKIE))
 				.headers(headers -> headers
-						.contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+						.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(SWAGGER_UI),
+								new ContentSecurityPolicyHeaderWriter(CSP)))
+						.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(SWAGGER_UI,
+								new ContentSecurityPolicyHeaderWriter(SWAGGER_CSP)))
 						.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
 						.permissionsPolicyHeader(permissions -> permissions.policy(PERMISSIONS_POLICY)))
 				.exceptionHandling(errors -> errors

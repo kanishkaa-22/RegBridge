@@ -1,4 +1,5 @@
-"""Test setup: no network (any socket connect fails the test), the model hub offline, and the seed fixture."""
+"""Test setup: no network (any socket connect fails the test), the model hub offline, no local settings, and the seed
+fixture."""
 import datetime as dt
 import json
 import os
@@ -25,6 +26,17 @@ def no_network(monkeypatch):
         raise NetworkDisabled("tests must not use the network (mock the backend with respx)")
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_local_settings(monkeypatch):
+    """Tests never read the developer's settings: no ai-service/.env, no REGBRIDGE_AI_* environment variables.
+    A test that needs a setting sets it itself (monkeypatch.setenv)."""
+    from regbridge_ai.config import Settings
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    for name in list(os.environ):
+        if name.startswith("REGBRIDGE_AI_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(scope="session")

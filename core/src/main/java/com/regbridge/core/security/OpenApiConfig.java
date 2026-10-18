@@ -1,18 +1,35 @@
 package com.regbridge.core.security;
 
+import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
+
+import com.fasterxml.jackson.databind.JavaType;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
+import org.springdoc.core.customizers.PropertyCustomizer;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,13 +42,23 @@ import org.springframework.http.HttpMethod;
 @Configuration
 public class OpenApiConfig {
 
+	static {
+		// the logged-in user (@AuthenticationPrincipal) is not a request parameter; flat parameter objects would
+		// otherwise list its fields as query parameters
+		SpringDocUtils.getConfig().addRequestWrapperToIgnore(AuthenticatedUser.class);
+	}
+
 	static final String SESSION = "session";
 	static final String CSRF = "csrf";
 	static final String API_KEY = "apiKey";
 
+	static final String PROBLEM = "ProblemDetail";
+
 	@Bean
 	OpenAPI regbridgeOpenApi() {
 		return new OpenAPI()
+				// a relative server, so the description is the same wherever it is generated (the UI's snapshot)
+				.servers(List.of(new Server().url("/")))
 				.info(new Info().title("RegBridge API").version("v1").description("""
 						Compliance mapping for Indian general insurance (IRDAI). People log in with POST \
 						/api/auth/login (session cookie REGBRIDGE_SESSION) and send the XSRF-TOKEN cookie's value in \
@@ -49,6 +76,110 @@ public class OpenApiConfig {
 								.description("Service accounts only: rbk_<key id>_<secret>.")));
 	}
 
+	/** Added by the customizer that references it: springdoc drops schemas it thinks are unused before that. */
+	private static Schema<?> problemSchema() {
+		return new ObjectSchema()
+				.description("Problem Details (RFC 9457). Some types add members, e.g. mappingId, reviewedBy, "
+						+ "retryAfterSeconds.")
+				.addProperty("type", new StringSchema().example("urn:regbridge:problem:mapping-already-decided"))
+				.addProperty("title", new StringSchema())
+				.addProperty("status", new IntegerSchema())
+				.addProperty("detail", new StringSchema())
+				.addProperty("instance", new StringSchema())
+				.additionalProperties(true)
+				.required(List.of("type", "title", "status"));
+	}
+
+	/**
+	 * Stable operation ids: controller + method, e.g. mappingApprove, userAdminCreate. Springdoc's default (list,
+	 * list_1, ...) depends on scan order, which would make the committed snapshot flaky.
+	 */
+	@Bean
+	OperationCustomizer stableOperationIds() {
+		return (operation, handlerMethod) -> {
+			String controller = handlerMethod.getBeanType().getSimpleName().replace("Controller", "");
+			String method = handlerMethod.getMethod().getName();
+			operation.setOperationId(Character.toLowerCase(controller.charAt(0)) + controller.substring(1)
+					+ Character.toUpperCase(method.charAt(0)) + method.substring(1));
+			return operation;
+		};
+	}
+
+	/**
+	 * Honest types for the generated client. Every property is always present in the JSON (Jackson writes nulls), so
+	 * all are required; a value may be null unless it is a primitive, an enum, a list or an id (records here never
+	 * hold null there). List elements are never null (allPropertiesRequired). Request bodies get the same treatment:
+	 * send null for what you leave out.
+	 */
+	@Bean
+	PropertyCustomizer nullableReferences() {
+		return (property, type) -> {
+			Class<?> raw = rawClass(type.getType());
+			if (raw == null || raw.isPrimitive() || raw.isEnum() || raw.isArray()
+					|| Collection.class.isAssignableFrom(raw) || "id".equals(type.getPropertyName())) {
+				return property;
+			}
+			if (property.get$ref() != null) {
+				Schema<Object> nullType = new Schema<>();
+				nullType.addType("null");
+				return new Schema<>().anyOf(List.of(new Schema<>().$ref(property.get$ref()), nullType));
+			}
+			if (property.getTypes() != null && !property.getTypes().isEmpty()) {
+				property.addType("null");
+			}
+			else if (property.getType() != null) {
+				property.setTypes(new LinkedHashSet<>(List.of(property.getType(), "null")));
+			}
+			return property;
+		};
+	}
+
+	@Bean
+	OpenApiCustomizer allPropertiesRequired() {
+		return openApi -> {
+			if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+				return;
+			}
+			openApi.getComponents().getSchemas().forEach((name, schema) -> {
+				if (!PROBLEM.equals(name) && schema.getProperties() != null && !schema.getProperties().isEmpty()) {
+					schema.setRequired(new ArrayList<>(new TreeSet<>(schema.getProperties().keySet())));
+					for (Object property : schema.getProperties().values()) {
+						nonNullItems((Schema<?>) property);
+					}
+				}
+			});
+		};
+	}
+
+	/** The elements of a list are never null (the property customizer also reaches them; undo it there). */
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private static void nonNullItems(Schema property) {
+		Schema items = property.getItems();
+		if (items == null) {
+			return;
+		}
+		if (items.getAnyOf() != null) {
+			List<Schema> withoutNull = ((List<Schema>) items.getAnyOf()).stream()
+					.filter(option -> option.getTypes() == null || !option.getTypes().contains("null")).toList();
+			if (withoutNull.size() == 1) {
+				property.setItems(withoutNull.getFirst());
+			}
+		}
+		else if (items.getTypes() != null) {
+			items.getTypes().remove("null");
+		}
+	}
+
+	private static Class<?> rawClass(Type type) {
+		if (type instanceof Class<?> c) {
+			return c;
+		}
+		if (type instanceof JavaType javaType) {
+			return javaType.getRawClass();
+		}
+		return null;
+	}
+
 	/** Adds "Allowed callers: ..." and the matching security requirements to every operation. */
 	@Bean
 	OpenApiCustomizer accessRulesInDescriptions() {
@@ -56,12 +187,17 @@ public class OpenApiConfig {
 			if (openApi.getPaths() == null) {
 				return;
 			}
+			openApi.getComponents().addSchemas(PROBLEM, problemSchema());
 			openApi.getPaths().forEach((path, item) -> operations(item).forEach((method, operation) -> {
 				Optional<AccessRules.Rule> rule = AccessRules.find(HttpMethod.valueOf(method.name()), path);
 				String allowed = rule.map(AccessRules.Rule::describe).orElse("nobody (no rule: denied by default)");
 				String description = operation.getDescription() == null ? "" : operation.getDescription() + "\n\n";
 				operation.setDescription(description + "**Allowed callers:** " + allowed + ".");
 				operation.setSecurity(rule.map(OpenApiConfig::security).orElse(List.of()));
+				// every error is a Problem Detail (generated clients then type the error body)
+				operation.getResponses().addApiResponse("4XX", new ApiResponse().description("Problem Details")
+						.content(new Content().addMediaType("application/problem+json", new MediaType()
+								.schema(new Schema<>().$ref("#/components/schemas/" + PROBLEM)))));
 			}));
 		};
 	}

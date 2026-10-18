@@ -112,6 +112,12 @@ def test_every_backend_command_needs_the_api_key(backend, capsys, monkeypatch, c
     assert "REGBRIDGE_AI_API_KEY is not set" in capsys.readouterr().err
 
 
+def test_a_local_env_file_never_leaks_into_the_tests(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("REGBRIDGE_AI_API_KEY=from-a-local-file\n", encoding="utf-8")
+    assert cli.Settings().api_key is None
+
+
 def test_the_api_key_is_never_printed(monkeypatch):
     monkeypatch.setenv("REGBRIDGE_AI_API_KEY", KEY)
     settings = cli.Settings()

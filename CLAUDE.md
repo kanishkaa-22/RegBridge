@@ -11,6 +11,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Schema changes: Flyway migrations only (V1__..., V2__...); never edit an applied migration
 - AI service: Python 3.14 project in ai-service/ (see "AI service" below); it calls the backend over HTTP.
   A FastAPI endpoint comes only when the backend needs to call the service
+- Reviewer UI: React + TypeScript + Vite in ui/ (see "UI" below), served by Spring Boot from the same origin
 
 ## Data model
 - Regulation: parent of requirements (e.g. an IRDAI regulation or master circular), with source_snapshot recording what was retrieved and when
@@ -242,6 +243,38 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   embedder, seed fixture); pytest -m model runs the real-model tests offline from the cache. The coding rules below
   apply (every regex has matching and non-matching tests; tests/test_hygiene.py is the SourceHygieneTest counterpart).
 
+## UI (ui/)
+- React 19 + TypeScript 5.9 + Vite 8, Mantine 9 (components), TanStack Query 5, React Router 8, openapi-fetch +
+  openapi-react-query; tests Vitest + Testing Library + MSW (fake backend). Exact versions in ui/package.json, each
+  at least two weeks old when chosen; Node 24 (TypeScript 7 is not used yet: openapi-typescript and typescript-eslint
+  need 5.x; jsdom 29, as 30 needs Node 24.15).
+- No hand-written API types: ui/openapi.json is a committed copy of GET /v3/api-docs, src/api/schema.d.ts is generated
+  from it (npm run gen; never edit it). OpenApiSnapshotTest (backend) fails when the copy is stale; after an API change:
+  .\mvnw.cmd test -Dtest=OpenApiSnapshotTest "-Dregbridge.openapi.write=true" from core/, then npm run gen in ui/,
+  commit both. The spec is shaped for clients (OpenApiConfig): stable operation ids (controller + method), page / size
+  / sort as query parameters, every property required (Jackson always writes it), null only where a value can be null
+  (everything but primitives, enums, lists and id), Problem Details on 4XX; the logged-in user is never a parameter.
+- src/api/client.ts is the only way to the backend: same origin; adds X-XSRF-TOKEN (from the XSRF-TOKEN cookie) to
+  every write, retries a write once after csrf-invalid with a fresh token, and turns a 401 (other than /api/auth/me and
+  /login) into "session ended" (back to the login page with the server's reason). Errors are shown with ProblemAlert
+  (title + detail of the Problem Detail; never a stack trace or raw response).
+- Auth flow: GET /api/auth/csrf and /api/auth/me on load; RequireAuth sends nobody-logged-in to /login and a
+  temporary password to /change-password; after a password change the server ended the session, so the UI asks for a
+  new login. src/auth/permissions.ts mirrors AccessRules only to show or hide buttons (the server decides).
+- Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
+- CSP: the app's pages allow no inline script or style. Mantine runs with withCssVariables={false} and
+  withGlobalClasses={false} (both come from its static styles.css; default theme, light only); don't use AppShell or
+  responsive style props (they insert style elements). Check with node scripts/csp-check.mjs against a running backend
+  (installed Edge via Playwright; lists every CSP violation). Swagger UI's pages (/swagger-ui/**) allow inline styles
+  (its bundle inserts a style element); scripts stay 'self' everywhere.
+- Development: backend on 8080 (.\mvnw.cmd spring-boot:run from core/), then npm run dev in ui/ -> http://localhost:5173
+  (Vite proxies /api, /v3, /swagger-ui to 8080: one origin, the Secure cookies work on localhost).
+- Built UI in the backend: npm run build:backend (builds and copies dist/ into core/src/main/resources/static/,
+  git-ignored), then start or restart the backend -> http://localhost:8080. Hashed files under /assets/ are cached
+  for a year, index.html is revalidated (SpaWebConfig).
+- Checks before a commit that touches ui/: npm run check (typecheck, lint, tests) besides mvnw clean test and pytest.
+  src/test/hygiene.test.ts is the SourceHygieneTest counterpart; the coding rules below apply to TypeScript too.
+
 ## Coding rules
 - Every regex gets a unit test with matching and non-matching examples: Java (Pattern, replaceAll,
   replaceFirst, matches, split) and SQL (~, regexp_replace, CHECKs with patterns).
@@ -379,6 +412,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U1: ui/ (React + TypeScript + Vite + Mantine), login, CSRF, GET /api/auth/me, forced password change,
+  logout, session-ended handling, ProblemAlert, IST dates; ui/openapi.json + OpenApiSnapshotTest; queue and mapping
+  items carry createdById (the UI disables approve/reject on one's own mappings); asset caching
 - Spring Security step 4: the role matrix (AccessRules, one rule per endpoint, deny by default), SecurityMatrixTest
   (every endpoint x anonymous / viewer / reviewer / admin / service), API docs (springdoc 3.1.1: GET /v3/api-docs,
   /swagger-ui.html; logged-in people only; each operation lists its allowed callers)
@@ -427,8 +463,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   import is confirmed; per-section effective dates are not modelled yet.
 - Verbatim text is checked by the confirming reviewer against the document; automatic text extraction
   and an "is this text in the document?" check come with the AI service.
-- The OpenAPI description is generated on demand (GET /v3/api-docs); no committed copy and no test that a committed
-  copy is current (a staleness test) yet. Add one when a client is generated from the spec.
-- The API docs are for logged-in people, but there is no login page yet: until the UI has one, read them after
-  logging in with curl (or in the browser once the UI logs in). Swagger UI's page loads only its own files (fits the
-  CSP); if a browser shows CSP errors there, relax the policy for /swagger-ui/** only.
+- The UI is built and copied by an npm script (npm run build:backend); a Maven profile (e.g. -Pui with
+  frontend-maven-plugin, Node downloaded into target/) would make one command build the jar with the UI. Not done.
+- The UI bundle is one file (about 520 kB, Vite warns above 500 kB); split by page (dynamic import) once there are
+  more pages.

@@ -1,9 +1,11 @@
 package com.regbridge.core.common.web;
 
 import java.io.IOException;
+import java.time.Duration;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
@@ -21,10 +23,18 @@ public class SpaWebConfig implements WebMvcConfigurer {
 
 	static final String LOCATION = "classpath:/static/";
 
+	/**
+	 * Vite puts every built file except index.html under /assets/ with a content hash in its name, so those can be
+	 * cached for a year; index.html (and the fallback) must be checked again every time, so a new build is seen.
+	 */
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
+		registry.addResourceHandler("/assets/**")
+				.addResourceLocations(LOCATION + "assets/")
+				.setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
 		registry.addResourceHandler("/**")
 				.addResourceLocations(LOCATION)
+				.setCacheControl(CacheControl.noCache())
 				.resourceChain(true)
 				.addResolver(new SpaFallbackResolver());
 	}

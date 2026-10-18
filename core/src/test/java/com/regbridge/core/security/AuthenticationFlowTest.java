@@ -295,7 +295,10 @@ class AuthenticationFlowTest {
 
 		HttpResponse<String> ui = send("GET", "/swagger-ui/index.html", null, viewer.headers());
 		assertThat(ui.statusCode()).isEqualTo(200);
-		assertThat(ui.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.CSP);
+		// Swagger UI's pages only: inline styles allowed (its bundle inserts a style element); scripts stay 'self'
+		assertThat(ui.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.SWAGGER_CSP);
+		assertThat(SecurityConfig.SWAGGER_CSP).contains("style-src 'self' 'unsafe-inline'")
+				.contains("script-src 'self';").doesNotContain("unsafe-eval");
 	}
 
 	@Test

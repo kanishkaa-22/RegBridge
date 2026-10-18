@@ -1,0 +1,6491 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "Compliance mapping for Indian general insurance (IRDAI). People log in with POST /api/auth/login (session cookie REGBRIDGE_SESSION) and send the XSRF-TOKEN cookie's value in the X-XSRF-TOKEN header on every POST; service accounts send X-API-Key. Errors are Problem Details (RFC 9457) with type urn:regbridge:problem:<name>. Each operation lists who may call it.",
+    "title" : "RegBridge API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/admin/api-keys" : {
+      "get" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "apiKeyAdminList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "serviceAccountId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseApiKeyItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "api-key-admin-controller" ]
+      }
+    },
+    "/api/admin/api-keys/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "apiKeyAdminGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiKeyItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "api-key-admin-controller" ]
+      }
+    },
+    "/api/admin/api-keys/{id}/revoke" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "apiKeyAdminRevoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiKeyItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "api-key-admin-controller" ]
+      }
+    },
+    "/api/admin/service-accounts" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "apiKeyAdminCreateServiceAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateServiceAccount"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "api-key-admin-controller" ]
+      }
+    },
+    "/api/admin/service-accounts/{id}/api-keys" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "apiKeyAdminCreateKey",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateApiKey"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "api-key-admin-controller" ]
+      }
+    },
+    "/api/admin/users" : {
+      "get" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseUserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      },
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserWithTemporaryPassword"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/deactivate" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminDeactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/reactivate" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminReactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/reset-password" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminResetPassword",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserWithTemporaryPassword"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/role" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminChangeRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeRoleRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/admin/users/{id}/unlock" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminUnlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAdminItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
+    "/api/applicability" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "applicabilityList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "requirementId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "not_applicable", "withdrawal" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      },
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "applicabilityPropose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProposeApplicabilityRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "applicabilityGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}/carry-forward" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "applicabilityCarryForward",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CarryForwardApplicabilityRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}/confirm" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "applicabilityConfirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewApplicabilityRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}/history" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "applicabilityHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}/reject" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "applicabilityReject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewApplicabilityRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/applicability/{id}/withdraw" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "applicabilityWithdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WithdrawApplicabilityRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApplicabilityItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "applicability-controller" ]
+      }
+    },
+    "/api/artifacts" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "artifactList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "inForceOn",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "includeBody",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseArtifactListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "artifact-controller" ]
+      }
+    },
+    "/api/artifacts/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "artifactDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ArtifactDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "artifact-controller" ]
+      }
+    },
+    "/api/auth/csrf" : {
+      "get" : {
+        "description" : "**Allowed callers:** anyone (no login needed).",
+        "operationId" : "authCsrf",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfInfo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/login" : {
+      "post" : {
+        "description" : "**Allowed callers:** anyone (no login needed).",
+        "operationId" : "authLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/me" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "authMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/password" : {
+      "post" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "authChangePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/coverage" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "coverageList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "asOf",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "covered", "pending", "uncovered", "not_applicable" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "reason",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "hasApprovedMappings",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCoverageCell"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "coverage-controller" ]
+      }
+    },
+    "/api/coverage/summary" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "coverageSummary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "asOf",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverageSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "coverage-controller" ]
+      }
+    },
+    "/api/documents" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "documentUpload",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sourceUrl",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "retrievedAt",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "document-controller" ]
+      }
+    },
+    "/api/documents/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "documentGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "document-controller" ]
+      }
+    },
+    "/api/documents/{id}/content" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "documentContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "document-controller" ]
+      }
+    },
+    "/api/impacts" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "impactList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "requirement_superseded", "artifact_new_version" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "open", "resolved" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "urgency",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "overdue", "due_soon", "upcoming", "no_end_date" ]
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseImpactItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "impact-controller" ]
+      }
+    },
+    "/api/impacts/summary" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "impactSummary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImpactSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "impact-controller" ]
+      }
+    },
+    "/api/imports" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "importList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "documentId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseImportBatchListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      },
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "importCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateImportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportBatchDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "importGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportBatchDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/cancel" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "importCancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportBatchDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/confirm" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "importConfirm",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportBatchDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/history" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "importHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/reject" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "importReject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportBatchDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/mappings" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "mappingList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "pending",
+            "enum" : [ "pending", "approved", "rejected" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "flag",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseMappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      },
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "mappingCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateMappingRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/mappings/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "mappingGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/mappings/{id}/approve" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "mappingApprove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/mappings/{id}/carry-forward" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "mappingCarryForward",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CarryForwardRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/mappings/{id}/history" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "mappingHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/mappings/{id}/reject" : {
+      "post" : {
+        "description" : "**Allowed callers:** reviewer, admin.",
+        "operationId" : "mappingReject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MappingQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "mapping-controller" ]
+      }
+    },
+    "/api/products" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "productList",
+        "parameters" : [ {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseProductListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "product-controller" ]
+      }
+    },
+    "/api/products/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "productDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "product-controller" ]
+      }
+    },
+    "/api/regulations" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "regulationList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "regulator",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "docType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRegulationListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "regulation-controller" ]
+      }
+    },
+    "/api/regulations/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "regulationDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegulationDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "regulation-controller" ]
+      }
+    },
+    "/api/requirements" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "requirementList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "regulationId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "current",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseRequirementListItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "requirement-controller" ]
+      }
+    },
+    "/api/requirements/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "requirementDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RequirementDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "requirement-controller" ]
+      }
+    },
+    "/api/suggestion-runs" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "suggestionRunList",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "model",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "modelVersion",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSuggestionRunSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "suggestion-run-controller" ]
+      },
+      "post" : {
+        "description" : "**Allowed callers:** service.",
+        "operationId" : "suggestionRunSubmit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitSuggestionsRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestionRunResult"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "suggestion-run-controller" ]
+      }
+    },
+    "/api/suggestion-runs/{id}" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "suggestionRunGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestionRunDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "suggestion-run-controller" ]
+      }
+    },
+    "/api/training-examples" : {
+      "get" : {
+        "description" : "**Allowed callers:** service.",
+        "operationId" : "trainingExampleMappings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "decidedAfter",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseTrainingExample"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "training-example-controller" ]
+      }
+    },
+    "/api/training-examples/not-applicable" : {
+      "get" : {
+        "description" : "**Allowed callers:** service.",
+        "operationId" : "trainingExampleNotApplicable",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "decidedAfter",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNotApplicableExample"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "training-example-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ApiKeyItem" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "expiresAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "keyId" : {
+            "type" : [ "string", "null" ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "revokedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "revokedByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "serviceAccountId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "serviceAccountName" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "createdByName", "expiresAt", "id", "keyId", "label", "revokedAt", "revokedByName", "serviceAccountId", "serviceAccountName", "status", "synthetic" ]
+      },
+      "Applicability" : {
+        "type" : "object",
+        "properties" : {
+          "notApplicableWithApprovedMappings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "underReview" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "notApplicableWithApprovedMappings", "underReview" ]
+      },
+      "ApplicabilityDecisionRef" : {
+        "type" : "object",
+        "properties" : {
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "decidedAt", "decidedBy", "id", "reason" ]
+      },
+      "ApplicabilityHistory" : {
+        "type" : "object",
+        "properties" : {
+          "decisionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Event"
+            }
+          }
+        },
+        "required" : [ "decisionId", "events" ]
+      },
+      "ApplicabilityItem" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "carriedForwardFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "not_applicable", "withdrawal" ]
+          },
+          "product" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProductRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reviewComment" : {
+            "type" : [ "string", "null" ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected" ]
+          },
+          "supersedesId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "withdrawal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/WithdrawalRef"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "active", "carriedForwardFrom", "createdAt", "createdBy", "id", "kind", "product", "reason", "requirement", "reviewComment", "reviewedAt", "reviewer", "status", "supersedesId", "synthetic", "withdrawal" ]
+      },
+      "ArtifactDetail" : {
+        "type" : "object",
+        "properties" : {
+          "attributes" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mappings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MappingQueueItem"
+            }
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "productName" : {
+            "type" : [ "string", "null" ]
+          },
+          "storagePath" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Version"
+            }
+          }
+        },
+        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "mappings", "productCode", "productId", "productName", "storagePath", "synthetic", "title", "type", "version", "versions" ]
+      },
+      "ArtifactListItem" : {
+        "type" : "object",
+        "properties" : {
+          "attributes" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "productCode", "productId", "synthetic", "title", "type", "version" ]
+      },
+      "ArtifactRef" : {
+        "type" : "object",
+        "properties" : {
+          "attributes" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineOfBusiness" : {
+            "type" : [ "string", "null" ]
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "lineOfBusiness", "productCode", "productId", "title", "type", "version" ]
+      },
+      "ArtifactSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "id", "productCode", "title", "type", "version" ]
+      },
+      "BatchRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+          }
+        },
+        "required" : [ "id", "status" ]
+      },
+      "ByType" : {
+        "type" : "object",
+        "properties" : {
+          "artifact_new_version" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StateCounts"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "requirement_superseded" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StateCounts"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "artifact_new_version", "requirement_superseded" ]
+      },
+      "CarryForwardApplicabilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "CarryForwardRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "note" ]
+      },
+      "Cells" : {
+        "type" : "object",
+        "properties" : {
+          "covered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notApplicable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "uncovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "covered", "notApplicable", "pending", "total", "uncovered" ]
+      },
+      "ChangePasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "type" : [ "string", "null" ]
+          },
+          "newPassword" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ]
+      },
+      "ChangeRoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+          }
+        },
+        "required" : [ "role" ]
+      },
+      "Changes" : {
+        "type" : "object",
+        "properties" : {
+          "artifactFamiliesWithItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "supersededRequirementsWithItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "artifactFamiliesWithItems", "supersededRequirementsWithItems" ]
+      },
+      "Counts" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "submitted" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "created", "skipped", "submitted" ]
+      },
+      "CoverageCell" : {
+        "type" : "object",
+        "properties" : {
+          "applicability" : {
+            "type" : [ "string", "null" ]
+          },
+          "applicabilityDecision" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ApplicabilityDecisionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "approvedInForce" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "approvedOtherVersions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "coveringArtifacts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "hasApprovedMappings" : {
+            "type" : "boolean"
+          },
+          "lastRejection" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LastRejection"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions" ]
+          },
+          "reasonIfApplicable" : {
+            "type" : "string",
+            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions" ]
+          },
+          "regulationCitation" : {
+            "type" : [ "string", "null" ]
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "covered", "pending", "uncovered", "not_applicable" ]
+          },
+          "statusIfApplicable" : {
+            "type" : "string",
+            "enum" : [ "covered", "pending", "uncovered", "not_applicable" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "applicability", "applicabilityDecision", "approvedInForce", "approvedOtherVersions", "coveringArtifacts", "hasApprovedMappings", "lastRejection", "pending", "productCode", "productId", "reason", "reasonIfApplicable", "regulationCitation", "regulationId", "rejected", "requirementId", "section", "status", "statusIfApplicable", "synthetic" ]
+      },
+      "CoverageSummary" : {
+        "type" : "object",
+        "properties" : {
+          "applicability" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Applicability"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "asOf" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "byProduct" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductCounts"
+            }
+          },
+          "byRegulation" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegulationCounts"
+            }
+          },
+          "cells" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Cells"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirements" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Requirements"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "syntheticCells" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "uncoveredByReason" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UncoveredByReason"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "upcomingRegulations" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UpcomingRegulations"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "applicability", "asOf", "byProduct", "byRegulation", "cells", "note", "requirements", "syntheticCells", "uncoveredByReason", "upcomingRegulations" ]
+      },
+      "CreateApiKey" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "validDays" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "label", "validDays" ]
+      },
+      "CreateImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "newRegulation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NewRegulation"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "retireSections" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "documentId", "items", "newRegulation", "regulationId", "retireSections" ]
+      },
+      "CreateMappingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "artifactId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "artifactId", "note", "requirementId" ]
+      },
+      "CreateServiceAccount" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "displayName", "email" ]
+      },
+      "CreateUserRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+          }
+        },
+        "required" : [ "displayName", "email", "role" ]
+      },
+      "Created" : {
+        "type" : "object",
+        "properties" : {
+          "apiKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "key" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ApiKeyItem"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "apiKey", "key" ]
+      },
+      "CsrfInfo" : {
+        "type" : "object",
+        "properties" : {
+          "headerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "token" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "headerName", "token" ]
+      },
+      "Current" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ArtifactRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "carriedForwardFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "createdBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lastAuditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "createdBy", "deleted", "flags", "lastAuditId", "note", "origin", "rationale", "requirement", "reviewedAt", "reviewer", "status", "suggestion", "synthetic" ]
+      },
+      "Decided" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "approved", "pending", "rejected" ]
+      },
+      "DecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "comment" ]
+      },
+      "DocumentItem" : {
+        "type" : "object",
+        "properties" : {
+          "batches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BatchRef"
+            }
+          },
+          "contentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "retrievedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "sha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "uploadedBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "batches", "contentType", "createdAt", "fileName", "id", "retrievedAt", "sha256", "sizeBytes", "sourceUrl", "synthetic", "uploadedBy" ]
+      },
+      "DocumentRef" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "sha256", "sizeBytes", "sourceUrl" ]
+      },
+      "Event" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : [ "string", "null" ]
+          },
+          "actor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "at" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "auditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changes" : {
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
+      },
+      "ImpactItem" : {
+        "type" : "object",
+        "properties" : {
+          "carryForward" : {
+            "type" : [ "string", "null" ]
+          },
+          "changeDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "daysUntilChange" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "newVersionDecision" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NewVersionDecision"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "product" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProductRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "progress" : {
+            "type" : "string",
+            "enum" : [ "none", "pending", "approved", "rejected", "not_applicable" ]
+          },
+          "regulation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegulationRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "source" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Source"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "open", "resolved" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "target" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Target"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "requirement_superseded", "artifact_new_version" ]
+          },
+          "urgency" : {
+            "type" : "string",
+            "enum" : [ "overdue", "due_soon", "upcoming", "no_end_date" ]
+          },
+          "wording" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Wording"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "carryForward", "changeDate", "daysUntilChange", "id", "newVersionDecision", "product", "progress", "regulation", "source", "state", "synthetic", "target", "type", "urgency", "wording" ]
+      },
+      "ImpactSummary" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "byType" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ByType"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "changes" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Changes"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dueSoonDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openByProgress" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OpenByProgress"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "openByUrgency" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OpenByUrgency"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "resolved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "synthetic" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "asOf", "byType", "changes", "dueSoonDays", "open", "openByProgress", "openByUrgency", "resolved", "synthetic", "total" ]
+      },
+      "ImportBatchDetail" : {
+        "type" : "object",
+        "properties" : {
+          "counts" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Counts"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "document" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DocumentRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "newCoverageCells" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newRegulation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NewRegulationRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "notInBatch" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SectionRef"
+            }
+          },
+          "regulation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegulationRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reviewComment" : {
+            "type" : [ "string", "null" ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "snapshotId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "counts", "createdAt", "createdBy", "document", "id", "items", "kind", "newCoverageCells", "newRegulation", "notInBatch", "regulation", "reviewComment", "reviewedAt", "reviewer", "snapshotId", "status", "synthetic" ]
+      },
+      "ImportBatchListItem" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "counts" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Counts"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "documentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "documentSha256" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "citation", "counts", "createdAt", "createdByName", "documentId", "documentSha256", "id", "kind", "regulationId", "reviewedAt", "reviewerName", "status", "synthetic" ]
+      },
+      "ImportHistory" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Event"
+            }
+          }
+        },
+        "required" : [ "batchId", "events" ]
+      },
+      "Item" : {
+        "type" : "object",
+        "properties" : {
+          "artifactId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "artifactId", "confidence", "flags", "rationale", "requirementId" ]
+      },
+      "ItemResult" : {
+        "type" : "object",
+        "properties" : {
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "currentVersionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "decisionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "existingMappingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "existingStatus" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          },
+          "firstIndex" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mappingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "newestVersionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "duplicate_in_batch", "requirement_not_found", "artifact_not_found", "synthetic_real_mix", "requirement_superseded", "artifact_expired", "not_applicable", "pair_exists" ]
+          },
+          "result" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "confidence", "currentVersionId", "decisionId", "existingMappingId", "existingStatus", "firstIndex", "index", "mappingId", "newestVersionId", "reason", "result" ]
+      },
+      "LastRejection" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "type" : [ "string", "null" ]
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "artifact", "comment", "reviewedAt" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "password" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "MappingHistory" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Current"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Event"
+            }
+          },
+          "mappingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "current", "events", "mappingId" ]
+      },
+      "MappingQueueItem" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ArtifactSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "carriedForwardFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "createdById" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "createdByName" : {
+            "type" : [ "string", "null" ]
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "createdById", "createdByName", "flags", "id", "note", "origin", "rationale", "requirement", "reviewedAt", "reviewerName", "status", "suggestion", "synthetic" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "authenticatedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "displayName" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mustChangePassword" : {
+            "type" : "boolean"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "authenticatedBy", "displayName", "email", "id", "mustChangePassword", "role", "synthetic" ]
+      },
+      "Model" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "version" ]
+      },
+      "NewRegulation" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "docType" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "publishedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "regulatorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "docType", "effectiveDate", "publishedDate", "regulatorCode", "title", "url" ]
+      },
+      "NewRegulationRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "docType" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "publishedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "regulatorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "docType", "effectiveDate", "publishedDate", "regulatorCode", "title", "url" ]
+      },
+      "NewVersionDecision" : {
+        "type" : "object",
+        "properties" : {
+          "applicabilityDecisionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "carriedForward" : {
+            "type" : "boolean"
+          },
+          "mappingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "applicabilityDecisionId", "carriedForward", "mappingId" ]
+      },
+      "NotApplicableExample" : {
+        "type" : "object",
+        "properties" : {
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "decisionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "product" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProductRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "withdrawn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "decidedAt", "decisionId", "product", "reason", "requirement", "synthetic", "withdrawn" ]
+      },
+      "OpenByProgress" : {
+        "type" : "object",
+        "properties" : {
+          "none" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "none", "pending" ]
+      },
+      "OpenByUrgency" : {
+        "type" : "object",
+        "properties" : {
+          "due_soon" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "no_end_date" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "overdue" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "upcoming" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "due_soon", "no_end_date", "overdue", "upcoming" ]
+      },
+      "PageResponseApiKeyItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ApiKeyItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseApplicabilityItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ApplicabilityItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseArtifactListItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ArtifactListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseCoverageCell" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoverageCell"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseImpactItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImpactItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseImportBatchListItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportBatchListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseMappingQueueItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MappingQueueItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseNotApplicableExample" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotApplicableExample"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseProductListItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseRegulationListItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegulationListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseRequirementListItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RequirementListItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseSuggestionRunSummary" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SuggestionRunSummary"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseTrainingExample" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrainingExample"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseUserAdminItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserAdminItem"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "ProblemDetail" : {
+        "type" : "object",
+        "additionalProperties" : true,
+        "description" : "Problem Details (RFC 9457). Some types add members, e.g. mappingId, reviewedBy, retryAfterSeconds.",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "example" : "urn:regbridge:problem:mapping-already-decided"
+          }
+        },
+        "required" : [ "status", "title", "type" ]
+      },
+      "ProductCounts" : {
+        "type" : "object",
+        "properties" : {
+          "covered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notApplicable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "uncovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "covered", "notApplicable", "pending", "productCode", "productId", "uncovered" ]
+      },
+      "ProductDetail" : {
+        "type" : "object",
+        "properties" : {
+          "artifactCounts" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int64"
+            }
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inForcePolicyCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "jurisdiction" : {
+            "type" : [ "string", "null" ]
+          },
+          "lineOfBusiness" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "artifactCounts", "code", "id", "inForcePolicyCount", "jurisdiction", "lineOfBusiness", "name", "synthetic" ]
+      },
+      "ProductListItem" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "jurisdiction" : {
+            "type" : [ "string", "null" ]
+          },
+          "lineOfBusiness" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "id", "jurisdiction", "lineOfBusiness", "name", "synthetic" ]
+      },
+      "ProductRef" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "code", "id" ]
+      },
+      "ProposeApplicabilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "productId", "reason", "requirementId" ]
+      },
+      "RegulationCounts" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "covered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notApplicable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "uncovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "citation", "covered", "notApplicable", "pending", "regulationId", "uncovered" ]
+      },
+      "RegulationDetail" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "docType" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "publishedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "regulator" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegulatorSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repealedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "requirements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RequirementSummary"
+            }
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "docType", "effectiveDate", "id", "publishedDate", "regulator", "repealedDate", "requirements", "synthetic", "title", "url" ]
+      },
+      "RegulationListItem" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "currentRequirementCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "docType" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "publishedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "regulatorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "repealedDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "currentRequirementCount", "docType", "effectiveDate", "id", "publishedDate", "regulatorCode", "repealedDate", "synthetic", "title" ]
+      },
+      "RegulationRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "id", "title" ]
+      },
+      "RegulatorSummary" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "jurisdiction" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "code", "jurisdiction", "name", "synthetic" ]
+      },
+      "RequirementDetail" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mappings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MappingQueueItem"
+            }
+          },
+          "regulation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RegulationRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "retrievalDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "source" : {
+            "type" : [ "string", "null" ]
+          },
+          "supersedesId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Version"
+            }
+          }
+        },
+        "required" : [ "current", "id", "mappings", "regulation", "retrievalDate", "section", "source", "supersedesId", "synthetic", "url", "verbatimText", "versions" ]
+      },
+      "RequirementListItem" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rank" : {
+            "type" : [ "number", "null" ],
+            "format" : "float"
+          },
+          "regulationCitation" : {
+            "type" : [ "string", "null" ]
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "retrievalDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "rank", "regulationCitation", "regulationId", "retrievalDate", "section", "synthetic", "verbatimText" ]
+      },
+      "RequirementRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "current", "id", "section" ]
+      },
+      "RequirementSummary" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "regulationCitation" : {
+            "type" : [ "string", "null" ]
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "regulationCitation", "section", "verbatimText" ]
+      },
+      "Requirements" : {
+        "type" : "object",
+        "properties" : {
+          "fullyCovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notApplicable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notCovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "partlyCovered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "fullyCovered", "notApplicable", "notCovered", "partlyCovered", "total" ]
+      },
+      "ReviewApplicabilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "comment" ]
+      },
+      "RunMapping" : {
+        "type" : "object",
+        "properties" : {
+          "artifactCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "artifactVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirementCurrent" : {
+            "type" : "boolean"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          }
+        },
+        "required" : [ "artifactCode", "artifactVersion", "confidence", "flags", "id", "productCode", "rationale", "requirementCurrent", "section", "status" ]
+      },
+      "SectionRef" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "requirementId", "section" ]
+      },
+      "Segment" : {
+        "type" : "object",
+        "properties" : {
+          "op" : {
+            "type" : "string",
+            "enum" : [ "equal", "delete", "insert" ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "op", "text" ]
+      },
+      "Source" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SourceArtifact"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "artifact", "decidedAt", "decidedBy", "id", "kind", "requirement" ]
+      },
+      "SourceArtifact" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "expirationDate", "id", "type", "version" ]
+      },
+      "StateCounts" : {
+        "type" : "object",
+        "properties" : {
+          "open" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "resolved" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "open", "resolved" ]
+      },
+      "SubmitSuggestionsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "idempotencyKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "model" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Model"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "suggestions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        },
+        "required" : [ "idempotencyKey", "model", "suggestions" ]
+      },
+      "SuggestionRef" : {
+        "type" : "object",
+        "properties" : {
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "runId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "model", "modelVersion", "runId" ]
+      },
+      "SuggestionRunDetail" : {
+        "type" : "object",
+        "properties" : {
+          "mappings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RunMapping"
+            }
+          },
+          "run" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRunSummary"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "mappings", "run" ]
+      },
+      "SuggestionRunResult" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemResult"
+            }
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "run" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRunSummary"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "items", "replayed", "run" ]
+      },
+      "SuggestionRunSummary" : {
+        "type" : "object",
+        "properties" : {
+          "counts" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Counts"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Person"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "decided" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Decided"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "idempotencyKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "skippedByReason" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int64"
+            }
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "counts", "createdAt", "createdBy", "decided", "id", "idempotencyKey", "model", "modelVersion", "skippedByReason", "synthetic" ]
+      },
+      "Target" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TargetArtifact"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "artifact", "requirement" ]
+      },
+      "TargetArtifact" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "effectiveDate", "id", "version" ]
+      },
+      "TrainingExample" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ArtifactRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "carriedForwardFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "decidedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "mappingId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "decidedAt", "flags", "mappingId", "origin", "requirement", "status", "suggestion", "synthetic" ]
+      },
+      "UncoveredByReason" : {
+        "type" : "object",
+        "properties" : {
+          "all_rejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "approved_version_not_in_force" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "no_mappings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "only_expired_versions" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "all_rejected", "approved_version_not_in_force", "no_mappings", "only_expired_versions" ]
+      },
+      "UpcomingRegulation" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "citation", "effectiveDate", "regulationId" ]
+      },
+      "UpcomingRegulations" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UpcomingRegulation"
+            }
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "count", "items", "note" ]
+      },
+      "UserAdminItem" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "displayName" : {
+            "type" : [ "string", "null" ]
+          },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "failedLoginCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locked" : {
+            "type" : "boolean"
+          },
+          "lockedUntil" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "mustChangePassword" : {
+            "type" : "boolean"
+          },
+          "passwordChangedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "createdAt", "displayName", "email", "failedLoginCount", "id", "locked", "lockedUntil", "mustChangePassword", "passwordChangedAt", "role", "synthetic" ]
+      },
+      "UserWithTemporaryPassword" : {
+        "type" : "object",
+        "properties" : {
+          "temporaryPassword" : {
+            "type" : [ "string", "null" ]
+          },
+          "user" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UserAdminItem"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "temporaryPassword", "user" ]
+      },
+      "Version" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "retrievalDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "supersedesId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "retrievalDate", "section", "supersedesId", "synthetic", "verbatimText" ]
+      },
+      "WithdrawApplicabilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "WithdrawalRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "confirmed", "rejected" ]
+          }
+        },
+        "required" : [ "id", "status" ]
+      },
+      "Wording" : {
+        "type" : "object",
+        "properties" : {
+          "diff" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Segment"
+            }
+          },
+          "newText" : {
+            "type" : [ "string", "null" ]
+          },
+          "oldText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "diff", "newText", "oldText" ]
+      }
+    },
+    "securitySchemes" : {
+      "apiKey" : {
+        "description" : "Service accounts only: rbk_<key id>_<secret>.",
+        "in" : "header",
+        "name" : "X-API-Key",
+        "type" : "apiKey"
+      },
+      "csrf" : {
+        "description" : "The XSRF-TOKEN cookie's value; needed with the session on POST requests.",
+        "in" : "header",
+        "name" : "X-XSRF-TOKEN",
+        "type" : "apiKey"
+      },
+      "session" : {
+        "description" : "Set by POST /api/auth/login (HttpOnly).",
+        "in" : "cookie",
+        "name" : "REGBRIDGE_SESSION",
+        "type" : "apiKey"
+      }
+    }
+  }
+}

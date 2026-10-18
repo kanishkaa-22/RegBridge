@@ -214,6 +214,12 @@ class WebSecurityTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString("test asset")));
 		mvc.perform(get("/missing.js")).andExpect(status().isNotFound());
+		// hashed build files are cached for a year, index.html is checked every time
+		mvc.perform(get("/assets/app-0123abcd.js"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"));
+		mvc.perform(get("/reviews"))
+				.andExpect(header().string("Cache-Control", "no-cache"));
 		// an /api path without a rule is denied (deny by default), not answered with the UI
 		mvc.perform(get("/api/no-such-endpoint").with(as(USER, UserRole.viewer)))
 				.andExpect(status().isForbidden())

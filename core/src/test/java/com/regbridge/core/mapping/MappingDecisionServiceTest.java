@@ -379,6 +379,6 @@ class MappingDecisionServiceTest {
 						mapping.getReviewedAt(), mapping.getComment(),
 						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true,
 						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true,
-						null, null, null, null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID)));
+						null, null, null, null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID, null)));
 	}
 }

@@ -8,3 +8,10 @@ application-local.*
 
 # Editor settings (local only)
 .vscode/
+
+# UI (ui/): dependencies, builds, test reports; the built UI copied into the backend (npm run build:backend)
+ui/node_modules/
+ui/dist/
+ui/test-results/
+ui/playwright-report/
+core/src/main/resources/static/

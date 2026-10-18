@@ -13,6 +13,8 @@ import com.regbridge.core.artifact.ArtifactType;
  * @param carriedForwardFrom for origin carried_forward: the earlier approved mapping it was carried forward from
  * @param rationale          for an AI suggestion: why the AI thinks the pair matches
  * @param flags              for an AI suggestion: its warnings for the reviewer (empty if none)
+ * @param createdById        who created the mapping (the AI service for a suggestion; null for imported ones): the
+ *                           UI disables approve and reject on one's own mappings (maker-checker; the server refuses too)
  * @param suggestion         for an AI suggestion: the run and model that submitted it; null otherwise
  */
 public record MappingQueueItem(
@@ -27,6 +29,7 @@ public record MappingQueueItem(
 		ArtifactSummary artifact,
 		boolean synthetic,
 		String createdByName,
+		UUID createdById,
 		String note,
 		UUID carriedForwardFrom,
 		String rationale,

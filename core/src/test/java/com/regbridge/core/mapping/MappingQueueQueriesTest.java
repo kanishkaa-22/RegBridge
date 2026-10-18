@@ -66,9 +66,11 @@ class MappingQueueQueriesTest {
 			assertThat(item.requirement().verbatimText()).isNotBlank();
 			assertThat(item.artifact().productCode()).isNotBlank();
 			assertThat(item.synthetic()).isTrue();
-			Map<String, Object> pair = jdbc.queryForMap("select requirement_id, artifact_id from mapping where id = ?", item.id());
+			Map<String, Object> pair = jdbc.queryForMap(
+					"select requirement_id, artifact_id, created_by from mapping where id = ?", item.id());
 			assertThat(item.requirement().id()).isEqualTo(pair.get("requirement_id"));
 			assertThat(item.artifact().id()).isEqualTo(pair.get("artifact_id"));
+			assertThat(item.createdById()).isEqualTo(pair.get("created_by"));
 		});
 		// Seed rows share one created_at, so the tie-breaker decides: highest confidence first.
 		assertThat(page.items()).extracting(MappingQueueItem::confidence)

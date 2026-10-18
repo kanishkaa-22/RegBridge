@@ -62,6 +62,7 @@ class MappingControllerTest {
 	private static final String APPROVE = "/api/mappings/" + MAPPING + "/approve";
 	private static final String REJECT = "/api/mappings/" + MAPPING + "/reject";
 	private static final String PROBLEM = "urn:regbridge:problem:";
+	private static final UUID AI_SERVICE = UUID.fromString("72bda4cd-8b65-54ca-a88c-f2beef0eb6dc");
 
 	@Autowired
 	private MockMvc mvc;
@@ -267,6 +268,7 @@ class MappingControllerTest {
 				.andExpect(header().string("Location", "http://localhost/api/mappings/" + MAPPING))
 				.andExpect(jsonPath("$.id").value(MAPPING.toString()))
 				.andExpect(jsonPath("$.createdByName").value("Synthetic AI service"))
+				.andExpect(jsonPath("$.createdById").value(AI_SERVICE.toString()))
 				// an AI suggestion carries its rationale, flags and run in the mapping DTOs
 				.andExpect(jsonPath("$.rationale").value("CVP-C01 lists every item the CIS must show."))
 				.andExpect(jsonPath("$.flags[0]").value("number_mismatch: 15 days vs 14 days"))
@@ -440,7 +442,7 @@ class MappingControllerTest {
 				null, null, null,
 				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
 				new ArtifactSummary(ARTIFACT_ID, "SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
-				"Synthetic Reviewer A", "New wording covered too.", MAPPING, null, List.of(), null);
+				"Synthetic Reviewer A", USER, "New wording covered too.", MAPPING, null, List.of(), null);
 		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
 				.thenReturn(item);
 
@@ -472,7 +474,7 @@ class MappingControllerTest {
 				"CIS covers all listed items.",
 				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
 				new ArtifactSummary(ARTIFACT_ID, "SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
-				"Synthetic AI service", null, null, "CVP-C01 lists every item the CIS must show.",
+				"Synthetic AI service", AI_SERVICE, null, null, "CVP-C01 lists every item the CIS must show.",
 				List.of("number_mismatch: 15 days vs 14 days"),
 				new MappingQueueItem.SuggestionRef(UUID.fromString("1c963ffd-35d6-5461-98de-c637a4eaa5c2"),
 						"synthetic-mapper", "0.1"));

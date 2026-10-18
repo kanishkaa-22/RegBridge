@@ -26,7 +26,7 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			    g.citation, r.section, r.verbatimText, r.current,
 			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic,
 			    c.displayName, m.note, m.carriedForwardFrom,
-			    m.rationale, m.flags, s.id, s.modelName, s.modelVersion, r.id, a.id)
+			    m.rationale, m.flags, s.id, s.modelName, s.modelVersion, r.id, a.id, c.id)
 			from Mapping m
 			join m.requirement r
 			join r.regulation g

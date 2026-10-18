@@ -63,6 +63,11 @@ server:
 # API docs, generated on demand from the controllers (OpenApiConfig); logged-in people only (AccessRules).
 # Swagger UI sends the XSRF-TOKEN cookie's value as X-XSRF-TOKEN when trying out a POST.
 springdoc:
+  # sorted keys: the same description every time (ui/openapi.json is a committed snapshot, OpenApiSnapshotTest)
+  writer-with-order-by-keys: true
+  # Pageable as the page, size and sort query parameters (not one "pageable" object), JSON as the response type
+  default-flat-param-object: true
+  default-produces-media-type: application/json
   api-docs:
     path: /v3/api-docs
   swagger-ui:

@@ -183,7 +183,7 @@ class MappingCarryForwardServiceTest {
 		when(mappingRepository.findQueueRowById(id)).thenReturn(Optional.of(new MappingQueueRow(id, MappingStatus.pending,
 				MappingOrigin.carried_forward, null, null, null, null, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text",
 				true, "SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording", true, "Synthetic Reviewer A",
-				"Still covered.", source.getId(), null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID)));
+				"Still covered.", source.getId(), null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID, null)));
 
 		MappingQueueItem item = service.carryForward(source.getId(), reviewerA.getId(),
 				new CarryForwardRequest("  Still covered.  "));
