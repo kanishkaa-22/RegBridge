@@ -1,0 +1,495 @@
+{
+  "items": [
+    {
+      "id": "mapping:5a35dec7-74a3-5a74-934a-502b944dc68c",
+      "type": "requirement_superseded",
+      "state": "open",
+      "progress": "pending",
+      "urgency": "overdue",
+      "changeDate": "2026-02-03",
+      "daysUntilChange": -258,
+      "regulation": {
+        "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+        "citation": "SYN-IRA/REG/2025/03"
+      },
+      "product": {
+        "id": "a059914f-940e-5874-96a9-b4af82aab618",
+        "code": "SYN-CGL"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "5a35dec7-74a3-5a74-934a-502b944dc68c",
+        "requirement": {
+          "id": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+          "section": "Regulation 11(3)",
+          "current": false
+        },
+        "artifact": {
+          "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+          "type": "guideline",
+          "code": "CGL-G02",
+          "version": 1,
+          "expirationDate": null
+        },
+        "decidedBy": "Synthetic Reviewer A",
+        "decidedAt": "2025-06-10T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+          "section": "Regulation 11(3)",
+          "current": true
+        },
+        "artifact": {
+          "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+          "code": "CGL-G02",
+          "version": 1,
+          "effectiveDate": "2024-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": {
+        "oldText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "newText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "diff": [
+          {
+            "op": "equal",
+            "text": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within "
+          },
+          {
+            "op": "delete",
+            "text": "fifteen"
+          },
+          {
+            "op": "insert",
+            "text": "fourteen"
+          },
+          {
+            "op": "equal",
+            "text": " days of its receipt"
+          },
+          {
+            "op": "insert",
+            "text": " and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available"
+          },
+          {
+            "op": "equal",
+            "text": "."
+          }
+        ]
+      },
+      "carryForward": null,
+      "synthetic": true
+    },
+    {
+      "id": "mapping:23ce27bf-7065-51e5-a9ac-54f668795af8",
+      "type": "requirement_superseded",
+      "state": "open",
+      "progress": "pending",
+      "urgency": "overdue",
+      "changeDate": "2026-02-03",
+      "daysUntilChange": -258,
+      "regulation": {
+        "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+        "citation": "SYN-IRA/REG/2025/03"
+      },
+      "product": {
+        "id": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+        "code": "SYN-CVP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "23ce27bf-7065-51e5-a9ac-54f668795af8",
+        "requirement": {
+          "id": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+          "section": "Regulation 11(3)",
+          "current": false
+        },
+        "artifact": {
+          "id": "3e67b74d-deef-53f5-acab-a6800aa094cb",
+          "type": "guideline",
+          "code": "CVP-G02",
+          "version": 1,
+          "expirationDate": null
+        },
+        "decidedBy": "Synthetic Reviewer B",
+        "decidedAt": "2025-06-10T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+          "section": "Regulation 11(3)",
+          "current": true
+        },
+        "artifact": {
+          "id": "3e67b74d-deef-53f5-acab-a6800aa094cb",
+          "code": "CVP-G02",
+          "version": 1,
+          "effectiveDate": "2024-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": "e4607df3-09a2-53a1-b6f1-cc499ef9c094",
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": {
+        "oldText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "newText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "diff": [
+          {
+            "op": "equal",
+            "text": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within "
+          },
+          {
+            "op": "delete",
+            "text": "fifteen"
+          },
+          {
+            "op": "insert",
+            "text": "fourteen"
+          },
+          {
+            "op": "equal",
+            "text": " days of its receipt"
+          },
+          {
+            "op": "insert",
+            "text": " and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available"
+          },
+          {
+            "op": "equal",
+            "text": "."
+          }
+        ]
+      },
+      "carryForward": null,
+      "synthetic": true
+    },
+    {
+      "id": "mapping:87590146-4a8e-5400-97fd-00aae0bfa38c",
+      "type": "requirement_superseded",
+      "state": "open",
+      "progress": "none",
+      "urgency": "overdue",
+      "changeDate": "2026-02-03",
+      "daysUntilChange": -258,
+      "regulation": {
+        "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+        "citation": "SYN-IRA/REG/2025/03"
+      },
+      "product": {
+        "id": "b330defa-057b-50be-a049-06d86839612d",
+        "code": "SYN-ECP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "87590146-4a8e-5400-97fd-00aae0bfa38c",
+        "requirement": {
+          "id": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+          "section": "Regulation 11(3)",
+          "current": false
+        },
+        "artifact": {
+          "id": "3d5817a5-651b-5dc2-b884-ab0f6bc38275",
+          "type": "form",
+          "code": "ECP-W01",
+          "version": 1,
+          "expirationDate": "2026-04-01"
+        },
+        "decidedBy": "Synthetic Reviewer B",
+        "decidedAt": "2025-06-12T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+          "section": "Regulation 11(3)",
+          "current": true
+        },
+        "artifact": {
+          "id": "c70581c9-aeff-56fa-8c6a-62d4272a5162",
+          "code": "ECP-W01",
+          "version": 2,
+          "effectiveDate": "2026-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": null,
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": {
+        "oldText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "newText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "diff": [
+          {
+            "op": "equal",
+            "text": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within "
+          },
+          {
+            "op": "delete",
+            "text": "fifteen"
+          },
+          {
+            "op": "insert",
+            "text": "fourteen"
+          },
+          {
+            "op": "equal",
+            "text": " days of its receipt"
+          },
+          {
+            "op": "insert",
+            "text": " and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available"
+          },
+          {
+            "op": "equal",
+            "text": "."
+          }
+        ]
+      },
+      "carryForward": "/api/mappings/87590146-4a8e-5400-97fd-00aae0bfa38c/carry-forward",
+      "synthetic": true
+    },
+    {
+      "id": "mapping:66aafd23-39af-5662-8b45-0a72ae953b64",
+      "type": "artifact_new_version",
+      "state": "resolved",
+      "progress": "approved",
+      "urgency": "overdue",
+      "changeDate": "2026-04-01",
+      "daysUntilChange": -201,
+      "regulation": {
+        "id": "088757cf-ba79-547e-8377-52f2e3356bd5",
+        "citation": "SYN-IRA/PFD/CIR/2025/41"
+      },
+      "product": {
+        "id": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+        "code": "SYN-CVP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "66aafd23-39af-5662-8b45-0a72ae953b64",
+        "requirement": {
+          "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+          "section": "Para 4.1",
+          "current": true
+        },
+        "artifact": {
+          "id": "c63a313b-6808-5c59-b5cd-1ad01d61e12f",
+          "type": "rate",
+          "code": "CVP-R01",
+          "version": 1,
+          "expirationDate": "2026-04-01"
+        },
+        "decidedBy": "Synthetic Reviewer A",
+        "decidedAt": "2025-09-15T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+          "section": "Para 4.1",
+          "current": true
+        },
+        "artifact": {
+          "id": "fbf281fa-7491-55d3-b645-2fdfd9e48cad",
+          "code": "CVP-R01",
+          "version": 2,
+          "effectiveDate": "2026-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": "6c7d2bca-dae8-56c2-98ad-0ef56c48e985",
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": null,
+      "carryForward": null,
+      "synthetic": true
+    },
+    {
+      "id": "mapping:8d70e571-ce9e-5219-81e1-a85cf9496f69",
+      "type": "artifact_new_version",
+      "state": "open",
+      "progress": "none",
+      "urgency": "overdue",
+      "changeDate": "2026-04-01",
+      "daysUntilChange": -201,
+      "regulation": {
+        "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+        "citation": "SYN-IRA/REG/2025/03"
+      },
+      "product": {
+        "id": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+        "code": "SYN-CVP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "8d70e571-ce9e-5219-81e1-a85cf9496f69",
+        "requirement": {
+          "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+          "section": "Regulation 17(1)",
+          "current": true
+        },
+        "artifact": {
+          "id": "3e8e5da8-7d64-56be-9d50-adc22be6fb77",
+          "type": "form",
+          "code": "CVP-W01",
+          "version": 1,
+          "expirationDate": "2026-04-01"
+        },
+        "decidedBy": "Synthetic Reviewer B",
+        "decidedAt": "2025-06-20T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+          "section": "Regulation 17(1)",
+          "current": true
+        },
+        "artifact": {
+          "id": "26cdd222-cf61-51d1-91c8-ebe5162d1128",
+          "code": "CVP-W01",
+          "version": 2,
+          "effectiveDate": "2026-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": null,
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": null,
+      "carryForward": "/api/mappings/8d70e571-ce9e-5219-81e1-a85cf9496f69/carry-forward",
+      "synthetic": true
+    },
+    {
+      "id": "mapping:53f9fbb9-2af5-51c6-b658-604990f3c92f",
+      "type": "artifact_new_version",
+      "state": "open",
+      "progress": "pending",
+      "urgency": "overdue",
+      "changeDate": "2026-04-01",
+      "daysUntilChange": -201,
+      "regulation": {
+        "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+        "citation": "SYN-IRA/REG/2025/03"
+      },
+      "product": {
+        "id": "b330defa-057b-50be-a049-06d86839612d",
+        "code": "SYN-ECP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "53f9fbb9-2af5-51c6-b658-604990f3c92f",
+        "requirement": {
+          "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+          "section": "Regulation 17(1)",
+          "current": true
+        },
+        "artifact": {
+          "id": "3d5817a5-651b-5dc2-b884-ab0f6bc38275",
+          "type": "form",
+          "code": "ECP-W01",
+          "version": 1,
+          "expirationDate": "2026-04-01"
+        },
+        "decidedBy": "Synthetic Reviewer A",
+        "decidedAt": "2025-06-20T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+          "section": "Regulation 17(1)",
+          "current": true
+        },
+        "artifact": {
+          "id": "c70581c9-aeff-56fa-8c6a-62d4272a5162",
+          "code": "ECP-W01",
+          "version": 2,
+          "effectiveDate": "2026-04-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": "cc715d6b-e07b-5cff-bc2c-5f898ba3518e",
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": null,
+      "carryForward": null,
+      "synthetic": true
+    },
+    {
+      "id": "mapping:30638e36-358a-5169-b564-b6434f1ea09b",
+      "type": "artifact_new_version",
+      "state": "open",
+      "progress": "none",
+      "urgency": "due_soon",
+      "changeDate": "2027-01-01",
+      "daysUntilChange": 74,
+      "regulation": {
+        "id": "088757cf-ba79-547e-8377-52f2e3356bd5",
+        "citation": "SYN-IRA/PFD/CIR/2025/41"
+      },
+      "product": {
+        "id": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+        "code": "SYN-CVP"
+      },
+      "source": {
+        "kind": "mapping",
+        "id": "30638e36-358a-5169-b564-b6434f1ea09b",
+        "requirement": {
+          "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+          "section": "Para 4.1",
+          "current": true
+        },
+        "artifact": {
+          "id": "9c3ca7ca-5a1e-54dd-90a1-68b3599ecd96",
+          "type": "rate",
+          "code": "CVP-R06",
+          "version": 1,
+          "expirationDate": "2027-01-01"
+        },
+        "decidedBy": "Synthetic Reviewer A",
+        "decidedAt": "2025-09-15T05:30:00Z"
+      },
+      "target": {
+        "requirement": {
+          "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+          "section": "Para 4.1",
+          "current": true
+        },
+        "artifact": {
+          "id": "59a4581c-1893-5b0d-b2f0-7e81046696aa",
+          "code": "CVP-R06",
+          "version": 2,
+          "effectiveDate": "2027-01-01"
+        }
+      },
+      "newVersionDecision": {
+        "mappingId": null,
+        "applicabilityDecisionId": null,
+        "carriedForward": false
+      },
+      "wording": null,
+      "carryForward": "/api/mappings/30638e36-358a-5169-b564-b6434f1ea09b/carry-forward",
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 7,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "urgency,asc",
+    "changeDate,asc",
+    "section,asc",
+    "product,asc",
+    "id,asc"
+  ]
+}

@@ -72,7 +72,7 @@ export function MappingDetailPage() {
             <Badge color={item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "yellow"}>
               {item.status}
             </Badge>
-            <Badge variant="outline">{item.origin.replace("_", " ")}</Badge>
+            <Badge variant="outline">{(item.origin ?? "unknown").replace("_", " ")}</Badge>
             {item.suggestion && (
               <Text size="sm" c="dimmed">
                 {item.suggestion.model} {item.suggestion.modelVersion}

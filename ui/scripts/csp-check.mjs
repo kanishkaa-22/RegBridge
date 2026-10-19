@@ -24,8 +24,25 @@ await page.addInitScript(() => {
   });
 });
 page.on("pageerror", (error) => crashes.push(`[${screen}] ${error.message}`));
+// any failed request is a page error, except the one answer the steps expect: "nobody logged in" before the login
+const EXPECTED_FAILURES = [{ status: 401, method: "GET", path: "/api/auth/me", before: "home" }];
+page.on("response", (response) => {
+  if (response.status() < 400) {
+    return;
+  }
+  const request = response.request();
+  const path = new URL(response.url()).pathname;
+  const expected = EXPECTED_FAILURES.some((e) => e.status === response.status() && e.method === request.method()
+    && e.path === path && !visited.includes(e.before));
+  if (!expected) {
+    crashes.push(`[${screen}] HTTP ${response.status()} ${request.method()} ${path}`);
+  }
+});
 page.on("console", (message) => {
   const text = message.text();
+  if (message.type() === "error" && text.startsWith("UI error")) {
+    crashes.push(`[${screen}] the page crashed: ${text.slice(0, 200)}`); // logged by the error page
+  }
   if (message.type() === "error" && (text.includes("Content Security Policy") || text.includes("Refused to"))) {
     violations.push(`[${screen}] console: ${text}`);
   }
@@ -72,6 +89,13 @@ await step("user menu", async () => {
   await page.getByRole("button", { name: /Synthetic|Reviewer|Admin|Viewer/ }).first().click();
   await page.getByRole("menuitem", { name: "Log out" }).waitFor();
   await page.keyboard.press("Escape");
+});
+await step("queue (opens on the audit sample only if it has items)", async () => {
+  await page.goto(`${base}/queue`);
+  await page.getByRole("heading", { name: "Review queue" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  const selected = await page.getByRole("tab", { selected: true }).textContent();
+  visited.push(`  (opened on: ${selected})`);
 });
 for (const view of ["audit", "pending", "approved", "rejected"]) {
   await step(`queue: ${view}`, async () => {

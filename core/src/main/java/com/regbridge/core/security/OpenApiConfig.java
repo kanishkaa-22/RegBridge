@@ -115,8 +115,9 @@ public class OpenApiConfig {
 
 	/**
 	 * Honest types for the generated client. Every property is always present in the JSON (Jackson writes nulls), so
-	 * all are required; a value may be null unless it is a primitive, an enum, a list or an id (records here never
-	 * hold null there). Exception: a field with @JsonInclude(NON_NULL) is left out when null, so it is not required.
+	 * all are required; a value may be null unless it is a primitive, a list or an id (records here never hold null
+	 * there). Enums can be null too (a coverage cell's reason is null when the cell is covered): null is then also one
+	 * of the enum's values. The UI's captured fixtures are checked against these rules (fixtures.test.ts). Exception: a field with @JsonInclude(NON_NULL) is left out when null, so it is not required.
 	 * List elements are never null (allPropertiesRequired). Request bodies get the same treatment: send null for what
 	 * you leave out.
 	 */
@@ -133,7 +134,7 @@ public class OpenApiConfig {
 				property.addExtension(OPTIONAL, true);
 			}
 			Class<?> raw = rawClass(type.getType());
-			if (raw == null || raw.isPrimitive() || raw.isEnum() || raw.isArray()
+			if (raw == null || raw.isPrimitive() || raw.isArray()
 					|| Collection.class.isAssignableFrom(raw) || "id".equals(type.getPropertyName())) {
 				return property;
 			}
@@ -141,6 +142,9 @@ public class OpenApiConfig {
 				Schema<Object> nullType = new Schema<>();
 				nullType.addType("null");
 				return new Schema<>().anyOf(List.of(new Schema<>().$ref(property.get$ref()), nullType));
+			}
+			if (property.getEnum() != null && !property.getEnum().contains(null)) {
+				addNullToEnum(property);
 			}
 			if (property.getTypes() != null && !property.getTypes().isEmpty()) {
 				property.addType("null");
@@ -150,6 +154,13 @@ public class OpenApiConfig {
 			}
 			return property;
 		};
+	}
+
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private static void addNullToEnum(Schema property) {
+		List values = new ArrayList(property.getEnum());
+		values.add(null);
+		property.setEnum(values);
 	}
 
 	@Bean

@@ -10,7 +10,7 @@ export default tseslint.config(
     // build scripts run in Node
     files: ["scripts/**/*.mjs"],
     // (csp-check.mjs also runs a few lines inside the browser page: window, document)
-    languageOptions: { globals: { console: "readonly", process: "readonly", window: "readonly", document: "readonly" } },
+    languageOptions: { globals: { console: "readonly", process: "readonly", fetch: "readonly", URL: "readonly", window: "readonly", document: "readonly" } },
   },
   {
     files: ["**/*.{ts,tsx}"],

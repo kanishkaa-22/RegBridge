@@ -31,6 +31,25 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
+/** How many mappings each view holds (one small request per view: size 1, only totalItems is used). */
+function useViewCounts(): Partial<Record<View, number>> & { failed: boolean } {
+  const useCount = (view: View) => {
+    const { status, flag } = VIEWS[view];
+    return $api.useQuery("get", "/api/mappings", { params: { query: { status, flag, page: 0, size: 1 } } });
+  };
+  const audit = useCount("audit");
+  const pending = useCount("pending");
+  const approved = useCount("approved");
+  const rejected = useCount("rejected");
+  return {
+    audit: audit.data?.totalItems,
+    pending: pending.data?.totalItems,
+    approved: approved.data?.totalItems,
+    rejected: rejected.data?.totalItems,
+    failed: audit.isError,
+  };
+}
+
 const excerpt = (text: string | null | undefined, length = 140) =>
   !text ? "" : text.length <= length ? text : text.slice(0, length).trimEnd() + "...";
 
@@ -46,7 +65,10 @@ function Confidence({ value }: { value: number | null }) {
 export function QueuePage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const view: View = (params.get("view") as View) in VIEWS ? (params.get("view") as View) : "audit";
+  const counts = useViewCounts();
+  const asked = params.get("view") as View | null;
+  // no view in the address: the audit sample if it has items (it must be decided first), else everything pending
+  const view: View = asked && asked in VIEWS ? asked : (counts.audit ?? 0) > 0 ? "audit" : "pending";
   const sort: SortKey = (params.get("sort") as SortKey) in SORTS ? (params.get("sort") as SortKey)
     : view === "approved" || view === "rejected" ? "reviewedAt,desc" : "createdAt,asc";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
@@ -57,12 +79,6 @@ export function QueuePage() {
     params: {
       query: { status: selected.status, flag: selected.flag, page: page - 1, size: PAGE_SIZE, sort: [sort] },
     },
-  });
-  const auditCount = $api.useQuery("get", "/api/mappings", {
-    params: { query: { status: "pending", flag: "audit", page: 0, size: 1 } },
-  });
-  const pendingCount = $api.useQuery("get", "/api/mappings", {
-    params: { query: { status: "pending", page: 0, size: 1 } },
   });
 
   const go = (next: { view?: View; sort?: SortKey; page?: number }) => {
@@ -83,6 +99,9 @@ export function QueuePage() {
   };
 
   const decided = selected.status !== "pending";
+  if (!asked && counts.audit === undefined && !counts.failed) {
+    return <Loader aria-label="Loading" />;
+  }
   const reviewer = can(user?.role, "review");
 
   return (
@@ -112,9 +131,11 @@ export function QueuePage() {
           {(Object.keys(VIEWS) as View[]).map((key) => (
             <Tabs.Tab key={key} value={key}>
               {VIEWS[key].label}
-              {key === "audit" && auditCount.data && <Badge ml={6} size="sm">{auditCount.data.totalItems}</Badge>}
-              {key === "pending" && pendingCount.data && (
-                <Badge ml={6} size="sm" color="gray">{pendingCount.data.totalItems}</Badge>
+              {counts[key] !== undefined && (
+                <Badge ml={6} size="sm" color={key === "audit" && counts[key] > 0 ? "blue" : "gray"}
+                  aria-label={`${counts[key]} ${VIEWS[key].label.toLowerCase()}`}>
+                  {counts[key]}
+                </Badge>
               )}
             </Tabs.Tab>
           ))}
@@ -165,7 +186,7 @@ export function QueuePage() {
                         <Text size="xs" c="dimmed">{item.suggestion?.modelVersion}</Text>
                       </>
                     ) : (
-                      <Text size="xs" c="dimmed">{item.origin.replace("_", " ")} by {item.createdByName ?? "-"}</Text>
+                      <Text size="xs" c="dimmed">{(item.origin ?? "unknown").replace("_", " ")} by {item.createdByName ?? "-"}</Text>
                     )}
                   </Table.Td>
                   <Table.Td maw={220}>

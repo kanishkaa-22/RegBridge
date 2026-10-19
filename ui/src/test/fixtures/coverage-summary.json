@@ -1,0 +1,86 @@
+{
+  "asOf": "2026-10-19",
+  "note": "Applicability is recorded only where a reviewer confirmed 'not applicable'; all other pairs are assumed to apply. Decisions reflect current knowledge: asOf only selects which artifacts and regulations are in force.",
+  "cells": {
+    "total": 30,
+    "covered": 2,
+    "pending": 17,
+    "uncovered": 8,
+    "notApplicable": 3
+  },
+  "uncoveredByReason": {
+    "no_mappings": 8,
+    "all_rejected": 0,
+    "approved_version_not_in_force": 0,
+    "only_expired_versions": 0
+  },
+  "applicability": {
+    "underReview": 0,
+    "notApplicableWithApprovedMappings": 0
+  },
+  "requirements": {
+    "total": 10,
+    "fullyCovered": 0,
+    "partlyCovered": 2,
+    "notCovered": 8,
+    "notApplicable": 0
+  },
+  "byProduct": [
+    {
+      "productId": "a059914f-940e-5874-96a9-b4af82aab618",
+      "productCode": "SYN-CGL",
+      "covered": 1,
+      "pending": 5,
+      "uncovered": 3,
+      "notApplicable": 1
+    },
+    {
+      "productId": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+      "productCode": "SYN-CVP",
+      "covered": 1,
+      "pending": 8,
+      "uncovered": 0,
+      "notApplicable": 1
+    },
+    {
+      "productId": "b330defa-057b-50be-a049-06d86839612d",
+      "productCode": "SYN-ECP",
+      "covered": 0,
+      "pending": 4,
+      "uncovered": 5,
+      "notApplicable": 1
+    }
+  ],
+  "byRegulation": [
+    {
+      "regulationId": "14484661-f3ed-5fc6-ac35-702544baea0e",
+      "citation": "SYN-IRA/NL/CIR/MOT/2025/77",
+      "covered": 0,
+      "pending": 1,
+      "uncovered": 0,
+      "notApplicable": 2
+    },
+    {
+      "regulationId": "088757cf-ba79-547e-8377-52f2e3356bd5",
+      "citation": "SYN-IRA/PFD/CIR/2025/41",
+      "covered": 1,
+      "pending": 1,
+      "uncovered": 1,
+      "notApplicable": 0
+    },
+    {
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "citation": "SYN-IRA/REG/2025/03",
+      "covered": 1,
+      "pending": 15,
+      "uncovered": 7,
+      "notApplicable": 1
+    }
+  ],
+  "upcomingRegulations": {
+    "count": 0,
+    "note": "These regulations take effect after asOf and are not in the counts above; check them with a later asOf.",
+    "items": []
+  },
+  "syntheticCells": 30
+}

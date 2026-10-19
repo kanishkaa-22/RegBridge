@@ -253,13 +253,20 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   .\mvnw.cmd test -Dtest=OpenApiSnapshotTest "-Dregbridge.openapi.write=true" from core/, then npm run gen in ui/,
   commit both. The spec is shaped for clients (OpenApiConfig): stable operation ids (controller + method), page / size
   / sort as query parameters, every property required (Jackson always writes it), null only where a value can be null
-  (everything but primitives, enums, lists and id), Problem Details on 4XX; the logged-in user is never a parameter.
+  (everything but primitives, lists and id; enums too, with null among their values: a coverage cell's reason is null
+  when covered), Problem Details on 4XX; the logged-in user is never a parameter.
   Schema names are the record's simple name, so two records with the same name (Person, Event, Item, ...) would share
   one schema: nested records that would collide get @Schema(name = "<Outer><Inner>"), e.g. MappingHistoryEvent.
   A @JsonRawValue String is declared as what it really is: @ArraySchema(schema = @Schema(implementation = X.class))
   (the histories' changes: AuditChange {field, old, new}) or @Schema(type = "object") (artifact attributes); a field
   with @JsonInclude(NON_NULL) is not required. OpenApiSchemaNamesTest fails on a name used by two records, a schema
   whose fields differ from its record, an undeclared raw field, or an omittable field marked required.
+- Component tests answer with real data: src/test/fixtures/*.json are responses captured from regbridge_dev (synthetic
+  only) by node scripts/capture-fixtures.mjs (backend running; logs in as the demo viewer, only reads), and the MSW
+  handlers serve them (variants such as an audit item are copies of a real item with one field changed).
+  fixtures.test.ts checks every fixture against its schema in openapi.json (types, null, required, undeclared fields,
+  enums): after an API change it fails until the fixtures are captured again, and it catches a spec that describes
+  something other than what the server sends.
 - src/api/client.ts is the only way to the backend: same origin; adds X-XSRF-TOKEN (from the XSRF-TOKEN cookie) to
   every write, retries a write once after csrf-invalid with a fresh token, and turns a 401 (other than /api/auth/me and
   /login) into "session ended" (back to the login page with the server's reason). Errors are shown with ProblemAlert
@@ -274,8 +281,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
   timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
-- Review queue (/queue): views audit sample (first; GET /api/mappings?status=pending&flag=audit), all pending
-  (sortable: oldest, most uncertain, highest confidence), approved, rejected; view, sort and page live in the address.
+- Review queue (/queue): views audit sample (GET /api/mappings?status=pending&flag=audit), all pending (sortable:
+  oldest, most uncertain, highest confidence), approved, rejected, each tab with its count; without a view in the
+  address it opens on the audit sample if that has items, else on all pending; view, sort and page live in the address.
   Approve (comment optional) and reject (reason required) in a dialog; 409 already decided and maker-checker shown
   from the Problem Detail. Approve/reject are disabled on one's own mapping (createdById) with the reason.
 - Mapping detail (/mappings/{id}): requirement (verbatim) and artifact text side by side, conflicting figures from
@@ -290,8 +298,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Before every commit that touches the UI: npm run build:backend, restart the backend, then node scripts/csp-check.mjs
   (installed Edge via Playwright). It visits every screen (login, home, user menu, each queue view, sort menu,
   tooltip, approve and reject dialogs - cancelled, no data changes -, a mapping detail with a conflict, change
-  password, Swagger UI), lists every CSP violation and every page error per screen (exit code 1 if any), and saves a
-  screenshot of each screen in test-results/screens/ (git-ignored). Report any violation. New screens are added to
+  password, Swagger UI), lists every CSP violation and every page error per screen and fails the run (exit code 1) on
+  any: an uncaught error, the error page, or a failed request (any 4xx / 5xx except the 401 of "who am I" before the
+  login). It saves a screenshot of each screen in test-results/screens/ (git-ignored). Report any violation. New screens are added to
   the script in the step that adds them.
 - Development: backend on 8080 (.\mvnw.cmd spring-boot:run from core/), then npm run dev in ui/ -> http://localhost:5173
   (Vite proxies /api, /v3, /swagger-ui to 8080: one origin, the Secure cookies work on localhost).

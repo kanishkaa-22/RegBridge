@@ -1,0 +1,368 @@
+{
+  "run": {
+    "id": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+    "model": "synthetic-mapper",
+    "modelVersion": "0.1",
+    "idempotencyKey": null,
+    "createdBy": {
+      "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "name": "Synthetic AI service"
+    },
+    "createdAt": "2025-06-01T03:30:00Z",
+    "counts": {
+      "submitted": 28,
+      "created": 28,
+      "skipped": 0
+    },
+    "skippedByReason": {},
+    "decided": {
+      "pending": 18,
+      "approved": 9,
+      "rejected": 1
+    },
+    "synthetic": true
+  },
+  "mappings": [
+    {
+      "id": "8af5185b-7433-5fc7-9576-52274e951a54",
+      "section": "Para 3.2",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-S01",
+      "artifactVersion": 1,
+      "confidence": 0.91,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-S01 v1 appears to address the motor tp certificate requirement.",
+      "flags": []
+    },
+    {
+      "id": "ae36cc5a-5a47-5c68-9af2-5fe0640deb0d",
+      "section": "Para 3.2",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-U04",
+      "artifactVersion": 1,
+      "confidence": 0.77,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-U04 v1 appears to address the motor tp certificate requirement.",
+      "flags": []
+    },
+    {
+      "id": "f84d6988-db2d-54a1-b5ef-01a9d5ad1666",
+      "section": "Para 4.1",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-R01",
+      "artifactVersion": 2,
+      "confidence": 0.71,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-R01 v2 appears to address the product filing requirement.",
+      "flags": []
+    },
+    {
+      "id": "66aafd23-39af-5662-8b45-0a72ae953b64",
+      "section": "Para 4.1",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-R01",
+      "artifactVersion": 1,
+      "confidence": 0.78,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-R01 v1 appears to address the product filing requirement.",
+      "flags": []
+    },
+    {
+      "id": "6c7d2bca-dae8-56c2-98ad-0ef56c48e985",
+      "section": "Para 4.1",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-R01",
+      "artifactVersion": 2,
+      "confidence": 0.81,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-R01 v2 appears to address the product filing requirement.",
+      "flags": []
+    },
+    {
+      "id": "30638e36-358a-5169-b564-b6434f1ea09b",
+      "section": "Para 4.1",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-R06",
+      "artifactVersion": 1,
+      "confidence": 0.7,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-R06 v1 appears to address the product filing requirement.",
+      "flags": []
+    },
+    {
+      "id": "418f00c7-3eda-5220-ab20-56f9bae94987",
+      "section": "Regulation 11(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-G02",
+      "artifactVersion": 1,
+      "confidence": 0.84,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance ack requirement.",
+      "flags": []
+    },
+    {
+      "id": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+      "section": "Regulation 11(3)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-G02",
+      "artifactVersion": 1,
+      "confidence": 0.72,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": [
+        "number_mismatch: 15 days vs 14 days"
+      ]
+    },
+    {
+      "id": "5a35dec7-74a3-5a74-934a-502b944dc68c",
+      "section": "Regulation 11(3)",
+      "requirementCurrent": false,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-G02",
+      "artifactVersion": 1,
+      "confidence": 0.79,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve (earlier wording) requirement.",
+      "flags": []
+    },
+    {
+      "id": "23ce27bf-7065-51e5-a9ac-54f668795af8",
+      "section": "Regulation 11(3)",
+      "requirementCurrent": false,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-G02",
+      "artifactVersion": 1,
+      "confidence": 0.88,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance resolve (earlier wording) requirement.",
+      "flags": []
+    },
+    {
+      "id": "e4607df3-09a2-53a1-b6f1-cc499ef9c094",
+      "section": "Regulation 11(3)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-G02",
+      "artifactVersion": 1,
+      "confidence": 0.83,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": []
+    },
+    {
+      "id": "87590146-4a8e-5400-97fd-00aae0bfa38c",
+      "section": "Regulation 11(3)",
+      "requirementCurrent": false,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-W01",
+      "artifactVersion": 1,
+      "confidence": 0.64,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-W01 v1 appears to address the grievance resolve (earlier wording) requirement.",
+      "flags": []
+    },
+    {
+      "id": "e16c8f98-aca3-5943-b100-93cd79273bd3",
+      "section": "Regulation 14(2)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-G01",
+      "artifactVersion": 1,
+      "confidence": 0.68,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G01 v1 appears to address the survey requirement.",
+      "flags": []
+    },
+    {
+      "id": "007de13f-788f-59db-ba2e-2f702a390c8d",
+      "section": "Regulation 14(2)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-G01",
+      "artifactVersion": 1,
+      "confidence": 0.87,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G01 v1 appears to address the survey requirement.",
+      "flags": []
+    },
+    {
+      "id": "a35aa5e3-8be8-55db-89ac-b8873b9e5dcd",
+      "section": "Regulation 14(5)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-G01",
+      "artifactVersion": 1,
+      "confidence": 0.85,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G01 v1 appears to address the claim settlement requirement.",
+      "flags": []
+    },
+    {
+      "id": "5b1c8e1d-b2bd-5fd9-a46a-b239b838af8b",
+      "section": "Regulation 14(5)",
+      "requirementCurrent": true,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-G01",
+      "artifactVersion": 1,
+      "confidence": 0.82,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-G01 v1 appears to address the claim settlement requirement.",
+      "flags": []
+    },
+    {
+      "id": "13913f05-dd3a-55eb-b17e-1119318d7064",
+      "section": "Regulation 17(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-R06",
+      "artifactVersion": 1,
+      "confidence": 0.74,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-R06 v1 appears to address the cancellation requirement.",
+      "flags": []
+    },
+    {
+      "id": "8d70e571-ce9e-5219-81e1-a85cf9496f69",
+      "section": "Regulation 17(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-W01",
+      "artifactVersion": 1,
+      "confidence": 0.72,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-W01 v1 appears to address the cancellation requirement.",
+      "flags": []
+    },
+    {
+      "id": "53f9fbb9-2af5-51c6-b658-604990f3c92f",
+      "section": "Regulation 17(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-W01",
+      "artifactVersion": 1,
+      "confidence": 0.7,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-W01 v1 appears to address the cancellation requirement.",
+      "flags": []
+    },
+    {
+      "id": "cc715d6b-e07b-5cff-bc2c-5f898ba3518e",
+      "section": "Regulation 17(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-W01",
+      "artifactVersion": 2,
+      "confidence": 0.66,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-W01 v2 appears to address the cancellation requirement.",
+      "flags": []
+    },
+    {
+      "id": "63bbb98f-65f3-5d08-b19f-2c2d26e0e885",
+      "section": "Regulation 6(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-C01",
+      "artifactVersion": 1,
+      "confidence": 0.86,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the free look requirement.",
+      "flags": []
+    },
+    {
+      "id": "ac925e08-6ed6-5b6c-95e3-db64911857cb",
+      "section": "Regulation 6(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-W01",
+      "artifactVersion": 2,
+      "confidence": 0.61,
+      "status": "rejected",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-W01 v2 appears to address the free look requirement.",
+      "flags": [
+        "possible_exclusion: Regulation 6(1) excludes motor insurance policies",
+        "low_confidence: wording match only"
+      ]
+    },
+    {
+      "id": "8d6ccda9-8805-5a2e-90ac-9f038a0206e6",
+      "section": "Regulation 6(1)",
+      "requirementCurrent": true,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-C01",
+      "artifactVersion": 1,
+      "confidence": 0.88,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-C01 v1 appears to address the free look requirement.",
+      "flags": []
+    },
+    {
+      "id": "8778137c-14c8-5793-84a0-bc86d597d59f",
+      "section": "Regulation 8(2)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-C01",
+      "artifactVersion": 1,
+      "confidence": 0.94,
+      "status": "approved",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the cis requirement.",
+      "flags": []
+    },
+    {
+      "id": "2baef2c1-dcb3-58c4-84e4-30fd14b16496",
+      "section": "Regulation 8(2)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-C01",
+      "artifactVersion": 1,
+      "confidence": 0.93,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-C01 v1 appears to address the cis requirement.",
+      "flags": []
+    },
+    {
+      "id": "55f4fb39-d24e-5282-a5b7-7215726841ba",
+      "section": "Regulation 8(2)",
+      "requirementCurrent": true,
+      "productCode": "SYN-ECP",
+      "artifactCode": "ECP-C01",
+      "artifactVersion": 1,
+      "confidence": 0.92,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] ECP-C01 v1 appears to address the cis requirement.",
+      "flags": []
+    },
+    {
+      "id": "453081be-9620-51f4-bf1d-85e2f5486379",
+      "section": "Regulation 8(4)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CGL",
+      "artifactCode": "CGL-S01",
+      "artifactVersion": 1,
+      "confidence": 0.79,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CGL-S01 v1 appears to address the premium disclosure requirement.",
+      "flags": []
+    },
+    {
+      "id": "75c1acb8-945c-5202-8965-08f4dfde803f",
+      "section": "Regulation 8(4)",
+      "requirementCurrent": true,
+      "productCode": "SYN-CVP",
+      "artifactCode": "CVP-S01",
+      "artifactVersion": 1,
+      "confidence": 0.81,
+      "status": "pending",
+      "rationale": "[FICTITIOUS RATIONALE] CVP-S01 v1 appears to address the premium disclosure requirement.",
+      "flags": []
+    }
+  ]
+}

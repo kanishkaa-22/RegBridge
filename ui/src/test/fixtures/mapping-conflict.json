@@ -1,0 +1,38 @@
+{
+  "id": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+  "status": "pending",
+  "origin": "ai_suggested",
+  "confidence": 0.72,
+  "reviewerName": null,
+  "reviewedAt": null,
+  "comment": null,
+  "requirement": {
+    "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+    "regulationCitation": "SYN-IRA/REG/2025/03",
+    "section": "Regulation 11(3)",
+    "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+    "current": true
+  },
+  "artifact": {
+    "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+    "productCode": "SYN-CGL",
+    "type": "guideline",
+    "code": "CGL-G02",
+    "version": 1,
+    "title": "Grievance Redressal Procedure - Liability"
+  },
+  "synthetic": true,
+  "createdByName": "Synthetic AI service",
+  "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+  "note": null,
+  "carriedForwardFrom": null,
+  "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.",
+  "flags": [
+    "number_mismatch: 15 days vs 14 days"
+  ],
+  "suggestion": {
+    "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+    "model": "synthetic-mapper",
+    "modelVersion": "0.1"
+  }
+}

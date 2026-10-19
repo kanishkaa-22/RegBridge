@@ -1,0 +1,132 @@
+{
+  "mappingId": "8778137c-14c8-5793-84a0-bc86d597d59f",
+  "current": {
+    "status": "approved",
+    "origin": "ai_suggested",
+    "confidence": 0.94,
+    "requirement": {
+      "id": "c8bf5f6f-13e5-5ea9-90be-0d294a933f10",
+      "citation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 8(2)"
+    },
+    "artifact": {
+      "id": "96b7d2fd-a868-5a49-8a70-fbec46ee98ec",
+      "productCode": "SYN-CGL",
+      "code": "CGL-C01",
+      "version": 1
+    },
+    "createdBy": {
+      "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "name": "Synthetic AI service"
+    },
+    "reviewer": {
+      "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+      "name": "Synthetic Reviewer A"
+    },
+    "reviewedAt": "2026-09-20T06:00:00Z",
+    "note": null,
+    "comment": "CGL-C01 covers every item listed: scope, exclusions, limits, deductibles, free-look, claims procedure and grievance contacts.",
+    "deleted": false,
+    "synthetic": true,
+    "lastAuditId": 3429,
+    "carriedForwardFrom": null,
+    "rationale": "[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the cis requirement.",
+    "flags": [],
+    "suggestion": {
+      "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+      "model": "synthetic-mapper",
+      "modelVersion": "0.1"
+    }
+  },
+  "events": [
+    {
+      "auditId": 3413,
+      "action": "INSERT",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+        "name": "Synthetic AI service"
+      },
+      "summary": "Suggested by Synthetic AI service (AI, confidence 0.940): “[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the cis requirement.”",
+      "changes": [
+        {
+          "field": "artifact_id",
+          "old": null,
+          "new": "96b7d2fd-a868-5a49-8a70-fbec46ee98ec"
+        },
+        {
+          "field": "confidence",
+          "old": null,
+          "new": 0.94
+        },
+        {
+          "field": "created_by",
+          "old": null,
+          "new": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc"
+        },
+        {
+          "field": "is_synthetic",
+          "old": null,
+          "new": true
+        },
+        {
+          "field": "origin",
+          "old": null,
+          "new": "ai_suggested"
+        },
+        {
+          "field": "rationale",
+          "old": null,
+          "new": "[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the cis requirement."
+        },
+        {
+          "field": "requirement_id",
+          "old": null,
+          "new": "c8bf5f6f-13e5-5ea9-90be-0d294a933f10"
+        },
+        {
+          "field": "status",
+          "old": null,
+          "new": "pending"
+        },
+        {
+          "field": "suggestion_run_id",
+          "old": null,
+          "new": "1c963ffd-35d6-5461-98de-c637a4eaa5c2"
+        }
+      ]
+    },
+    {
+      "auditId": 3429,
+      "action": "UPDATE",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+        "name": "Synthetic Reviewer A"
+      },
+      "summary": "Approved by Synthetic Reviewer A with comment “CGL-C01 covers every item listed: scope, exclusions, limits, deductibles, free-look, claims procedure and grievance contacts.”",
+      "changes": [
+        {
+          "field": "comment",
+          "old": null,
+          "new": "CGL-C01 covers every item listed: scope, exclusions, limits, deductibles, free-look, claims procedure and grievance contacts."
+        },
+        {
+          "field": "reviewed_at",
+          "old": null,
+          "new": "2026-09-20T11:30:00+05:30"
+        },
+        {
+          "field": "reviewer_id",
+          "old": null,
+          "new": "17708d35-ebe2-5b24-afac-8dc575a1db47"
+        },
+        {
+          "field": "status",
+          "old": "pending",
+          "new": "approved"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "a059914f-940e-5874-96a9-b4af82aab618",
+      "code": "SYN-CGL",
+      "name": "Commercial General Liability - Occurrence (synthetic)",
+      "lineOfBusiness": "liability",
+      "jurisdiction": "IN",
+      "synthetic": true
+    },
+    {
+      "id": "4e59ccc7-63de-5332-8a01-9a0502c10f2d",
+      "code": "SYN-CVP",
+      "name": "Commercial Vehicle Package Policy - Goods Carrying (synthetic)",
+      "lineOfBusiness": "motor_commercial",
+      "jurisdiction": "IN",
+      "synthetic": true
+    },
+    {
+      "id": "b330defa-057b-50be-a049-06d86839612d",
+      "code": "SYN-ECP",
+      "name": "Employees' Compensation Policy (synthetic)",
+      "lineOfBusiness": "employees_compensation",
+      "jurisdiction": "IN",
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 3,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "code,asc",
+    "id,asc"
+  ]
+}

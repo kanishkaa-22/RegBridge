@@ -988,8 +988,8 @@ export interface components {
             createdBy: components["schemas"]["ApplicabilityItemPerson"] | null;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "not_applicable" | "withdrawal";
+            /** @enum {string|null} */
+            kind: "not_applicable" | "withdrawal" | null;
             product: components["schemas"]["ApplicabilityItemProductRef"] | null;
             reason: string | null;
             requirement: components["schemas"]["ApplicabilityItemRequirementRef"] | null;
@@ -997,8 +997,8 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             reviewer: components["schemas"]["ApplicabilityItemPerson"] | null;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "confirmed" | "rejected" | null;
             /** Format: uuid */
             supersedesId: string | null;
             synthetic: boolean;
@@ -1042,8 +1042,8 @@ export interface components {
             storagePath: string | null;
             synthetic: boolean;
             title: string | null;
-            /** @enum {string} */
-            type: "form" | "rule" | "rate" | "guideline";
+            /** @enum {string|null} */
+            type: "form" | "rule" | "rate" | "guideline" | null;
             /** Format: int32 */
             version: number;
             versions: components["schemas"]["ArtifactDetailVersion"][];
@@ -1078,8 +1078,8 @@ export interface components {
             productId: string | null;
             synthetic: boolean;
             title: string | null;
-            /** @enum {string} */
-            type: "form" | "rule" | "rate" | "guideline";
+            /** @enum {string|null} */
+            type: "form" | "rule" | "rate" | "guideline" | null;
             /** Format: int32 */
             version: number;
         };
@@ -1089,8 +1089,8 @@ export interface components {
             id: string;
             productCode: string | null;
             title: string | null;
-            /** @enum {string} */
-            type: "form" | "rule" | "rate" | "guideline";
+            /** @enum {string|null} */
+            type: "form" | "rule" | "rate" | "guideline" | null;
             /** Format: int32 */
             version: number;
         };
@@ -1105,8 +1105,8 @@ export interface components {
         BatchRef: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "rejected" | "cancelled";
+            /** @enum {string|null} */
+            status: "pending" | "confirmed" | "rejected" | "cancelled" | null;
         };
         ByType: {
             artifact_new_version: components["schemas"]["StateCounts"] | null;
@@ -1135,8 +1135,8 @@ export interface components {
             newPassword: string | null;
         };
         ChangeRoleRequest: {
-            /** @enum {string} */
-            role: "admin" | "reviewer" | "viewer" | "service";
+            /** @enum {string|null} */
+            role: "admin" | "reviewer" | "viewer" | "service" | null;
         };
         Changes: {
             /** Format: int64 */
@@ -1159,10 +1159,10 @@ export interface components {
             productCode: string | null;
             /** Format: uuid */
             productId: string | null;
-            /** @enum {string} */
-            reason: "no_mappings" | "all_rejected" | "approved_version_not_in_force" | "only_expired_versions";
-            /** @enum {string} */
-            reasonIfApplicable: "no_mappings" | "all_rejected" | "approved_version_not_in_force" | "only_expired_versions";
+            /** @enum {string|null} */
+            reason: "no_mappings" | "all_rejected" | "approved_version_not_in_force" | "only_expired_versions" | null;
+            /** @enum {string|null} */
+            reasonIfApplicable: "no_mappings" | "all_rejected" | "approved_version_not_in_force" | "only_expired_versions" | null;
             regulationCitation: string | null;
             /** Format: uuid */
             regulationId: string | null;
@@ -1171,10 +1171,10 @@ export interface components {
             /** Format: uuid */
             requirementId: string | null;
             section: string | null;
-            /** @enum {string} */
-            status: "covered" | "pending" | "uncovered" | "not_applicable";
-            /** @enum {string} */
-            statusIfApplicable: "covered" | "pending" | "uncovered" | "not_applicable";
+            /** @enum {string|null} */
+            status: "covered" | "pending" | "uncovered" | "not_applicable" | null;
+            /** @enum {string|null} */
+            statusIfApplicable: "covered" | "pending" | "uncovered" | "not_applicable" | null;
             synthetic: boolean;
         };
         CoverageSummary: {
@@ -1228,8 +1228,8 @@ export interface components {
         CreateUserRequest: {
             displayName: string | null;
             email: string | null;
-            /** @enum {string} */
-            role: "admin" | "reviewer" | "viewer" | "service";
+            /** @enum {string|null} */
+            role: "admin" | "reviewer" | "viewer" | "service" | null;
         };
         Created: {
             apiKey: string | null;
@@ -1291,18 +1291,18 @@ export interface components {
             id: string;
             newVersionDecision: components["schemas"]["NewVersionDecision"] | null;
             product: components["schemas"]["ImpactItemProductRef"] | null;
-            /** @enum {string} */
-            progress: "none" | "pending" | "approved" | "rejected" | "not_applicable";
+            /** @enum {string|null} */
+            progress: "none" | "pending" | "approved" | "rejected" | "not_applicable" | null;
             regulation: components["schemas"]["ImpactItemRegulationRef"] | null;
             source: components["schemas"]["Source"] | null;
-            /** @enum {string} */
-            state: "open" | "resolved";
+            /** @enum {string|null} */
+            state: "open" | "resolved" | null;
             synthetic: boolean;
             target: components["schemas"]["Target"] | null;
-            /** @enum {string} */
-            type: "requirement_superseded" | "artifact_new_version";
-            /** @enum {string} */
-            urgency: "overdue" | "due_soon" | "upcoming" | "no_end_date";
+            /** @enum {string|null} */
+            type: "requirement_superseded" | "artifact_new_version" | null;
+            /** @enum {string|null} */
+            urgency: "overdue" | "due_soon" | "upcoming" | "no_end_date" | null;
             wording: components["schemas"]["Wording"] | null;
         };
         ImpactItemProductRef: {
@@ -1368,8 +1368,8 @@ export interface components {
             reviewer: components["schemas"]["ImportBatchDetailPerson"] | null;
             /** Format: uuid */
             snapshotId: string | null;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "rejected" | "cancelled";
+            /** @enum {string|null} */
+            status: "pending" | "confirmed" | "rejected" | "cancelled" | null;
             synthetic: boolean;
         };
         ImportBatchDetailCounts: {
@@ -1383,8 +1383,8 @@ export interface components {
             unchanged: number;
         };
         ImportBatchDetailItem: {
-            /** @enum {string} */
-            action: "new" | "changed" | "unchanged" | "retire";
+            /** @enum {string|null} */
+            action: "new" | "changed" | "unchanged" | "retire" | null;
             confidence: number | null;
             /** Format: uuid */
             createdRequirementId: string | null;
@@ -1427,8 +1427,8 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             reviewerName: string | null;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "rejected" | "cancelled";
+            /** @enum {string|null} */
+            status: "pending" | "confirmed" | "rejected" | "cancelled" | null;
             synthetic: boolean;
         };
         ImportControllerDecisionRequest: {
@@ -1457,8 +1457,8 @@ export interface components {
             decisionId: string | null;
             /** Format: uuid */
             existingMappingId: string | null;
-            /** @enum {string} */
-            existingStatus: "pending" | "approved" | "rejected";
+            /** @enum {string|null} */
+            existingStatus: "pending" | "approved" | "rejected" | null;
             /** Format: int32 */
             firstIndex: number | null;
             /** Format: int32 */
@@ -1467,8 +1467,8 @@ export interface components {
             mappingId: string | null;
             /** Format: uuid */
             newestVersionId: string | null;
-            /** @enum {string} */
-            reason: "duplicate_in_batch" | "requirement_not_found" | "artifact_not_found" | "synthetic_real_mix" | "requirement_superseded" | "artifact_expired" | "not_applicable" | "pair_exists";
+            /** @enum {string|null} */
+            reason: "duplicate_in_batch" | "requirement_not_found" | "artifact_not_found" | "synthetic_real_mix" | "requirement_superseded" | "artifact_expired" | "not_applicable" | "pair_exists" | null;
             result: string | null;
         };
         LastRejection: {
@@ -1507,15 +1507,15 @@ export interface components {
             /** Format: int64 */
             lastAuditId: number;
             note: string | null;
-            /** @enum {string} */
-            origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
+            /** @enum {string|null} */
+            origin: "manual" | "ai_suggested" | "imported" | "carried_forward" | null;
             rationale: string | null;
             requirement: components["schemas"]["MappingHistoryRequirementRef"] | null;
             /** Format: date-time */
             reviewedAt: string | null;
             reviewer: components["schemas"]["MappingHistoryPerson"] | null;
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "approved" | "rejected" | null;
             suggestion: components["schemas"]["SuggestionRef"] | null;
             synthetic: boolean;
         };
@@ -1553,15 +1553,15 @@ export interface components {
             /** Format: uuid */
             id: string;
             note: string | null;
-            /** @enum {string} */
-            origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
+            /** @enum {string|null} */
+            origin: "manual" | "ai_suggested" | "imported" | "carried_forward" | null;
             rationale: string | null;
             requirement: components["schemas"]["MappingQueueItemRequirementSummary"] | null;
             /** Format: date-time */
             reviewedAt: string | null;
             reviewerName: string | null;
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "approved" | "rejected" | null;
             suggestion: components["schemas"]["SuggestionRef"] | null;
             synthetic: boolean;
         };
@@ -1580,8 +1580,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             mustChangePassword: boolean;
-            /** @enum {string} */
-            role: "admin" | "reviewer" | "viewer" | "service";
+            /** @enum {string|null} */
+            role: "admin" | "reviewer" | "viewer" | "service" | null;
             synthetic: boolean;
         };
         NewRegulation: {
@@ -2026,8 +2026,8 @@ export interface components {
             rationale: string | null;
             requirementCurrent: boolean;
             section: string | null;
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "approved" | "rejected" | null;
         };
         SectionRef: {
             current: boolean | null;
@@ -2036,8 +2036,8 @@ export interface components {
             section: string | null;
         };
         Segment: {
-            /** @enum {string} */
-            op: "equal" | "delete" | "insert";
+            /** @enum {string|null} */
+            op: "equal" | "delete" | "insert" | null;
             text: string | null;
         };
         Source: {
@@ -2152,11 +2152,11 @@ export interface components {
             flags: string[];
             /** Format: uuid */
             mappingId: string | null;
-            /** @enum {string} */
-            origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
+            /** @enum {string|null} */
+            origin: "manual" | "ai_suggested" | "imported" | "carried_forward" | null;
             requirement: components["schemas"]["TrainingExampleRequirementRef"] | null;
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "approved" | "rejected" | null;
             suggestion: components["schemas"]["SuggestionRef"] | null;
             synthetic: boolean;
         };
@@ -2178,8 +2178,8 @@ export interface components {
             /** Format: uuid */
             productId: string | null;
             title: string | null;
-            /** @enum {string} */
-            type: "form" | "rule" | "rate" | "guideline";
+            /** @enum {string|null} */
+            type: "form" | "rule" | "rate" | "guideline" | null;
             /** Format: int32 */
             version: number;
         };
@@ -2234,8 +2234,8 @@ export interface components {
             mustChangePassword: boolean;
             /** Format: date-time */
             passwordChangedAt: string | null;
-            /** @enum {string} */
-            role: "admin" | "reviewer" | "viewer" | "service";
+            /** @enum {string|null} */
+            role: "admin" | "reviewer" | "viewer" | "service" | null;
             synthetic: boolean;
         };
         UserWithTemporaryPassword: {
@@ -2248,8 +2248,8 @@ export interface components {
         WithdrawalRef: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            status: "pending" | "confirmed" | "rejected";
+            /** @enum {string|null} */
+            status: "pending" | "confirmed" | "rejected" | null;
         };
         Wording: {
             diff: components["schemas"]["Segment"][];

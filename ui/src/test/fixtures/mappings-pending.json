@@ -1,0 +1,663 @@
+{
+  "items": [
+    {
+      "id": "007de13f-788f-59db-ba2e-2f702a390c8d",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.87,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "05eb9a43-33da-5fde-887f-4e29250ef4f8",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 14(2)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim, and the surveyor shall submit the report within fifteen days of appointment.",
+        "current": true
+      },
+      "artifact": {
+        "id": "d586823e-c16d-5116-ada5-84dd928fd08b",
+        "productCode": "SYN-CVP",
+        "type": "guideline",
+        "code": "CVP-G01",
+        "version": 1,
+        "title": "Motor Claims Survey and Settlement Guideline"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G01 v1 appears to address the survey requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "13913f05-dd3a-55eb-b17e-1119318d7064",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.74,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 17(1)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "current": true
+      },
+      "artifact": {
+        "id": "9c3ca7ca-5a1e-54dd-90a1-68b3599ecd96",
+        "productCode": "SYN-CVP",
+        "type": "rate",
+        "code": "CVP-R06",
+        "version": 1,
+        "title": "Short-Period Cancellation Scale"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-R06 v1 appears to address the cancellation requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.72,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 11(3)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "current": true
+      },
+      "artifact": {
+        "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+        "productCode": "SYN-CGL",
+        "type": "guideline",
+        "code": "CGL-G02",
+        "version": 1,
+        "title": "Grievance Redressal Procedure - Liability"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": [
+        "number_mismatch: 15 days vs 14 days"
+      ],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "2baef2c1-dcb3-58c4-84e4-30fd14b16496",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.93,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "c8bf5f6f-13e5-5ea9-90be-0d294a933f10",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 8(2)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+        "current": true
+      },
+      "artifact": {
+        "id": "c4253b70-74bc-53d6-b728-c1cfe8955c0c",
+        "productCode": "SYN-CVP",
+        "type": "form",
+        "code": "CVP-C01",
+        "version": 1,
+        "title": "Customer Information Sheet - Commercial Vehicle (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-C01 v1 appears to address the cis requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "418f00c7-3eda-5220-ab20-56f9bae94987",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.84,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "fb93a3dc-7252-5569-815c-43b75697dee7",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 11(1)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall acknowledge every grievance within three days of its receipt, stating the name and designation of the officer who will deal with it.",
+        "current": true
+      },
+      "artifact": {
+        "id": "3e67b74d-deef-53f5-acab-a6800aa094cb",
+        "productCode": "SYN-CVP",
+        "type": "guideline",
+        "code": "CVP-G02",
+        "version": 1,
+        "title": "Grievance Redressal Procedure - Motor"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance ack requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "453081be-9620-51f4-bf1d-85e2f5486379",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.79,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "82ce36e3-586f-5f7f-9df5-4ddc80ed37f3",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 8(4)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The policy schedule shall state the premium payable separately for each section of cover, and shall show separately the goods and services tax and the stamp duty, if any, charged on the policy.",
+        "current": true
+      },
+      "artifact": {
+        "id": "522eafcb-6f08-593c-97d0-efce171cc6bf",
+        "productCode": "SYN-CGL",
+        "type": "form",
+        "code": "CGL-S01",
+        "version": 1,
+        "title": "Policy Schedule - Commercial General Liability (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-S01 v1 appears to address the premium disclosure requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "55f4fb39-d24e-5282-a5b7-7215726841ba",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.92,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "c8bf5f6f-13e5-5ea9-90be-0d294a933f10",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 8(2)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+        "current": true
+      },
+      "artifact": {
+        "id": "784dcb8c-19f9-5cd3-9b38-e534678adbec",
+        "productCode": "SYN-ECP",
+        "type": "form",
+        "code": "ECP-C01",
+        "version": 1,
+        "title": "Customer Information Sheet - Employees' Compensation (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] ECP-C01 v1 appears to address the cis requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "5b1c8e1d-b2bd-5fd9-a46a-b239b838af8b",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.82,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "68c002f9-0a06-5b08-a0fe-585e47fbfd1e",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 14(5)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within thirty days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.",
+        "current": true
+      },
+      "artifact": {
+        "id": "5eae5755-3aba-5902-aeac-33b0ca5626be",
+        "productCode": "SYN-ECP",
+        "type": "guideline",
+        "code": "ECP-G01",
+        "version": 1,
+        "title": "Employees' Compensation Claims Handling Guideline"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] ECP-G01 v1 appears to address the claim settlement requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "63bbb98f-65f3-5d08-b19f-2c2d26e0e885",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.86,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "6b756b94-7706-5f27-9b46-9e6b8c872547",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 6(1)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every policyholder of a general insurance policy with a term of one year or more, other than a motor insurance policy, shall have a free-look period of fifteen days from the date of receipt of the policy document to review its terms and conditions and to return it if they are not acceptable. On such return, the insurer shall refund the premium within seven days, after deducting only the proportionate risk premium for the period on cover and the stamp duty charges.",
+        "current": true
+      },
+      "artifact": {
+        "id": "96b7d2fd-a868-5a49-8a70-fbec46ee98ec",
+        "productCode": "SYN-CGL",
+        "type": "form",
+        "code": "CGL-C01",
+        "version": 1,
+        "title": "Customer Information Sheet - Commercial General Liability (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-C01 v1 appears to address the free look requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "75c1acb8-945c-5202-8965-08f4dfde803f",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.81,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "82ce36e3-586f-5f7f-9df5-4ddc80ed37f3",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 8(4)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The policy schedule shall state the premium payable separately for each section of cover, and shall show separately the goods and services tax and the stamp duty, if any, charged on the policy.",
+        "current": true
+      },
+      "artifact": {
+        "id": "54c3f6ea-5d47-5cc6-bc16-47504f9181ce",
+        "productCode": "SYN-CVP",
+        "type": "form",
+        "code": "CVP-S01",
+        "version": 1,
+        "title": "Policy Schedule cum Certificate of Insurance (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-S01 v1 appears to address the premium disclosure requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "8af5185b-7433-5fc7-9576-52274e951a54",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.91,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "8735a6c7-4209-5dba-b05d-273f8edc82b1",
+        "regulationCitation": "SYN-IRA/NL/CIR/MOT/2025/77",
+        "section": "Para 3.2",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every insurer issuing a motor insurance policy shall issue a certificate of insurance in the specified form stating the registration details of the vehicle, the period of cover and the third-party liability cover required by law, and no policy shall be issued that excludes such third-party liability cover.",
+        "current": true
+      },
+      "artifact": {
+        "id": "54c3f6ea-5d47-5cc6-bc16-47504f9181ce",
+        "productCode": "SYN-CVP",
+        "type": "form",
+        "code": "CVP-S01",
+        "version": 1,
+        "title": "Policy Schedule cum Certificate of Insurance (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-S01 v1 appears to address the motor tp certificate requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "8d6ccda9-8805-5a2e-90ac-9f038a0206e6",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.88,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "6b756b94-7706-5f27-9b46-9e6b8c872547",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 6(1)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every policyholder of a general insurance policy with a term of one year or more, other than a motor insurance policy, shall have a free-look period of fifteen days from the date of receipt of the policy document to review its terms and conditions and to return it if they are not acceptable. On such return, the insurer shall refund the premium within seven days, after deducting only the proportionate risk premium for the period on cover and the stamp duty charges.",
+        "current": true
+      },
+      "artifact": {
+        "id": "784dcb8c-19f9-5cd3-9b38-e534678adbec",
+        "productCode": "SYN-ECP",
+        "type": "form",
+        "code": "ECP-C01",
+        "version": 1,
+        "title": "Customer Information Sheet - Employees' Compensation (04/2024)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] ECP-C01 v1 appears to address the free look requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "a35aa5e3-8be8-55db-89ac-b8873b9e5dcd",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.85,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "68c002f9-0a06-5b08-a0fe-585e47fbfd1e",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 14(5)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within thirty days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.",
+        "current": true
+      },
+      "artifact": {
+        "id": "d586823e-c16d-5116-ada5-84dd928fd08b",
+        "productCode": "SYN-CVP",
+        "type": "guideline",
+        "code": "CVP-G01",
+        "version": 1,
+        "title": "Motor Claims Survey and Settlement Guideline"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G01 v1 appears to address the claim settlement requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "ae36cc5a-5a47-5c68-9af2-5fe0640deb0d",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.77,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "8735a6c7-4209-5dba-b05d-273f8edc82b1",
+        "regulationCitation": "SYN-IRA/NL/CIR/MOT/2025/77",
+        "section": "Para 3.2",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every insurer issuing a motor insurance policy shall issue a certificate of insurance in the specified form stating the registration details of the vehicle, the period of cover and the third-party liability cover required by law, and no policy shall be issued that excludes such third-party liability cover.",
+        "current": true
+      },
+      "artifact": {
+        "id": "1967394c-792a-5b42-81af-0311a9ab0449",
+        "productCode": "SYN-CVP",
+        "type": "rule",
+        "code": "CVP-U04",
+        "version": 1,
+        "title": "Third-party liability is compulsory"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-U04 v1 appears to address the motor tp certificate requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "cc715d6b-e07b-5cff-bc2c-5f898ba3518e",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.66,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 17(1)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "current": true
+      },
+      "artifact": {
+        "id": "c70581c9-aeff-56fa-8c6a-62d4272a5162",
+        "productCode": "SYN-ECP",
+        "type": "form",
+        "code": "ECP-W01",
+        "version": 2,
+        "title": "Employees' Compensation Policy Wording (04/2026)"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] ECP-W01 v2 appears to address the cancellation requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "e16c8f98-aca3-5943-b100-93cd79273bd3",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.68,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "05eb9a43-33da-5fde-887f-4e29250ef4f8",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 14(2)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim, and the surveyor shall submit the report within fifteen days of appointment.",
+        "current": true
+      },
+      "artifact": {
+        "id": "2143ba4f-5a5d-5c82-aca9-1e56c6d85250",
+        "productCode": "SYN-CGL",
+        "type": "guideline",
+        "code": "CGL-G01",
+        "version": 1,
+        "title": "Liability Claims Handling Guideline"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G01 v1 appears to address the survey requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "e4607df3-09a2-53a1-b6f1-cc499ef9c094",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.83,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 11(3)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "current": true
+      },
+      "artifact": {
+        "id": "3e67b74d-deef-53f5-acab-a6800aa094cb",
+        "productCode": "SYN-CVP",
+        "type": "guideline",
+        "code": "CVP-G02",
+        "version": 1,
+        "title": "Grievance Redressal Procedure - Motor"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "f84d6988-db2d-54a1-b5ef-01a9d5ad1666",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.71,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+        "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
+        "section": "Para 4.1",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+        "current": true
+      },
+      "artifact": {
+        "id": "2a6483b2-7296-5b9a-8080-62e026f625be",
+        "productCode": "SYN-CGL",
+        "type": "rate",
+        "code": "CGL-R01",
+        "version": 2,
+        "title": "Base Rates and Minimum Premium by Class"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-R01 v2 appears to address the product filing requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 18,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "createdAt,asc",
+    "id,asc"
+  ]
+}

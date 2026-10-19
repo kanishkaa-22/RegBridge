@@ -1,0 +1,106 @@
+{
+  "mappingId": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+  "current": {
+    "status": "pending",
+    "origin": "ai_suggested",
+    "confidence": 0.72,
+    "requirement": {
+      "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+      "citation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 11(3)"
+    },
+    "artifact": {
+      "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+      "productCode": "SYN-CGL",
+      "code": "CGL-G02",
+      "version": 1
+    },
+    "createdBy": {
+      "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "name": "Synthetic AI service"
+    },
+    "reviewer": null,
+    "reviewedAt": null,
+    "note": null,
+    "comment": null,
+    "deleted": false,
+    "synthetic": true,
+    "lastAuditId": 3418,
+    "carriedForwardFrom": null,
+    "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.",
+    "flags": [
+      "number_mismatch: 15 days vs 14 days"
+    ],
+    "suggestion": {
+      "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+      "model": "synthetic-mapper",
+      "modelVersion": "0.1"
+    }
+  },
+  "events": [
+    {
+      "auditId": 3418,
+      "action": "INSERT",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+        "name": "Synthetic AI service"
+      },
+      "summary": "Suggested by Synthetic AI service (AI, confidence 0.720): “[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.” Flags: number_mismatch: 15 days vs 14 days.",
+      "changes": [
+        {
+          "field": "artifact_id",
+          "old": null,
+          "new": "48d3758e-658d-5bbb-a593-1fddc99e5b19"
+        },
+        {
+          "field": "confidence",
+          "old": null,
+          "new": 0.72
+        },
+        {
+          "field": "created_by",
+          "old": null,
+          "new": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc"
+        },
+        {
+          "field": "flags",
+          "old": null,
+          "new": [
+            "number_mismatch: 15 days vs 14 days"
+          ]
+        },
+        {
+          "field": "is_synthetic",
+          "old": null,
+          "new": true
+        },
+        {
+          "field": "origin",
+          "old": null,
+          "new": "ai_suggested"
+        },
+        {
+          "field": "rationale",
+          "old": null,
+          "new": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement."
+        },
+        {
+          "field": "requirement_id",
+          "old": null,
+          "new": "87f86f8d-d329-5507-b51e-403e6c048810"
+        },
+        {
+          "field": "status",
+          "old": null,
+          "new": "pending"
+        },
+        {
+          "field": "suggestion_run_id",
+          "old": null,
+          "new": "1c963ffd-35d6-5461-98de-c637a4eaa5c2"
+        }
+      ]
+    }
+  ]
+}

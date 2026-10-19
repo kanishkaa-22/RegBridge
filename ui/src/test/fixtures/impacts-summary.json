@@ -1,0 +1,32 @@
+{
+  "asOf": "2026-10-19",
+  "dueSoonDays": 90,
+  "total": 7,
+  "open": 6,
+  "resolved": 1,
+  "byType": {
+    "requirement_superseded": {
+      "open": 3,
+      "resolved": 0
+    },
+    "artifact_new_version": {
+      "open": 3,
+      "resolved": 1
+    }
+  },
+  "openByProgress": {
+    "none": 3,
+    "pending": 3
+  },
+  "openByUrgency": {
+    "overdue": 5,
+    "due_soon": 1,
+    "upcoming": 0,
+    "no_end_date": 0
+  },
+  "changes": {
+    "supersededRequirementsWithItems": 1,
+    "artifactFamiliesWithItems": 4
+  },
+  "synthetic": 7
+}

@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "id": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+      "model": "synthetic-mapper",
+      "modelVersion": "0.1",
+      "idempotencyKey": null,
+      "createdBy": {
+        "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+        "name": "Synthetic AI service"
+      },
+      "createdAt": "2025-06-01T03:30:00Z",
+      "counts": {
+        "submitted": 28,
+        "created": 28,
+        "skipped": 0
+      },
+      "skippedByReason": {},
+      "decided": {
+        "pending": 18,
+        "approved": 9,
+        "rejected": 1
+      },
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 1,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "createdAt,desc",
+    "id,asc"
+  ]
+}

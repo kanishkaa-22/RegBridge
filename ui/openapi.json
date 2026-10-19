@@ -3369,8 +3369,8 @@
             "format" : "uuid"
           },
           "kind" : {
-            "type" : "string",
-            "enum" : [ "not_applicable", "withdrawal" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "not_applicable", "withdrawal", null ]
           },
           "product" : {
             "anyOf" : [ {
@@ -3404,8 +3404,8 @@
             } ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "confirmed", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "confirmed", "rejected", null ]
           },
           "supersedesId" : {
             "type" : [ "string", "null" ],
@@ -3521,8 +3521,8 @@
             "type" : [ "string", "null" ]
           },
           "type" : {
-            "type" : "string",
-            "enum" : [ "form", "rule", "rate", "guideline" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "form", "rule", "rate", "guideline", null ]
           },
           "version" : {
             "type" : "integer",
@@ -3605,8 +3605,8 @@
             "type" : [ "string", "null" ]
           },
           "type" : {
-            "type" : "string",
-            "enum" : [ "form", "rule", "rate", "guideline" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "form", "rule", "rate", "guideline", null ]
           },
           "version" : {
             "type" : "integer",
@@ -3632,8 +3632,8 @@
             "type" : [ "string", "null" ]
           },
           "type" : {
-            "type" : "string",
-            "enum" : [ "form", "rule", "rate", "guideline" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "form", "rule", "rate", "guideline", null ]
           },
           "version" : {
             "type" : "integer",
@@ -3666,8 +3666,8 @@
             "format" : "uuid"
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled", null ]
           }
         },
         "required" : [ "id", "status" ]
@@ -3752,8 +3752,8 @@
         "type" : "object",
         "properties" : {
           "role" : {
-            "type" : "string",
-            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "admin", "reviewer", "viewer", "service", null ]
           }
         },
         "required" : [ "role" ]
@@ -3821,12 +3821,12 @@
             "format" : "uuid"
           },
           "reason" : {
-            "type" : "string",
-            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions", null ]
           },
           "reasonIfApplicable" : {
-            "type" : "string",
-            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "no_mappings", "all_rejected", "approved_version_not_in_force", "only_expired_versions", null ]
           },
           "regulationCitation" : {
             "type" : [ "string", "null" ]
@@ -3847,12 +3847,12 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "covered", "pending", "uncovered", "not_applicable" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "covered", "pending", "uncovered", "not_applicable", null ]
           },
           "statusIfApplicable" : {
-            "type" : "string",
-            "enum" : [ "covered", "pending", "uncovered", "not_applicable" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "covered", "pending", "uncovered", "not_applicable", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -4032,8 +4032,8 @@
             "type" : [ "string", "null" ]
           },
           "role" : {
-            "type" : "string",
-            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "admin", "reviewer", "viewer", "service", null ]
           }
         },
         "required" : [ "displayName", "email", "role" ]
@@ -4214,8 +4214,8 @@
             } ]
           },
           "progress" : {
-            "type" : "string",
-            "enum" : [ "none", "pending", "approved", "rejected", "not_applicable" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "none", "pending", "approved", "rejected", "not_applicable", null ]
           },
           "regulation" : {
             "anyOf" : [ {
@@ -4232,8 +4232,8 @@
             } ]
           },
           "state" : {
-            "type" : "string",
-            "enum" : [ "open", "resolved" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "open", "resolved", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -4246,12 +4246,12 @@
             } ]
           },
           "type" : {
-            "type" : "string",
-            "enum" : [ "requirement_superseded", "artifact_new_version" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "requirement_superseded", "artifact_new_version", null ]
           },
           "urgency" : {
-            "type" : "string",
-            "enum" : [ "overdue", "due_soon", "upcoming", "no_end_date" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "overdue", "due_soon", "upcoming", "no_end_date", null ]
           },
           "wording" : {
             "anyOf" : [ {
@@ -4465,8 +4465,8 @@
             "format" : "uuid"
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -4500,8 +4500,8 @@
         "type" : "object",
         "properties" : {
           "action" : {
-            "type" : "string",
-            "enum" : [ "new", "changed", "unchanged", "retire" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "new", "changed", "unchanged", "retire", null ]
           },
           "confidence" : {
             "type" : [ "number", "null" ]
@@ -4625,8 +4625,8 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "confirmed", "rejected", "cancelled" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "confirmed", "rejected", "cancelled", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -4711,8 +4711,8 @@
             "format" : "uuid"
           },
           "existingStatus" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "approved", "rejected", null ]
           },
           "firstIndex" : {
             "type" : [ "integer", "null" ],
@@ -4731,8 +4731,8 @@
             "format" : "uuid"
           },
           "reason" : {
-            "type" : "string",
-            "enum" : [ "duplicate_in_batch", "requirement_not_found", "artifact_not_found", "synthetic_real_mix", "requirement_superseded", "artifact_expired", "not_applicable", "pair_exists" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "duplicate_in_batch", "requirement_not_found", "artifact_not_found", "synthetic_real_mix", "requirement_superseded", "artifact_expired", "not_applicable", "pair_exists", null ]
           },
           "result" : {
             "type" : [ "string", "null" ]
@@ -4855,8 +4855,8 @@
             "type" : [ "string", "null" ]
           },
           "origin" : {
-            "type" : "string",
-            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward", null ]
           },
           "rationale" : {
             "type" : [ "string", "null" ]
@@ -4880,8 +4880,8 @@
             } ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "approved", "rejected", null ]
           },
           "suggestion" : {
             "anyOf" : [ {
@@ -4999,8 +4999,8 @@
             "type" : [ "string", "null" ]
           },
           "origin" : {
-            "type" : "string",
-            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward", null ]
           },
           "rationale" : {
             "type" : [ "string", "null" ]
@@ -5020,8 +5020,8 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "approved", "rejected", null ]
           },
           "suggestion" : {
             "anyOf" : [ {
@@ -5078,8 +5078,8 @@
             "type" : "boolean"
           },
           "role" : {
-            "type" : "string",
-            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "admin", "reviewer", "viewer", "service", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -6283,8 +6283,8 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "approved", "rejected", null ]
           }
         },
         "required" : [ "artifactCode", "artifactVersion", "confidence", "flags", "id", "productCode", "rationale", "requirementCurrent", "section", "status" ]
@@ -6309,8 +6309,8 @@
         "type" : "object",
         "properties" : {
           "op" : {
-            "type" : "string",
-            "enum" : [ "equal", "delete", "insert" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "equal", "delete", "insert", null ]
           },
           "text" : {
             "type" : [ "string", "null" ]
@@ -6668,8 +6668,8 @@
             "format" : "uuid"
           },
           "origin" : {
-            "type" : "string",
-            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward", null ]
           },
           "requirement" : {
             "anyOf" : [ {
@@ -6679,8 +6679,8 @@
             } ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "approved", "rejected", null ]
           },
           "suggestion" : {
             "anyOf" : [ {
@@ -6735,8 +6735,8 @@
             "type" : [ "string", "null" ]
           },
           "type" : {
-            "type" : "string",
-            "enum" : [ "form", "rule", "rate", "guideline" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "form", "rule", "rate", "guideline", null ]
           },
           "version" : {
             "type" : "integer",
@@ -6872,8 +6872,8 @@
             "format" : "date-time"
           },
           "role" : {
-            "type" : "string",
-            "enum" : [ "admin", "reviewer", "viewer", "service" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "admin", "reviewer", "viewer", "service", null ]
           },
           "synthetic" : {
             "type" : "boolean"
@@ -6914,8 +6914,8 @@
             "format" : "uuid"
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "confirmed", "rejected" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "pending", "confirmed", "rejected", null ]
           }
         },
         "required" : [ "id", "status" ]
