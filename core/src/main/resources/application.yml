@@ -43,7 +43,9 @@ spring:
     resources:
       add-mappings: false
 
-# People log in with a server-side session (in memory). The cookie is HttpOnly (no script can read it), Secure
+# People log in with a server-side session (in memory). No max-age on purpose: a session cookie, which the browser
+# drops when it closes (AuthenticationFlowTest checks there is no Max-Age / Expires). All tabs share it, so a login
+# or logout counts for every tab (the UI tells the other tabs at once). The cookie is HttpOnly (no script can read it), Secure
 # (browsers treat http://localhost as secure, so the demo and the Vite proxy still work), SameSite=Lax; the session
 # ends after 30 minutes without a request.
 server:

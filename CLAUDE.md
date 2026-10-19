@@ -261,6 +261,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Auth flow: GET /api/auth/csrf and /api/auth/me on load; RequireAuth sends nobody-logged-in to /login and a
   temporary password to /change-password; after a password change the server ended the session, so the UI asks for a
   new login. src/auth/permissions.ts mirrors AccessRules only to show or hide buttons (the server decides).
+- One session for all tabs: REGBRIDGE_SESSION is the browser's HttpOnly session cookie (no Max-Age / Expires, so
+  closing the browser ends it; never per-tab tokens). Tabs stay in step through a BroadcastChannel
+  (src/auth/sessionSync.ts, "regbridge-session"): a tab announces its login, logout, own password change and a session
+  it found ended (any 401); the others follow at once (login page with the reason, or reload who is logged in after
+  a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
+  timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
 - CSP: the app's pages allow no inline script or style. Mantine runs with withCssVariables={false} and
   withGlobalClasses={false} (both come from its static styles.css; default theme, light only); don't use AppShell or

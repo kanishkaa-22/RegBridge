@@ -14,6 +14,13 @@ function NoticeAlert({ notice }: { notice: LoginNotice }) {
       </Alert>
     );
   }
+  if (notice?.kind === "logged-out-elsewhere") {
+    return (
+      <Alert color="blue" title="Logged out" role="status">
+        You logged out in another tab of this browser.
+      </Alert>
+    );
+  }
   if (notice?.kind === "password-changed") {
     return (
       <Alert color="green" title="Password changed" role="status">

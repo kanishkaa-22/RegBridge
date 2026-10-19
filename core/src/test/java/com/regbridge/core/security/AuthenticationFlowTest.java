@@ -71,7 +71,12 @@ class AuthenticationFlowTest {
 		HttpResponse<String> login = send("POST", "/api/auth/login", credentials("reviewer.a@regbridge.local",
 				HttpLogins.DEMO_PASSWORD), "Cookie", "XSRF-TOKEN=" + token, "X-XSRF-TOKEN", token);
 		assertThat(login.statusCode()).isEqualTo(200);
-		assertThat(setCookie(login, "REGBRIDGE_SESSION")).contains("HttpOnly").contains("Secure").contains("SameSite=Lax");
+		assertThat(setCookie(login, "REGBRIDGE_SESSION")).contains("HttpOnly").contains("Secure").contains("SameSite=Lax")
+				// a session cookie: no lifetime, so the browser drops it when it closes (the server ends it after 30 idle
+				// minutes anyway); one cookie for all tabs of the browser
+				.doesNotContainIgnoringCase("Max-Age").doesNotContainIgnoringCase("Expires");
+		assertThat(setCookie(login, "XSRF-TOKEN")).doesNotContainIgnoringCase("Max-Age")
+				.doesNotContainIgnoringCase("Expires");
 		String session = HttpLogins.cookie(login, "REGBRIDGE_SESSION");
 		String rotated = HttpLogins.cookie(login, "XSRF-TOKEN");
 		assertThat(rotated).isNotEqualTo(token);
