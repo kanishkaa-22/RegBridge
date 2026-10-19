@@ -6,7 +6,10 @@ import { AuthProvider } from "../auth/AuthProvider";
 import { RequireAuth } from "../auth/RequireAuth";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ChangePasswordPage } from "../pages/ChangePasswordPage";
-import { HomePage } from "../pages/HomePage";
+import { AiEvidencePage } from "../pages/AiEvidencePage";
+import { CoveragePage } from "../pages/CoveragePage";
+import { DashboardPage } from "../pages/DashboardPage";
+import { ImpactsPage } from "../pages/ImpactsPage";
 import { LoginPage } from "../pages/LoginPage";
 import { MappingDetailPage } from "../pages/MappingDetailPage";
 import { QueuePage } from "../pages/QueuePage";
@@ -31,7 +34,10 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={<Layout />}>
-          <Route index element={<HomePage />} />
+          <Route index element={<DashboardPage />} />
+          <Route path="/coverage" element={<CoveragePage />} />
+          <Route path="/impacts" element={<ImpactsPage />} />
+          <Route path="/ai-evidence" element={<AiEvidencePage />} />
           <Route path="/queue" element={<QueuePage />} />
           <Route path="/mappings/:id" element={<MappingDetailPage />} />
         </Route>

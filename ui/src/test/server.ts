@@ -1,6 +1,12 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { components } from "../api/schema";
+import coverageCells from "./fixtures/coverage-cells.json";
+import coverageSummary from "./fixtures/coverage-summary.json";
+import impacts from "./fixtures/impacts.json";
+import impactsSummary from "./fixtures/impacts-summary.json";
+import mappingsPending from "./fixtures/mappings-pending.json";
+import suggestionRuns from "./fixtures/suggestion-runs.json";
 
 export type Me = components["schemas"]["Me"];
 export type Problem = components["schemas"]["ProblemDetail"];
@@ -38,6 +44,17 @@ export const defaultHandlers = [
       ? HttpResponse.json(backend.user)
       : problem(401, "unauthenticated", "Authentication required", "Log in first."),
   ),
+  // the read-only data every page may ask for: real captured responses (fixtures.test.ts checks their shape)
+  http.get("/api/coverage/summary", () => HttpResponse.json(coverageSummary)),
+  http.get("/api/coverage", () => HttpResponse.json(coverageCells)),
+  http.get("/api/impacts/summary", () => HttpResponse.json(impactsSummary)),
+  http.get("/api/impacts", () => HttpResponse.json(impacts)),
+  http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
+  http.get("/api/mappings", ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const empty = { ...mappingsPending, items: [], totalItems: 0, totalPages: 0 };
+    return HttpResponse.json(query.get("status") === "pending" && !query.get("flag") ? mappingsPending : empty);
+  }),
   http.post("/api/auth/logout", () => {
     backend.user = null;
     return new HttpResponse(null, { status: 204 });

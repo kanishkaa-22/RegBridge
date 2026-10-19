@@ -1,8 +1,16 @@
 import { Anchor, Badge, Box, Button, Group, Menu, Text, Title } from "@mantine/core";
 import { IconChevronDown, IconKey, IconLogout } from "@tabler/icons-react";
-import { Link, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
+
+const NAV = [
+  { to: "/", label: "Dashboard" },
+  { to: "/queue", label: "Review queue" },
+  { to: "/coverage", label: "Coverage" },
+  { to: "/impacts", label: "Change impacts" },
+  { to: "/ai-evidence", label: "AI evidence" },
+];
 
 /**
  * The frame around every page: the app name, the synthetic-data marker, the user menu. A plain header, not Mantine's
@@ -22,9 +30,13 @@ export function Layout() {
             <Anchor component={Link} to="/" underline="never" c="dark">
               <Title order={3}>RegBridge</Title>
             </Anchor>
-            <Anchor component={Link} to="/queue" size="sm" ml="md">
-              Review queue
-            </Anchor>
+            <Group gap="md" ml="md" component="nav" aria-label="Main">
+              {NAV.map((item) => (
+                <Anchor key={item.to} component={NavLink} to={item.to} end={item.to === "/"} size="sm">
+                  {item.label}
+                </Anchor>
+              ))}
+            </Group>
             {user.synthetic && (
               <Badge color="orange" variant="light" title="Fictitious demo data, not real regulation">
                 Synthetic data

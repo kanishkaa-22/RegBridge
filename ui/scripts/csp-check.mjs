@@ -149,6 +149,41 @@ await step(`mapping detail ${detail}`, async () => {
   const marks = await page.locator("mark").count();
   visited.push(`  (marked conflicting figures: ${marks})`);
 });
+await step("dashboard (all cards loaded)", async () => {
+  await page.goto(base + "/");
+  await page.getByRole("table", { name: "AI suggestions per model version" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+});
+await step("coverage matrix", async () => {
+  await page.goto(base + "/coverage");
+  await page.getByRole("table", { name: "Coverage matrix" }).waitFor({ timeout: 15000 });
+});
+await step("coverage cell dialog", async () => {
+  await page.getByRole("table", { name: "Coverage matrix" }).getByRole("button").first().click();
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+});
+await step("change impacts", async () => {
+  await page.goto(base + "/impacts");
+  await page.getByText("Decided on the old version:").first().waitFor({ timeout: 15000 });
+});
+const carry = page.getByRole("button", { name: "Carry forward" }).first();
+if (await carry.count()) {
+  await step("carry forward dialog (cancelled)", async () => {
+    await carry.click();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+}
+await step("change impacts: resolved", async () => {
+  await page.goto(base + "/impacts?state=resolved");
+  await page.waitForLoadState("networkidle");
+});
+await step("AI learning evidence (a section opened)", async () => {
+  await page.goto(base + "/ai-evidence");
+  await page.getByText("Every round").first().click();
+  await page.waitForTimeout(200);
+});
 await step("change password page", async () => {
   await page.goto(base + "/change-password");
   await page.getByRole("button", { name: "Change password" }).waitFor();

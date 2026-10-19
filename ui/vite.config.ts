@@ -12,6 +12,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // the AI learning evidence page imports the committed simulation report from ai-service/ (and only that folder)
+    fs: { allow: [".", "../ai-service/simulation-output"] },
     proxy: {
       "/api": backend,
       "/v3": backend,

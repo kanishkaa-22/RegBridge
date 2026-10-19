@@ -290,6 +290,20 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   the AI's flags marked in both (artifact's value first in the flag; exact text, else the number, else the number in
   words, whole words only; "not found" said plainly), the AI's rationale and flags, the decision, and the history
   timeline from the audit log (changed fields shown for changes, not for the creation).
+- Dashboard (/): review waiting (and the audit sample), coverage summary, change impacts by urgency, and the AI's
+  suggestions per model version (pending / approved / rejected / approved of decided, from the runs' decided counts;
+  a first look only, the AI's evaluation uses the audit sample).
+- Coverage (/coverage): requirement x product matrix from every cell (paged 100 at a time), as-of date, colour per
+  status, not applicable hatched (a warning icon when approved mappings exist anyway), sections in natural order
+  in the UI; a cell opens its details (reason, decision, counts, covering artifacts, last rejection).
+- Change impacts (/impacts): open / resolved / all and urgency filters in the address; each item with its urgency,
+  the decision on the old version, the newest version and progress on it, the word diff for changed wording, and
+  carry forward (reviewers, while nothing exists on the new version; a note for a mapping, a new reason for a
+  not-applicable decision; the new record stays pending).
+- AI learning evidence (/ai-evidence): the committed simulation report (ai-service/simulation-output/simulation.md,
+  imported into the build; Vite may read only that folder outside ui/), marked synthetic, drawn by src/ai/report.ts:
+  a small renderer for exactly the report's Markdown (headings, paragraphs, tables, details, bold, code, italic) that
+  produces React elements, never HTML.
 - CSP: the app's pages allow no inline script or style. Mantine runs with withCssVariables={false} and
   withGlobalClasses={false} (both come from its static styles.css; default theme, light only); don't use AppShell or
   responsive style props, Grid or SimpleGrid (they insert style elements; use a plain CSS grid in a style attribute),
@@ -298,7 +312,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Before every commit that touches the UI: npm run build:backend, restart the backend, then node scripts/csp-check.mjs
   (installed Edge via Playwright). It visits every screen (login, home, user menu, each queue view, sort menu,
   tooltip, approve and reject dialogs - cancelled, no data changes -, a mapping detail with a conflict, change
-  password, Swagger UI), lists every CSP violation and every page error per screen and fails the run (exit code 1) on
+  password, Swagger UI, dashboard, coverage and a cell's dialog, change impacts and the carry-forward dialog - cancelled
+  -, AI evidence with a section opened), lists every CSP violation and every page error per screen and fails the run (exit code 1) on
   any: an uncaught error, the error page, or a failed request (any 4xx / 5xx except the 401 of "who am I" before the
   login). It saves a screenshot of each screen in test-results/screens/ (git-ignored). Report any violation. New screens are added to
   the script in the step that adds them.
@@ -447,6 +462,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U3: dashboard, coverage matrix, change impacts with word diff and carry forward, AI learning evidence
 - UI step U2: review queue and mapping detail (above); the spec's schema names made unique and raw JSON fields
   described as arrays / objects (OpenApiSchemaNamesTest); the error page sits inside MantineProvider
 - UI step U1: ui/ (React + TypeScript + Vite + Mantine), login, CSRF, GET /api/auth/me, forced password change,
