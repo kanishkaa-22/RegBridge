@@ -281,12 +281,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
   timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
-- Every page has a "How to read this page" card at the top (PageGuide; open on the first visit, then remembered per
-  page in localStorage, which may be unavailable): what the page answers, one entry per column, line in a cell, badge,
+- Every page header has a small "How to read this page" button (GuideButton) that opens a side drawer with the full
+  guide (closed by default, never opens by itself): what the page answers, one entry per column, line in a cell, badge,
   colour, filter, sort option and button, a worked example built from the page's first row (fixed fallback), what to
-  do, related pages. All guide text lives in ui/src/help/pageGuides.ts; column headers use HelpHeader (help icon,
-  tooltip = the same entry). Professional tone: keep codes, citations and model versions, define them. A new page
-  needs a guide id in PAGE_ROUTES (App.tsx) and an entry per header, or guides.test.tsx fails.
+  do, related pages. Every entry also has a short definition (1-2 sentences): column headers show an (i) icon
+  (HelpHeader), badges, legend items, metric labels, model versions and citations a dotted underline (Term); the
+  definition opens on hover (300 ms pause to open and close), keyboard focus and tap, with "More..." (or Enter) to the
+  drawer at that entry. A first visit shows one dismissible hint line (remembered in localStorage, which may be
+  unavailable). All guide text lives in ui/src/help/pageGuides.ts, incl. the four rules stated once (RULES: covered,
+  not applicable, carry forward, approved). Shares show their counts ("90% (9 of 10)", shareText); runs on synthetic
+  data are labelled. Professional tone: keep codes, citations and model versions, define them. A new page needs a
+  guide id in PAGE_ROUTES (App.tsx) and an entry for every header and badge, or guides.test.tsx fails.
 - Review queue (/queue): views audit sample (GET /api/mappings?status=pending&flag=audit), all pending (sortable:
   oldest, most uncertain, highest confidence), approved, rejected, each tab with its count; without a view in the
   address it opens on the audit sample if that has items, else on all pending; view, sort and page live in the address.
@@ -317,7 +322,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   inline styles (its bundle inserts a style element); scripts stay 'self' everywhere.
 - Before every commit that touches the UI: npm run build:backend, restart the backend, then node scripts/csp-check.mjs
   (installed Edge via Playwright). It visits every screen (login, home, user menu, each queue view, sort menu,
-  tooltip, approve and reject dialogs - cancelled, no data changes -, a mapping detail with a conflict, change
+  the first-visit hint, the guide drawer closed and opened at an entry, a definition opened by hover and by keyboard
+  focus, approve and reject dialogs - cancelled, no data changes -, a mapping detail with a conflict, change
   password, Swagger UI, dashboard, coverage and a cell's dialog, change impacts and the carry-forward dialog - cancelled
   -, AI evidence with a section opened), lists every CSP violation and every page error per screen and fails the run (exit code 1) on
   any: an uncaught error, the error page, or a failed request (any 4xx / 5xx except the 401 of "who am I" before the
@@ -343,6 +349,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   single-backslash \s inside a Java string.
 
 ## Working style
+- Every session reads notes/handoff.md first (remaining work, current step) and keeps it updated before ending
+  (local file: notes/ is excluded from Git)
 - Propose a plan before writing code; wait for approval
 - Work in small steps: one feature at a time
 - Explain design choices briefly (I need to justify them to mentors)

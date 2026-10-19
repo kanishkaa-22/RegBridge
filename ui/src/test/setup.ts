@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
-import { GUIDE_IDS } from "../help/pageGuides";
+import { HINT_KEY } from "../help/PageGuide";
 import { server } from "./server";
 
 // jsdom lacks these browser APIs that Mantine uses
@@ -32,11 +32,11 @@ Object.defineProperty(document, "fonts", {
 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-// the "How to read this page" cards start closed in tests (guides.test.tsx tests them open), so their text doesn't
-// mix with what other tests look for
+// the first-visit hint starts dismissed in tests (guides.test.tsx tests it), so its line doesn't mix with what other
+// tests look for
 beforeEach(() => {
   window.localStorage.clear();
-  GUIDE_IDS.forEach((id) => window.localStorage.setItem(`regbridge.guide.${id}`, "closed"));
+  window.localStorage.setItem(HINT_KEY, "1");
 });
 afterEach(() => {
   cleanup();

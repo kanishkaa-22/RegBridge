@@ -41,6 +41,14 @@ export const STATUS_LOOK = {
   not_applicable: { color: "gray", label: "Not applicable" },
 } as const;
 
+/** The guide entry (pages coverage and dashboard) for each status. */
+export const STATUS_TERM = {
+  covered: "Covered",
+  pending: "Pending review",
+  uncovered: "Uncovered",
+  not_applicable: "Not applicable (n/a)",
+} as const;
+
 export const REASON_TEXT: Record<string, string> = {
   no_mappings: "No mapping at all",
   all_rejected: "Every mapping was rejected",

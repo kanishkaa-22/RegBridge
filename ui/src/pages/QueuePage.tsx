@@ -11,7 +11,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { decisionBlock, type MappingItem } from "../mapping/decision";
 import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges } from "../mapping/flags";
-import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { queueExample } from "../help/pageGuides";
 
 export const PAGE_SIZE = 20;
@@ -56,7 +56,9 @@ const excerpt = (text: string | null | undefined, length = 140) =>
   !text ? "" : text.length <= length ? text : text.slice(0, length).trimEnd() + "...";
 
 function Confidence({ value }: { value: number | null }) {
-  return value == null ? <Text size="sm" c="dimmed">-</Text> : <Text size="sm">{Math.round(value * 100)}%</Text>;
+  // a model probability, not a share of counted decisions (so no "x of y")
+  return value == null ? <Text size="sm" c="dimmed">-</Text>
+    : <Text size="sm"><Term page="queue" term="Confidence">{Math.round(value * 100)}%</Term></Text>;
 }
 
 /**
@@ -109,7 +111,10 @@ export function QueuePage() {
   return (
     <Stack>
       <Group justify="space-between" align="flex-end">
-        <Title order={2}>Review queue</Title>
+        <Group gap="sm" align="center">
+          <Title order={2}>Review queue</Title>
+          <GuideButton id="queue" example={queueExample(list.data?.items[0])} />
+        </Group>
         <Select
           aria-label="Sort"
           w={240}
@@ -122,7 +127,6 @@ export function QueuePage() {
           comboboxProps={{ withinPortal: true }}
         />
       </Group>
-      <PageGuide id="queue" example={queueExample(list.data?.items[0])} />
       {view === "audit" && (
         <Alert color="blue" variant="light">
           Decide these first: they are a random sample the AI is evaluated on, so they must all be decided, whatever
@@ -135,8 +139,9 @@ export function QueuePage() {
             <Tabs.Tab key={key} value={key}>
               {VIEWS[key].label}
               {counts[key] !== undefined && (
+                // a tab is already a button, so no popover inside it; the drawer defines the counts
                 <Badge ml={6} size="sm" color={key === "audit" && counts[key] > 0 ? "blue" : "gray"}
-                  aria-label={`${counts[key]} ${VIEWS[key].label.toLowerCase()}`}>
+                  data-guide-entry="Counts on the tabs" aria-label={`${counts[key]} ${VIEWS[key].label.toLowerCase()}`}>
                   {counts[key]}
                 </Badge>
               )}
@@ -170,7 +175,9 @@ export function QueuePage() {
                     <Anchor component={Link} to={`/mappings/${item.id}`} fw={600} size="sm">
                       {item.requirement?.section}
                     </Anchor>
-                    <Text size="xs" c="dimmed">{item.requirement?.regulationCitation}</Text>
+                    <Text size="xs" c="dimmed">
+                      <Term page="queue" term="Citation line">{item.requirement?.regulationCitation}</Term>
+                    </Text>
                     <Text size="sm">{excerpt(item.requirement?.verbatimText)}</Text>
                   </Table.Td>
                   <Table.Td>
@@ -186,19 +193,23 @@ export function QueuePage() {
                     {item.origin === "ai_suggested" ? (
                       <>
                         <Confidence value={item.confidence} />
-                        <Text size="xs" c="dimmed">{item.suggestion?.modelVersion}</Text>
+                        <Text size="xs" c="dimmed">
+                          <Term page="queue" term="Model version">{item.suggestion?.modelVersion}</Term>
+                        </Text>
                       </>
                     ) : (
                       <Text size="xs" c="dimmed">{(item.origin ?? "unknown").replace("_", " ")} by {item.createdByName ?? "-"}</Text>
                     )}
                   </Table.Td>
                   <Table.Td maw={220}>
-                    <FlagBadges flags={item.flags} />
+                    <FlagBadges flags={item.flags} page="queue" />
                   </Table.Td>
                   <Table.Td>
                     {decided ? (
                       <>
-                        <Badge color={item.status === "approved" ? "green" : "red"} variant="light">{item.status}</Badge>
+                        <Term page="queue" term="Decision badge" badge>
+                          <Badge color={item.status === "approved" ? "green" : "red"} variant="light">{item.status}</Badge>
+                        </Term>
                         <Text size="xs">{item.reviewerName}</Text>
                         <Text size="xs" c="dimmed">{formatDateTime(item.reviewedAt)}</Text>
                       </>

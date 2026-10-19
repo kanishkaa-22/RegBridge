@@ -6,8 +6,8 @@ import { useSearchParams } from "react-router";
 import { $api, fetchClient } from "../api/client";
 import { formatDate } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { buildMatrix, REASON_TEXT, STATUS_LOOK, type Cell } from "../coverage/matrix";
-import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { buildMatrix, REASON_TEXT, STATUS_LOOK, STATUS_TERM, type Cell } from "../coverage/matrix";
+import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { coverageExample } from "../help/pageGuides";
 
 /** Every cell, page by page (100 per request, the API's maximum). */
@@ -67,7 +67,9 @@ function CellDetails({ cell }: { cell: Cell }) {
     <Stack gap="xs">
       <Text size="sm">{cell.regulationCitation}, {cell.section} for {cell.productCode}</Text>
       <Group gap="xs">
-        <Badge color={look.color}>{look.label}</Badge>
+        <Term page="coverage" term={STATUS_TERM[(cell.status ?? "uncovered") as keyof typeof STATUS_TERM]} badge>
+          <Badge color={look.color}>{look.label}</Badge>
+        </Term>
         {cell.reason && <Text size="sm">{REASON_TEXT[cell.reason] ?? cell.reason}</Text>}
       </Group>
       {cell.status === "not_applicable" && (
@@ -122,7 +124,10 @@ export function CoveragePage() {
   return (
     <Stack>
       <Group justify="space-between" align="flex-end">
-        <Title order={2}>Coverage</Title>
+        <Group gap="sm" align="center">
+          <Title order={2}>Coverage</Title>
+          <GuideButton id="coverage" example={coverageExample(matrix?.rows[0] ? Object.values(matrix.rows[0].cells).find(Boolean) : undefined)} />
+        </Group>
         <TextInput
           type="date"
           label="As of"
@@ -138,14 +143,18 @@ export function CoveragePage() {
           }}
         />
       </Group>
-      <PageGuide id="coverage" example={coverageExample(matrix?.rows[0] ? Object.values(matrix.rows[0].cells).find(Boolean) : undefined)} />
       {totals && (
         <Group gap="xs">
-          <Badge color="green" variant="light">{totals.covered} covered</Badge>
-          <Badge color="yellow" variant="light">{totals.pending} pending</Badge>
-          <Badge color="red" variant="light">{totals.uncovered} uncovered</Badge>
-          <Badge color="gray" variant="light">{totals.notApplicable} not applicable</Badge>
-          <Text size="xs" c="dimmed">of {totals.total} requirement x product cells</Text>
+          {/* the legend: each badge is a colour of the matrix */}
+          <Term page="coverage" term="Covered" badge><Badge color="green" variant="light">{totals.covered} covered</Badge></Term>
+          <Term page="coverage" term="Pending review" badge><Badge color="yellow" variant="light">{totals.pending} pending</Badge></Term>
+          <Term page="coverage" term="Uncovered" badge><Badge color="red" variant="light">{totals.uncovered} uncovered</Badge></Term>
+          <Term page="coverage" term="Not applicable (n/a)" badge>
+            <Badge color="gray" variant="light">{totals.notApplicable} not applicable</Badge>
+          </Term>
+          <Text size="xs" c="dimmed">
+            of <Term page="coverage" term="Summary badges">{totals.total} requirement x product cells</Term>
+          </Text>
         </Group>
       )}
       {summary.data?.note && <Text size="xs" c="dimmed">{summary.data.note}</Text>}
@@ -169,7 +178,7 @@ export function CoveragePage() {
                 <Table.Tr key={row.requirementId}>
                   <Table.Td>
                     <Text size="sm" fw={500}>{row.section}</Text>
-                    <Text size="xs" c="dimmed">{row.regulationCitation}</Text>
+                    <Text size="xs" c="dimmed"><Term page="coverage" term="Citation">{row.regulationCitation}</Term></Text>
                   </Table.Td>
                   {matrix.products.map((product) => (
                     <Table.Td key={product}><CellBox cell={row.cells[product]} onOpen={setOpen} /></Table.Td>

@@ -13,7 +13,7 @@ import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges, flagLook } from "../mapping/flags";
 import { HighlightedText } from "../mapping/HighlightedText";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
-import { PageGuide } from "../help/PageGuide";
+import { GuideButton, Term } from "../help/PageGuide";
 import { detailExample } from "../help/pageGuides";
 
 /** Where each conflicting value sits in the two texts, and whether it was found as written. */
@@ -67,18 +67,27 @@ export function MappingDetailPage() {
       <Anchor component={Link} to="/queue" size="sm">Back to the review queue</Anchor>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={2}>
-            {item.requirement?.section} with {item.artifact?.code} v{item.artifact?.version}
-          </Title>
+          <Group gap="sm" align="center">
+            <Title order={2}>
+              {item.requirement?.section} with {item.artifact?.code} v{item.artifact?.version}
+            </Title>
+            <GuideButton id="mappingDetail" example={detailExample(item)} />
+          </Group>
           <Group gap="xs" mt={4}>
-            <Badge color={item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "yellow"}>
-              {item.status}
-            </Badge>
-            <Badge variant="outline">{(item.origin ?? "unknown").replace("_", " ")}</Badge>
+            <Term page="mappingDetail" term="Status badge" badge>
+              <Badge color={item.status === "approved" ? "green" : item.status === "rejected" ? "red" : "yellow"}>
+                {item.status}
+              </Badge>
+            </Term>
+            <Term page="mappingDetail" term="Origin badge" badge>
+              <Badge variant="outline">{(item.origin ?? "unknown").replace("_", " ")}</Badge>
+            </Term>
             {item.suggestion && (
               <Text size="sm" c="dimmed">
-                {item.suggestion.model} {item.suggestion.modelVersion}
-                {item.confidence != null && `, confidence ${Math.round(item.confidence * 100)}%`}
+                <Term page="mappingDetail" term="Model and confidence">
+                  {item.suggestion.model} {item.suggestion.modelVersion}
+                  {item.confidence != null && `, confidence ${Math.round(item.confidence * 100)}%`}
+                </Term>
               </Text>
             )}
           </Group>
@@ -94,7 +103,6 @@ export function MappingDetailPage() {
           </Tooltip>
         )}
       </Group>
-      <PageGuide id="mappingDetail" example={detailExample(item)} />
       {!block.allowed && block.showButtons && <Alert color="gray">{block.reason}</Alert>}
       {item.status !== "pending" && (
         <Alert color={item.status === "approved" ? "green" : "red"} title={`${item.status} by ${item.reviewerName ?? "?"}`}>
@@ -121,9 +129,13 @@ export function MappingDetailPage() {
       <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
         <Card withBorder>
             <Text size="xs" c="dimmed" tt="uppercase">Requirement (verbatim)</Text>
-            <Text fw={600}>{item.requirement?.regulationCitation}, {item.requirement?.section}</Text>
+            <Text fw={600}>
+              <Term page="mappingDetail" term="Citation">{item.requirement?.regulationCitation}</Term>, {item.requirement?.section}
+            </Text>
             {item.requirement && !item.requirement.current && (
-              <Badge color="orange" variant="light" my={4}>Superseded wording</Badge>
+              <Term page="mappingDetail" term="Superseded wording" badge>
+                <Badge color="orange" variant="light" my={4}>Superseded wording</Badge>
+              </Term>
             )}
             <HighlightedText text={requirementText} ranges={marks.requirement} label="Conflicting figure" />
         </Card>
@@ -148,7 +160,7 @@ export function MappingDetailPage() {
           {item.rationale && <Text size="sm" mt={4} style={{ whiteSpace: "pre-wrap" }}>{item.rationale}</Text>}
           {item.flags.length > 0 && (
             <Stack gap={4} mt="sm">
-              <FlagBadges flags={item.flags} />
+              <FlagBadges flags={item.flags} page="mappingDetail" />
               <List size="sm">
                 {item.flags.map((flag) => (
                   <List.Item key={flag}>

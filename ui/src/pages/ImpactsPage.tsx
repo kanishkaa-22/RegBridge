@@ -8,7 +8,7 @@ import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { CarryForwardDialog, type ImpactItem } from "../impact/CarryForwardDialog";
 import { WordDiff } from "../impact/WordDiff";
-import { PageGuide } from "../help/PageGuide";
+import { GuideButton, Term } from "../help/PageGuide";
 import { impactsExample } from "../help/pageGuides";
 
 const PAGE_SIZE = 20;
@@ -56,11 +56,19 @@ function ImpactCard({ item, onCarryForward, reviewer }: {
       <Group justify="space-between" align="flex-start">
         <Stack gap={2}>
           <Group gap="xs">
-            {urgency && <Badge color={urgency.color}>{urgency.label}</Badge>}
-            <Badge variant="outline">{item.type ? TYPES[item.type] : "Change"}</Badge>
-            {item.state === "resolved" && <Badge color="green" variant="light">Resolved</Badge>}
+            {urgency && (
+              <Term page="impacts" term={urgency.label} badge><Badge color={urgency.color}>{urgency.label}</Badge></Term>
+            )}
+            <Term page="impacts" term={item.type ? TYPES[item.type] : "New wording"} badge>
+              <Badge variant="outline">{item.type ? TYPES[item.type] : "Change"}</Badge>
+            </Term>
+            {item.state === "resolved" && (
+              <Term page="impacts" term="Resolved" badge><Badge color="green" variant="light">Resolved</Badge></Term>
+            )}
             <Text size="sm" c="dimmed">
-              {item.product?.code} - {item.regulation?.citation} - change {whenText(item.daysUntilChange, item.changeDate)}
+              <Term page="impacts" term="Header line">
+                {item.product?.code} - {item.regulation?.citation} - change {whenText(item.daysUntilChange, item.changeDate)}
+              </Term>
             </Text>
           </Group>
           <Text size="sm" mt={4}>
@@ -133,8 +141,10 @@ export function ImpactsPage() {
 
   return (
     <Stack>
-      <Title order={2}>Change impacts</Title>
-      <PageGuide id="impacts" example={impactsExample(list.data?.items[0])} />
+      <Group gap="sm" align="center">
+        <Title order={2}>Change impacts</Title>
+        <GuideButton id="impacts" example={impactsExample(list.data?.items[0])} />
+      </Group>
       {summary.data && (
         <Text size="sm" c="dimmed">
           {summary.data.open} open, {summary.data.resolved} resolved; overdue {summary.data.openByUrgency?.overdue ?? 0},

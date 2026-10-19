@@ -12,6 +12,8 @@ export interface ModelVersionTotals {
   rejected: number;
   /** approved / (approved + rejected), null while nothing is decided */
   approvalRate: number | null;
+  /** every run of this version was on synthetic data (the seed or later demo runs) */
+  synthetic: boolean;
 }
 
 /**
@@ -25,9 +27,10 @@ export function totalsByModelVersion(runs: readonly RunSummary[]): ModelVersionT
     const key = `${run.model} ${run.modelVersion}`;
     const entry = totals.get(key) ?? {
       model: run.model ?? "?", version: run.modelVersion ?? "?", runs: 0, suggested: 0, pending: 0, approved: 0,
-      rejected: 0, approvalRate: null, newest: "",
+      rejected: 0, approvalRate: null, synthetic: true, newest: "",
     };
     entry.runs++;
+    entry.synthetic &&= run.synthetic;
     entry.suggested += run.counts?.created ?? 0;
     entry.pending += run.decided?.pending ?? 0;
     entry.approved += run.decided?.approved ?? 0;

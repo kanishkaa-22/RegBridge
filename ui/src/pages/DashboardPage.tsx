@@ -6,8 +6,8 @@ import { totalsByModelVersion, type RunSummary } from "../ai/byModel";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { HelpHeader, PageGuide } from "../help/PageGuide";
-import { dashboardExample } from "../help/pageGuides";
+import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
+import { dashboardExample, shareText } from "../help/pageGuides";
 
 /** Every run (100 per request), for the AI card. */
 async function allRuns(): Promise<RunSummary[]> {
@@ -36,10 +36,13 @@ function ReviewCard() {
       <Title order={4}>Review</Title>
       <ProblemAlert error={pending.error} />
       <Text size="xl" fw={700}>{pending.data?.totalItems ?? "-"}</Text>
-      <Text size="sm" c="dimmed">mappings waiting for a decision</Text>
+      <Text size="sm" c="dimmed"><Term page="dashboard" term="Waiting for a decision">mappings waiting for a decision</Term></Text>
       {(audit.data?.totalItems ?? 0) > 0 && (
         <Text size="sm" mt="xs">
-          <Badge color="blue" mr={4}>{audit.data?.totalItems}</Badge> in the audit sample: decide these first.
+          <Term page="dashboard" term="Audit sample count" badge>
+            <Badge color="blue">{audit.data?.totalItems}</Badge>
+          </Term>{" "}
+          in the audit sample: decide these first.
         </Text>
       )}
       <Anchor component={Link} to="/queue" size="sm" mt="xs">Open the review queue</Anchor>
@@ -57,7 +60,9 @@ function CoverageCard() {
       <ProblemAlert error={summary.error} />
       {cells ? (
         <Stack gap={6}>
-          <Text size="sm" c="dimmed">{total} requirement x product cells, as of today</Text>
+          <Text size="sm" c="dimmed">
+            <Term page="dashboard" term="Cells">{total} requirement x product cells</Term>, as of today
+          </Text>
           <Progress.Root size="xl" aria-label="Coverage">
             <Progress.Section value={percent(cells.covered, total)} color="green" title={`${cells.covered} covered`} />
             <Progress.Section value={percent(cells.pending, total)} color="yellow" title={`${cells.pending} pending`} />
@@ -66,15 +71,19 @@ function CoverageCard() {
               title={`${cells.notApplicable} not applicable`} />
           </Progress.Root>
           <Group gap="xs">
-            <Badge color="green" variant="light">{cells.covered} covered</Badge>
-            <Badge color="yellow" variant="light">{cells.pending} pending</Badge>
-            <Badge color="red" variant="light">{cells.uncovered} uncovered</Badge>
-            <Badge color="gray" variant="light">{cells.notApplicable} not applicable</Badge>
+            <Term page="dashboard" term="Covered" badge><Badge color="green" variant="light">{cells.covered} covered</Badge></Term>
+            <Term page="dashboard" term="Pending review" badge><Badge color="yellow" variant="light">{cells.pending} pending</Badge></Term>
+            <Term page="dashboard" term="Uncovered" badge><Badge color="red" variant="light">{cells.uncovered} uncovered</Badge></Term>
+            <Term page="dashboard" term="Not applicable (n/a)" badge>
+              <Badge color="gray" variant="light">{cells.notApplicable} not applicable</Badge>
+            </Term>
           </Group>
           {(summary.data?.applicability?.notApplicableWithApprovedMappings ?? 0) > 0 && (
             <Text size="sm" c="orange.8">
-              {summary.data?.applicability?.notApplicableWithApprovedMappings} cells are not applicable but have approved
-              mappings.
+              <Term page="dashboard" term="Contradiction">
+                {summary.data?.applicability?.notApplicableWithApprovedMappings} cells are not applicable but have approved
+                mappings
+              </Term>.
             </Text>
           )}
           <Anchor component={Link} to="/coverage" size="sm">Open the coverage matrix</Anchor>
@@ -94,11 +103,20 @@ function ImpactCard() {
       {data ? (
         <Stack gap={6}>
           <Text size="xl" fw={700}>{data.open}</Text>
-          <Text size="sm" c="dimmed">decisions to look at again after a regulation or artifact changed ({data.resolved} resolved)</Text>
+          <Text size="sm" c="dimmed">
+            <Term page="dashboard" term="Open impacts">decisions to look at again after a regulation or artifact changed</Term>{" "}
+            ({data.resolved} resolved)
+          </Text>
           <Group gap="xs">
-            <Badge color="red" variant="light">{data.openByUrgency?.overdue ?? 0} overdue</Badge>
-            <Badge color="orange" variant="light">{data.openByUrgency?.due_soon ?? 0} due soon</Badge>
-            <Badge color="blue" variant="light">{data.openByUrgency?.upcoming ?? 0} upcoming</Badge>
+            <Term page="dashboard" term="Overdue" badge>
+              <Badge color="red" variant="light">{data.openByUrgency?.overdue ?? 0} overdue</Badge>
+            </Term>
+            <Term page="dashboard" term="Due soon" badge>
+              <Badge color="orange" variant="light">{data.openByUrgency?.due_soon ?? 0} due soon</Badge>
+            </Term>
+            <Term page="dashboard" term="Upcoming" badge>
+              <Badge color="blue" variant="light">{data.openByUrgency?.upcoming ?? 0} upcoming</Badge>
+            </Term>
           </Group>
           <Anchor component={Link} to="/impacts" size="sm">Open the change impacts</Anchor>
         </Stack>
@@ -135,11 +153,18 @@ function AiCard() {
               <Table.Tbody>
                 {totals.map((row) => (
                   <Table.Tr key={row.model + row.version}>
-                    <Table.Td>{row.model} {row.version}</Table.Td>
+                    <Table.Td>
+                      <Term page="dashboard" term="Model version">{row.model} {row.version}</Term>
+                      {row.synthetic && (
+                        <Term page="dashboard" term="Synthetic run" badge>
+                          <Badge ml={6} size="xs" color="orange" variant="light">synthetic</Badge>
+                        </Term>
+                      )}
+                    </Table.Td>
                     <Table.Td ta="right">{row.pending}</Table.Td>
                     <Table.Td ta="right">{row.approved}</Table.Td>
                     <Table.Td ta="right">{row.rejected}</Table.Td>
-                    <Table.Td ta="right">{row.approvalRate == null ? "-" : `${Math.round(row.approvalRate * 100)}%`}</Table.Td>
+                    <Table.Td ta="right">{shareText(row.approved, row.approved + row.rejected)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
@@ -165,12 +190,14 @@ export function DashboardPage() {
   }
   return (
     <Stack>
-      <Title order={2}>Welcome, {user.displayName}</Title>
+      <Group gap="sm" align="center">
+        <Title order={2}>Welcome, {user.displayName}</Title>
+        <GuideButton id="dashboard" example={dashboardExample(coverage.data?.cells ?? undefined)} />
+      </Group>
       <Text size="sm" c="dimmed">
         Logged in as <b>{user.role}</b>.
         {can(user.role, "review") ? " You can review AI suggestions and decide mappings." : " You can read everything, including the audit histories."}
       </Text>
-      <PageGuide id="dashboard" example={dashboardExample(coverage.data?.cells ?? undefined)} />
       {/* a plain CSS grid: Mantine's SimpleGrid writes its variables through a style element, which the CSP blocks */}
       <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
         <ReviewCard />

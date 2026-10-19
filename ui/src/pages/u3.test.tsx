@@ -33,11 +33,15 @@ describe("dashboard", () => {
     const table = await screen.findByRole("table", { name: "AI suggestions per model version" });
     const run = runs[0]!;
     const row = within(table).getByText(`${run.model} ${run.modelVersion}`).closest("tr")!;
+    const decided = run.decided!.approved + run.decided!.rejected;
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
-      `${run.model} ${run.modelVersion}`, String(run.decided!.pending), String(run.decided!.approved),
-      String(run.decided!.rejected),
-      `${Math.round((run.decided!.approved / (run.decided!.approved + run.decided!.rejected)) * 100)}%`,
+      // seed runs are synthetic, and say so
+      `${run.model} ${run.modelVersion}${run.synthetic ? "synthetic" : ""}`, String(run.decided!.pending),
+      String(run.decided!.approved), String(run.decided!.rejected),
+      // a share always shows its counts: "90% (9 of 10)"
+      `${Math.round((run.decided!.approved / decided) * 100)}% (${run.decided!.approved} of ${decided})`,
     ]);
+    expect(run.synthetic).toBe(true);
     expect(screen.getByRole("link", { name: "How we know the learning helps" })).toHaveAttribute("href", "/ai-evidence");
   });
 });
@@ -50,6 +54,13 @@ describe("totals per model version", () => {
     expect(totalsByModelVersion([run("0.1", "2026-01-01T00:00:00Z", 3, 1, 2), run("0.2", "2026-02-01T00:00:00Z", 0, 0, 5),
       run("0.1", "2026-01-05T00:00:00Z", 1, 1, 0)]).map((t) => [t.version, t.runs, t.approved, t.rejected, t.pending, t.approvalRate]))
       .toEqual([["0.2", 1, 0, 0, 5, null], ["0.1", 2, 4, 2, 2, 4 / 6]]);
+  });
+
+  it("marks a version synthetic only when every run of it was on synthetic data", () => {
+    const run = (version: string, synthetic: boolean): RunSummary => ({ ...runs[0]!, modelVersion: version, synthetic });
+    expect(totalsByModelVersion([run("a", true), run("a", true), run("b", true), run("b", false), run("c", false)])
+      .map((t) => [t.version, t.synthetic]).sort())
+      .toEqual([["a", true], ["b", false], ["c", false]]);
   });
 });
 

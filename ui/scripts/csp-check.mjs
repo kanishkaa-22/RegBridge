@@ -16,6 +16,8 @@ const violations = [];
 const crashes = [];
 const visited = [];
 let screen = "start";
+// a dialog, drawer or modal (aria-modal), not a term's definition popover (role dialog too)
+const modal = () => page.locator('[role="dialog"][aria-modal="true"]');
 
 await page.addInitScript(() => {
   document.addEventListener("securitypolicyviolation", (event) => {
@@ -85,6 +87,11 @@ await step("home", async () => {
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByText(/Welcome,/).waitFor({ timeout: 15000 });
 });
+await step("first-visit hint dismissed", async () => {
+  await page.getByText("Hover any underlined term for its meaning").waitFor();
+  await page.getByRole("button", { name: "Dismiss the hint" }).click();
+  await page.getByText("Hover any underlined term for its meaning").waitFor({ state: "detached" });
+});
 await step("user menu", async () => {
   await page.getByRole("button", { name: /Synthetic|Reviewer|Admin|Viewer/ }).first().click();
   await page.getByRole("menuitem", { name: "Log out" }).waitFor();
@@ -110,23 +117,43 @@ await step("queue: sort menu", async () => {
   await page.getByRole("option", { name: "Most uncertain first" }).click();
   await page.waitForLoadState("networkidle");
 });
-await step("queue: tooltip", async () => {
-  const badge = page.locator("table .mantine-Badge-root").first();
-  if (await badge.count()) {
-    await badge.hover();
-    await page.waitForTimeout(400);
+await step("queue: guide drawer closed", async () => {
+  await page.getByRole("button", { name: "How to read this page" }).waitFor();
+  if (await page.getByRole("dialog", { name: /^How to read this page/ }).count()) {
+    throw new Error("the guide drawer opened by itself");
   }
+});
+await step("queue: definition open (hover on a flag badge)", async () => {
+  const badge = page.locator("table [data-guide-entry$=' flag']").first();
+  const term = (await badge.count()) ? badge : page.locator("table [data-guide-entry]").first();
+  await term.hover();
+  await page.locator("[data-term-popover]").waitFor();
+});
+await step("queue: definition open (keyboard focus on a header's icon)", async () => {
+  await page.mouse.move(0, 0);
+  await page.locator("[data-term-popover]").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: 'What "AI" means' }).focus();
+  await page.locator('[data-term-popover="AI"]').waitFor();
+});
+await step("queue: guide drawer open at an entry (More...)", async () => {
+  await page.locator('[data-term-popover="AI"]').getByRole("button", { name: "More…" }).click();
+  await page.getByRole("dialog", { name: /^How to read this page/ }).waitFor();
+  await page.locator("[data-focused]").waitFor();
+});
+await step("queue: guide drawer closed again", async () => {
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: /^How to read this page/ }).waitFor({ state: "detached" });
 });
 const approve = page.getByRole("button", { name: "Approve", exact: true }).first();
 if (await approve.isEnabled().catch(() => false)) {
   await step("approve dialog (cancelled)", async () => {
     await approve.click();
-    await page.getByRole("dialog").waitFor();
+    await modal().waitFor();
     await page.getByRole("button", { name: "Cancel" }).click();
   });
   await step("reject dialog (cancelled)", async () => {
     await page.getByRole("button", { name: "Reject", exact: true }).first().click();
-    await page.getByRole("dialog").waitFor();
+    await modal().waitFor();
     await page.getByRole("button", { name: "Cancel" }).click();
   });
 }
@@ -158,10 +185,18 @@ await step("coverage matrix", async () => {
   await page.goto(base + "/coverage");
   await page.getByRole("table", { name: "Coverage matrix" }).waitFor({ timeout: 15000 });
 });
+await step("coverage: guide drawer and a legend definition", async () => {
+  await page.locator('[data-guide-entry="Covered"]').first().hover();
+  await page.locator('[data-term-popover="Covered"]').waitFor();
+  await page.mouse.move(0, 0);
+  await page.getByRole("button", { name: "How to read this page" }).click();
+  await page.getByRole("dialog", { name: /^How to read this page/ }).waitFor();
+  await page.keyboard.press("Escape");
+});
 await step("coverage cell dialog", async () => {
-  // a cell in the body (the headers' first buttons are the guide's help icons)
-  await page.getByRole("table", { name: "Coverage matrix" }).locator("tbody").getByRole("button").first().click();
-  await page.getByRole("dialog").waitFor();
+  // a cell in the body (a real button: the citations are defined terms, which have the button role too)
+  await page.getByRole("table", { name: "Coverage matrix" }).locator("tbody button").first().click();
+  await modal().waitFor();
   await page.keyboard.press("Escape");
 });
 await step("change impacts", async () => {
@@ -172,7 +207,7 @@ const carry = page.getByRole("button", { name: "Carry forward" }).first();
 if (await carry.count()) {
   await step("carry forward dialog (cancelled)", async () => {
     await carry.click();
-    await page.getByRole("dialog").waitFor();
+    await modal().waitFor();
     await page.getByRole("button", { name: "Cancel" }).click();
   });
 }

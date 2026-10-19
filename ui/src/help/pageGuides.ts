@@ -2,8 +2,9 @@
  * Every "How to read this page" text in one place: what each page answers, one entry per column, line, badge, colour,
  * filter, sort option and button, a worked example built from the page's first row (with a fixed fallback), what to
  * do there, and related pages. The terms stay (codes, citations, model versions); the guide defines them.
- * Column headers show the same entry in a tooltip (HelpHeader). guides.test.tsx fails when a page has no guide or a
- * header has no entry.
+ * Each entry has a short definition (1-2 sentences, shown when hovering, focusing or tapping the term: Term and
+ * HelpHeader) and the full text (shown in the side drawer). guides.test.tsx fails when a page has no guide, or a
+ * column header or badge has no entry.
  */
 import type { components } from "../api/schema";
 import { formatDate } from "../app/format";
@@ -19,6 +20,9 @@ export interface GuideEntry {
   /** The label as it appears on the page (a column header is looked up by exactly this text). */
   term: string;
   kind: EntryKind;
+  /** 1-2 sentences, for the hover / focus / tap definition. */
+  short: string;
+  /** The full explanation, in the drawer. */
   text: string;
 }
 
@@ -34,22 +38,39 @@ export interface PageGuide {
   fallbackExample: string;
 }
 
+type Definition = Pick<GuideEntry, "short" | "text">;
+
+// ---------------- the four rules, stated exactly once (guides.test.tsx checks where they appear) ----------------
+
+export const RULES = {
+  covered: "Covered requires an approved mapping to an artifact in force on the as-of date.",
+  notApplicable: "Not applicable requires a proposer and a different confirmer: one reviewer proposes it with a reason, another reviewer confirms it.",
+  carryForward: "Carry forward creates a pending suggestion, never an approval: another reviewer still decides it.",
+  approved: "Approved means the artifact addresses AND complies with the requirement, so conflicting artifacts are rejected.",
+} as const;
+
 // ---------------- shared definitions (used on several pages) ----------------
 
-const CITATION =
-  "The regulator's reference number, read part by part between the slashes: the issuer (SYN-IRA, a fictitious " +
-  "regulator standing in for IRDAI), then codes for the department, document type and subject where present " +
-  "(REG = regulations, CIR = circular, NL = non-life, PFD = product filing, MOT = motor), then the year and the " +
-  "serial number. SYN-IRA/NL/CIR/MOT/2025/77 is circular no. 77 of 2025 on motor insurance from the non-life department.";
+const CITATION: Definition = {
+  short: "The regulator's reference number for the regulation or circular, for example SYN-IRA/NL/CIR/MOT/2025/77.",
+  text:
+    "The regulator's reference number, read part by part between the slashes: the issuer (SYN-IRA, a fictitious " +
+    "regulator standing in for IRDAI), then codes for the department, document type and subject where present " +
+    "(REG = regulations, CIR = circular, NL = non-life, PFD = product filing, MOT = motor), then the year and the " +
+    "serial number. SYN-IRA/NL/CIR/MOT/2025/77 is circular no. 77 of 2025 on motor insurance from the non-life department.",
+};
 
 const SECTION = "The section of the regulation the requirement comes from, e.g. Regulation 11(3) or Para 4.1.";
 
-const ARTIFACT_CODE =
-  "The artifact (an insurer's document or rule) as code and version: CGL-G02 v1 is version 1 of artifact CGL-G02. " +
-  "In the demo data the code follows a convention (the insurer chooses its own codes): the product's short code " +
-  "(CGL = commercial general liability, CVP = commercial vehicle package policy, ECP = employees' compensation " +
-  "policy), then a letter for the kind of artifact (C = customer information sheet, E = extension, G = guideline, " +
-  "R = rate, S = policy schedule, U = underwriting rule, W = policy wording) and a number.";
+const ARTIFACT_CODE: Definition = {
+  short: "The insurer's artifact as code and version: CGL-G02 v1 is version 1 of artifact CGL-G02.",
+  text:
+    "The artifact (an insurer's document or rule) as code and version: CGL-G02 v1 is version 1 of artifact CGL-G02. " +
+    "In the demo data the code follows a convention (the insurer chooses its own codes): the product's short code " +
+    "(CGL = commercial general liability, CVP = commercial vehicle package policy, ECP = employees' compensation " +
+    "policy), then a letter for the kind of artifact (C = customer information sheet, E = extension, G = guideline, " +
+    "R = rate, S = policy schedule, U = underwriting rule, W = policy wording) and a number.",
+};
 
 const ARTIFACT_TYPE =
   "form (a document the customer receives), rule (an underwriting or claims rule), rate (a premium or rate table), " +
@@ -57,41 +78,117 @@ const ARTIFACT_TYPE =
 
 const PRODUCT = "The product code; SYN- marks a fictitious product of the synthetic demo data.";
 
-const CONFIDENCE =
-  "The AI's estimate that a reviewer will approve this pair, as a percentage. Once a model has been trained on " +
-  "decisions it is calibrated: of all suggestions shown with 80%, about 80 in 100 are approved. A pair near 50% is " +
-  "the most uncertain, and the most informative for the AI to learn from.";
+const CONFIDENCE: Definition = {
+  short: "The AI's estimated chance that a reviewer approves this pair. It is a model probability, not a count of decisions.",
+  text:
+    "The AI's estimate that a reviewer will approve this pair, as a percentage. Once a model has been trained on " +
+    "decisions it is calibrated: of all suggestions shown with 80%, about 80 in 100 are approved. A pair near 50% is " +
+    "the most uncertain, and the most informative for the AI to learn from. It is a probability from the model, not " +
+    "a share of counted decisions.",
+};
 
-const MODEL_VERSION =
-  "Which model made the suggestion. The AI service's versions read version+recipe.text-model.feature-set: in " +
-  "0+cold.bge-small.f1, 0 = version number (each trained model counts up), cold = untrained cold-start weights set " +
-  "by hand (lr and anchored = trained on reviewers' decisions; anchored keeps the cold start as its starting point), " +
-  "bge-small = the text model used to compare meanings (BAAI/bge-small-en-v1.5, run locally), f1 = feature set 1 " +
-  "(the measurements the ranking uses). The seed's run is called synthetic-mapper 0.1, a made-up model name.";
+const MODEL_VERSION: Definition = {
+  short: "Which model made the suggestion: version+recipe.text-model.feature-set, for example 0+cold.bge-small.f1 (version 0, untrained cold start).",
+  text:
+    "Which model made the suggestion. The AI service's versions read version+recipe.text-model.feature-set: in " +
+    "0+cold.bge-small.f1, 0 = version number (each trained model counts up), cold = untrained cold-start weights set " +
+    "by hand (lr and anchored = trained on reviewers' decisions; anchored keeps the cold start as its starting point), " +
+    "bge-small = the text model used to compare meanings (BAAI/bge-small-en-v1.5, run locally), f1 = feature set 1 " +
+    "(the measurements the ranking uses). The seed's run is called synthetic-mapper 0.1, a made-up model name.",
+};
 
-const FLAGS =
+const FLAGS_TEXT =
   "Warnings from the AI for the reviewer. Conflict (red): figures differ between the requirement and the artifact, " +
   "e.g. 15 days vs 14 days - an artifact that conflicts is rejected. Audit sample (blue): a random 20% of each run, " +
   "used to evaluate the AI - decide these first. Scope (orange): the requirement may not apply here. Exploration " +
   "(purple): below the usual threshold, shown so the AI can learn. Note (grey): anything else, e.g. low_confidence. " +
-  "Hover a badge for the full text.";
+  "Hover, focus or tap a badge for the full text.";
+
+/** One entry per flag badge type (the badge's label + " flag"); FlagBadges looks them up. */
+const FLAG_ENTRIES: GuideEntry[] = [
+  {
+    term: "Conflict flag", kind: "badge",
+    short: "Figures differ between the requirement and the artifact, for example 15 days vs 14 days. An artifact that conflicts is rejected.",
+    text: "Red: the AI found a figure (days, an amount, a percentage, a unit) that differs between the requirement and the artifact. The flag names the artifact's value first. Check both texts: if the figures really differ, the artifact does not comply. " + RULES.approved,
+  },
+  {
+    term: "Audit flag", kind: "badge",
+    short: "Part of the random 20% sample the AI is evaluated on. Decide every audit item, whatever it looks like.",
+    text: "Blue: each run marks a random 20% of its new suggestions as the audit sample. The AI's promotion to a new model is judged only on these decisions, so they must all be decided and not picked selectively; decide them before the rest of the queue.",
+  },
+  {
+    term: "Scope flag", kind: "badge",
+    short: "The requirement may not apply to this product, or the artifact may exclude the case.",
+    text: "Orange: the AI saw words suggesting an exclusion or a different scope (possible_exclusion, possible_scope). If the requirement does not apply to the product at all, that is an applicability decision, not a rejection. " + RULES.notApplicable,
+  },
+  {
+    term: "Exploration flag", kind: "badge",
+    short: "Below the AI's usual threshold, shown on purpose so it can learn from your decision.",
+    text: "Purple: about 10% of each run's suggestions are drawn from just below the threshold, weighted towards the most uncertain. Decide them like any other; the AI measures them separately.",
+  },
+  {
+    term: "Note flag", kind: "badge",
+    short: "Any other remark from the AI, for example low_confidence.",
+    text: "Grey: a remark that is not a conflict, audit, scope or exploration flag. The badge's popup shows the full text.",
+  },
+];
 
 const MAKER_CHECKER =
   "Maker-checker: nobody approves or rejects a mapping they created; another reviewer must decide it (the buttons " +
   "are disabled on your own mappings and the server refuses it too).";
 
 const APPROVE_MEANING =
-  "Approve only if the artifact addresses the requirement AND complies with it. If it addresses it but conflicts " +
-  "(e.g. 15 days where 14 are required), reject it, so the coverage report shows the gap.";
+  RULES.approved + " If it addresses the requirement but conflicts (e.g. 15 days where 14 are required), reject " +
+  "it, so the coverage report shows the gap.";
 
 const REJECT_REASON = "A rejection needs a reason; it goes into the audit trail and into the AI's training data.";
 
 const COVERAGE_COLOURS: GuideEntry[] = [
-  { term: "Covered", kind: "colour", text: "Green: at least one approved mapping to an artifact version in force on the as-of date." },
-  { term: "Pending review", kind: "colour", text: "Yellow: no approved mapping in force, but at least one mapping waits for a decision." },
-  { term: "Uncovered", kind: "colour", text: "Red: nothing approved and nothing pending. The cell's panel says why: no mapping at all, every mapping rejected, approved only for a version not in force on that date, or approved only for expired versions." },
-  { term: "Not applicable (n/a)", kind: "colour", text: "Grey hatching: a reviewer proposed and a second reviewer confirmed that this requirement does not apply to this product. It wins over any mapping status." },
+  {
+    term: "Covered", kind: "colour",
+    short: RULES.covered,
+    text: "Green. " + RULES.covered + " At least one such mapping exists for this requirement and product.",
+  },
+  {
+    term: "Pending review", kind: "colour",
+    short: "Nothing approved in force yet, but at least one mapping waits for a decision.",
+    text: "Yellow: no approved mapping to an artifact in force, but at least one mapping waits for a reviewer's decision.",
+  },
+  {
+    term: "Uncovered", kind: "colour",
+    short: "Nothing approved and nothing pending: a gap. The cell's panel says why.",
+    text: "Red: nothing approved and nothing pending. The cell's panel says why: no mapping at all, every mapping rejected, approved only for a version not in force on that date, or approved only for expired versions.",
+  },
+  {
+    term: "Not applicable (n/a)", kind: "colour",
+    short: "Confirmed that this requirement does not apply to this product. " + RULES.notApplicable.split(":")[0] + ".",
+    text: "Grey hatching. " + RULES.notApplicable + " A confirmed decision wins over any mapping status.",
+  },
 ];
+
+const URGENCY_ENTRIES: GuideEntry[] = [
+  {
+    term: "Overdue", kind: "badge",
+    short: "The change has already happened: the old wording was replaced or the old artifact version expired.",
+    text: "The change has already happened (old wording replaced, or the old artifact version expired). The earlier decision is about something no longer in force.",
+  },
+  {
+    term: "Due soon", kind: "badge",
+    short: "The old artifact version expires within 90 days.",
+    text: "The old artifact version expires within 90 days (the setting regbridge.impact.due-soon-days).",
+  },
+  {
+    term: "Upcoming", kind: "badge",
+    short: "The change is further away than 90 days.",
+    text: "The newer version takes effect, or the old one expires, more than 90 days from today.",
+  },
+];
+
+const DECISION_BADGE: GuideEntry = {
+  term: "Decision badge", kind: "badge",
+  short: "approved (green) or rejected (red). Decisions are final.",
+  text: "The reviewer's decision: approved (green) or rejected (red). " + RULES.approved + " Decisions are final; to change one, a new version must be decided.",
+};
 
 // ---------------- the pages ----------------
 
@@ -100,15 +197,23 @@ export const PAGE_GUIDES = {
     title: "Dashboard",
     answers: "Where does compliance stand today, and what needs attention first?",
     entries: [
-      { term: "Review", kind: "section", text: "How many mappings wait for a reviewer's decision, and how many of them are in the AI's audit sample (decide those first)." },
-      { term: "Coverage", kind: "section", text: "Every current requirement against every product (a cell), as of today, by status. The bar shows the shares: green covered, yellow pending review, red uncovered, grey not applicable." },
-      { term: "Change impacts", kind: "section", text: "Earlier decisions that need another look because the regulation's wording or the artifact changed, by urgency: overdue (the change has happened), due soon (within 90 days), upcoming, no end date." },
-      { term: "AI suggestions", kind: "section", text: "The AI's suggestions per model version, by their status now." },
-      { term: "Model version", kind: "column", text: MODEL_VERSION },
-      { term: "Pending", kind: "column", text: "Suggestions of this version still waiting for a decision." },
-      { term: "Approved", kind: "column", text: "Suggestions of this version a reviewer approved." },
-      { term: "Rejected", kind: "column", text: "Suggestions of this version a reviewer rejected." },
-      { term: "Approved of decided", kind: "column", text: "Approved / (approved + rejected). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
+      { term: "Review", kind: "section", short: "How many mappings wait for a decision, and how many are in the audit sample.", text: "How many mappings wait for a reviewer's decision, and how many of them are in the AI's audit sample (decide those first)." },
+      { term: "Waiting for a decision", kind: "metric", short: "Mappings (AI suggestions and proposals) with status pending.", text: "The number of mappings whose status is pending: AI suggestions, manual proposals and carried-forward proposals that no reviewer has approved or rejected yet." },
+      { term: "Audit sample count", kind: "badge", short: "Pending mappings in the AI's random audit sample. Decide these first.", text: "Pending AI suggestions flagged as the random audit sample. The AI is evaluated on exactly these, so they are decided first and all of them." },
+      { term: "Coverage", kind: "section", short: "Every current requirement against every product, as of today, by status.", text: "Every current requirement against every product (a cell), as of today, by status. The bar shows the shares: green covered, yellow pending review, red uncovered, grey not applicable. " + RULES.covered },
+      { term: "Cells", kind: "metric", short: "One cell per current requirement and product.", text: "The number of requirement x product pairs: every current requirement against every product, whether or not it applies." },
+      ...COVERAGE_COLOURS,
+      { term: "Contradiction", kind: "metric", short: "Cells confirmed not applicable that still have approved mappings. One of the two decisions needs another look.", text: "Cells where a not-applicable decision was confirmed although approved mappings exist. Either the decision or the mappings are wrong; check both on the coverage page." },
+      { term: "Change impacts", kind: "section", short: "Earlier decisions to look at again because a regulation or an artifact changed.", text: "Earlier decisions that need another look because the regulation's wording or the artifact changed, by urgency: overdue (the change has happened), due soon (within 90 days), upcoming, no end date." },
+      { term: "Open impacts", kind: "metric", short: "Change impacts with no decision yet on the new version.", text: "Approved mappings and confirmed not-applicable decisions whose requirement wording or artifact version has been replaced, and where nobody has decided the newest version yet." },
+      ...URGENCY_ENTRIES,
+      { term: "AI suggestions", kind: "section", short: "The AI's suggestions per model version, by their status now.", text: "The AI's suggestions per model version, by their status now, from the suggestion runs' own counts." },
+      { term: "Model version", kind: "column", ...MODEL_VERSION },
+      { term: "Synthetic run", kind: "badge", short: "Runs on the seed or other synthetic demo data, not on real regulation. Their counts say nothing about accuracy on real IRDAI text.", text: "Every run of this model version was made on synthetic data: the seed data (synthetic-mapper 0.1) or later demo runs on it. The counts show how the workflow behaves, not how accurate the AI is on real regulation." },
+      { term: "Pending", kind: "column", short: "Suggestions of this version still waiting for a decision.", text: "Suggestions of this version still waiting for a decision." },
+      { term: "Approved", kind: "column", short: "Suggestions of this version a reviewer approved.", text: "Suggestions of this version a reviewer approved. " + RULES.approved },
+      { term: "Rejected", kind: "column", short: "Suggestions of this version a reviewer rejected.", text: "Suggestions of this version a reviewer rejected." },
+      { term: "Approved of decided", kind: "column", short: "Approved out of approved plus rejected, shown as a percentage with its counts. A first look only.", text: "Approved / (approved + rejected), shown with its counts, e.g. 90% (9 of 10). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
     ],
     todo: [
       "Start with the review queue, audit sample first.",
@@ -128,29 +233,31 @@ export const PAGE_GUIDES = {
     title: "Review queue",
     answers: "Which proposed requirement-artifact pairs (mappings) wait for a decision, and which have been decided?",
     entries: [
-      { term: "Requirement", kind: "column", text: "The regulatory obligation. First line: the section, a link to the mapping's detail page. Second line: the citation of the regulation. Third line: the start of the requirement's verbatim text (stored exactly as published, never edited)." },
-      { term: "Section link", kind: "line", text: SECTION + " Click it for the full texts side by side, the AI's reasoning and the history." },
-      { term: "Citation line", kind: "line", text: CITATION },
-      { term: "Verbatim excerpt", kind: "line", text: "The first words of the requirement exactly as the regulation states them (the full text is on the detail page)." },
-      { term: "Artifact", kind: "column", text: "The insurer's artifact the AI or a reviewer believes meets the requirement. First line: code and version. Second line: product and type. Third line: title." },
-      { term: "Code and version", kind: "line", text: ARTIFACT_CODE },
-      { term: "Product and type", kind: "line", text: PRODUCT + " Types: " + ARTIFACT_TYPE },
-      { term: "AI", kind: "column", text: "For an AI suggestion: its confidence and the model version that made it. For other mappings: how it was created (manual, carried forward or imported) and by whom." },
-      { term: "Confidence", kind: "line", text: CONFIDENCE },
-      { term: "Model version", kind: "line", text: MODEL_VERSION },
-      { term: "Flags", kind: "column", text: FLAGS },
-      { term: "Action", kind: "column", text: "Approve or reject the pending mapping. Disabled on mappings you created (maker-checker), hidden for viewers." },
-      { term: "Decision", kind: "column", text: "For decided mappings: the decision (approved or rejected), who made it and when (India time)." },
-      { term: "Audit sample", kind: "filter", text: "Pending AI suggestions in the random 20% audit sample. Decide all of them, whatever they look like: the AI is evaluated on exactly these, so skipping hard ones would bias its evaluation. The queue opens here when it has items." },
-      { term: "All pending", kind: "filter", text: "Every mapping waiting for a decision." },
-      { term: "Approved / Rejected", kind: "filter", text: "Decided mappings (decisions are final)." },
-      { term: "Counts on the tabs", kind: "badge", text: "How many mappings each tab holds." },
-      { term: "Oldest first", kind: "sort", text: "In the order they were proposed." },
-      { term: "Most uncertain first", kind: "sort", text: "Confidence closest to 50% first: the decisions the AI learns most from." },
-      { term: "Highest confidence first", kind: "sort", text: "The AI's strongest suggestions first." },
-      { term: "Decided most recently", kind: "sort", text: "For the decided tabs: the latest decisions first." },
-      { term: "Approve", kind: "button", text: APPROVE_MEANING + " The comment is optional." },
-      { term: "Reject", kind: "button", text: REJECT_REASON },
+      { term: "Requirement", kind: "column", short: "The regulatory obligation: section, citation and the start of its verbatim text.", text: "The regulatory obligation. First line: the section, a link to the mapping's detail page. Second line: the citation of the regulation. Third line: the start of the requirement's verbatim text (stored exactly as published, never edited)." },
+      { term: "Section link", kind: "line", short: "The section of the regulation; opens the mapping's detail page.", text: SECTION + " Click it for the full texts side by side, the AI's reasoning and the history." },
+      { term: "Citation line", kind: "line", ...CITATION },
+      { term: "Verbatim excerpt", kind: "line", short: "The first words of the requirement, exactly as published.", text: "The first words of the requirement exactly as the regulation states them (the full text is on the detail page)." },
+      { term: "Artifact", kind: "column", short: "The insurer's artifact proposed to meet the requirement: code and version, product and type, title.", text: "The insurer's artifact the AI or a reviewer believes meets the requirement. First line: code and version. Second line: product and type. Third line: title." },
+      { term: "Code and version", kind: "line", ...ARTIFACT_CODE },
+      { term: "Product and type", kind: "line", short: "The product code and the kind of artifact (form, rule, rate or guideline).", text: PRODUCT + " Types: " + ARTIFACT_TYPE },
+      { term: "AI", kind: "column", short: "The AI's confidence and model version, or who created the mapping otherwise.", text: "For an AI suggestion: its confidence and the model version that made it. For other mappings: how it was created (manual, carried forward or imported) and by whom." },
+      { term: "Confidence", kind: "line", ...CONFIDENCE },
+      { term: "Model version", kind: "line", ...MODEL_VERSION },
+      { term: "Flags", kind: "column", short: "Warnings from the AI: conflict, audit sample, scope, exploration or a note.", text: FLAGS_TEXT },
+      ...FLAG_ENTRIES,
+      { term: "Action", kind: "column", short: "Approve or reject. Disabled on mappings you created.", text: "Approve or reject the pending mapping. Disabled on mappings you created (maker-checker), hidden for viewers." },
+      { term: "Decision", kind: "column", short: "The decision, who made it and when (India time).", text: "For decided mappings: the decision (approved or rejected), who made it and when (India time)." },
+      DECISION_BADGE,
+      { term: "Audit sample", kind: "filter", short: "Pending AI suggestions in the random audit sample. Decide all of them first.", text: "Pending AI suggestions in the random 20% audit sample. Decide all of them, whatever they look like: the AI is evaluated on exactly these, so skipping hard ones would bias its evaluation. The queue opens here when it has items." },
+      { term: "All pending", kind: "filter", short: "Every mapping waiting for a decision.", text: "Every mapping waiting for a decision." },
+      { term: "Approved / Rejected", kind: "filter", short: "Decided mappings. Decisions are final.", text: "Decided mappings (decisions are final)." },
+      { term: "Counts on the tabs", kind: "badge", short: "How many mappings each tab holds.", text: "How many mappings each tab holds." },
+      { term: "Oldest first", kind: "sort", short: "In the order they were proposed.", text: "In the order they were proposed." },
+      { term: "Most uncertain first", kind: "sort", short: "Confidence closest to 50% first.", text: "Confidence closest to 50% first: the decisions the AI learns most from." },
+      { term: "Highest confidence first", kind: "sort", short: "The AI's strongest suggestions first.", text: "The AI's strongest suggestions first." },
+      { term: "Decided most recently", kind: "sort", short: "The latest decisions first.", text: "For the decided tabs: the latest decisions first." },
+      { term: "Approve", kind: "button", short: RULES.approved, text: APPROVE_MEANING + " The comment is optional." },
+      { term: "Reject", kind: "button", short: "Reject with a reason, for example when the artifact conflicts with the requirement.", text: REJECT_REASON },
     ],
     todo: [
       "Decide the audit sample first, all of it.",
@@ -171,16 +278,19 @@ export const PAGE_GUIDES = {
     title: "Mapping detail",
     answers: "Does this artifact address the requirement and comply with it, why did the AI suggest it, and who did what with it?",
     entries: [
-      { term: "Status badge", kind: "badge", text: "pending (waiting for a decision), approved or rejected (final)." },
-      { term: "Origin badge", kind: "badge", text: "ai suggested (by the AI service), manual (proposed by a reviewer), carried forward (an earlier approved decision proposed again on a newer version) or imported." },
-      { term: "Model and confidence", kind: "line", text: MODEL_VERSION + " " + CONFIDENCE },
-      { term: "Conflicting figures", kind: "section", text: "Figures the AI found to differ, from its conflict flags: the artifact's value and the requirement's value, marked in yellow in both texts. If a value is written differently (e.g. fourteen for 14), the number or the word is marked; if it is not found at all, the list says so." },
-      { term: "Requirement (verbatim)", kind: "section", text: "The requirement exactly as published, with its citation and section. Superseded wording is marked: a newer wording replaced it." },
-      { term: "Artifact", kind: "section", text: ARTIFACT_CODE + " Below it: the product, the type and the artifact's text." },
-      { term: "Why the AI suggested it", kind: "section", text: "The AI's rationale (built from the measurements that weighed most) and its flags, each with what it means." },
-      { term: "History", kind: "section", text: "Every change to this mapping from the audit log, oldest first: what happened, when (India time), by whom, and for later changes the fields that changed (old -> new). The audit log is written by the database itself, so it cannot be skipped." },
-      { term: "Approve", kind: "button", text: APPROVE_MEANING },
-      { term: "Reject", kind: "button", text: REJECT_REASON },
+      { term: "Status badge", kind: "badge", short: "pending (waiting for a decision), approved or rejected (final).", text: "pending (waiting for a decision), approved or rejected (final). " + RULES.approved },
+      { term: "Origin badge", kind: "badge", short: "How the mapping was created: ai suggested, manual, carried forward or imported.", text: "ai suggested (by the AI service), manual (proposed by a reviewer), carried forward (an earlier decision proposed again on a newer version; " + RULES.carryForward + ") or imported." },
+      { term: "Model and confidence", kind: "line", short: "The model version that made the suggestion and its estimated chance of approval.", text: MODEL_VERSION.text + " " + CONFIDENCE.text },
+      { term: "Citation", kind: "line", ...CITATION },
+      { term: "Superseded wording", kind: "badge", short: "A newer wording of this section replaced the text shown here.", text: "This requirement text has been replaced by newer wording. A decision on it appears among the change impacts, to be reassessed on the new wording." },
+      ...FLAG_ENTRIES,
+      { term: "Conflicting figures", kind: "section", short: "Figures that differ between the two texts, marked in yellow in both.", text: "Figures the AI found to differ, from its conflict flags: the artifact's value and the requirement's value, marked in yellow in both texts. If a value is written differently (e.g. fourteen for 14), the number or the word is marked; if it is not found at all, the list says so." },
+      { term: "Requirement (verbatim)", kind: "section", short: "The requirement exactly as published, never edited.", text: "The requirement exactly as published, with its citation and section. Superseded wording is marked: a newer wording replaced it." },
+      { term: "Artifact", kind: "section", short: "The artifact version proposed, with its full text.", text: ARTIFACT_CODE.text + " Below it: the product, the type and the artifact's text." },
+      { term: "Why the AI suggested it", kind: "section", short: "The AI's rationale and its flags.", text: "The AI's rationale (built from the measurements that weighed most) and its flags, each with what it means." },
+      { term: "History", kind: "section", short: "Every change to this mapping from the audit log, oldest first.", text: "Every change to this mapping from the audit log, oldest first: what happened, when (India time), by whom, and for later changes the fields that changed (old -> new). The audit log is written by the database itself, so it cannot be skipped." },
+      { term: "Approve", kind: "button", short: RULES.approved, text: APPROVE_MEANING },
+      { term: "Reject", kind: "button", short: "Reject with a reason, for example when the artifact conflicts with the requirement.", text: REJECT_REASON },
     ],
     todo: [APPROVE_MEANING, REJECT_REASON, MAKER_CHECKER],
     related: [
@@ -194,16 +304,19 @@ export const PAGE_GUIDES = {
     title: "Coverage matrix",
     answers: "For every current requirement and every product: is there an approved artifact that meets it on the chosen date?",
     entries: [
-      { term: "Requirement", kind: "column", text: "Each row is one current requirement: its section, and below it the citation of the regulation. " + CITATION },
-      { term: "Product columns", kind: "column", text: "One column per product. " + PRODUCT },
+      { term: "Requirement", kind: "column", short: "One row per current requirement: section and citation.", text: "Each row is one current requirement: its section, and below it the citation of the regulation." },
+      { term: "Citation", kind: "line", ...CITATION },
+      { term: "Product columns", kind: "column", short: "One column per product; SYN- marks a fictitious demo product.", text: "One column per product. " + PRODUCT },
       ...COVERAGE_COLOURS,
-      { term: "Warning icon", kind: "icon", text: "An orange triangle on a not-applicable cell: approved mappings exist although the pair was confirmed not applicable. One of the two decisions needs another look." },
-      { term: "As of", kind: "filter", text: "The date the matrix is computed for (default: today in India). It selects which artifact versions and regulations are in force; applicability decisions always reflect current knowledge." },
-      { term: "Summary badges", kind: "badge", text: "How many cells have each status." },
-      { term: "Cell panel", kind: "section", text: "Click a cell for its details: the status and reason, for not-applicable cells the confirmed reason and what the cell would be if it applied, the number of mappings by status, the artifacts that cover it, and the last rejection with its comment." },
+      { term: "Warning icon", kind: "icon", short: "Confirmed not applicable, yet approved mappings exist. One of the two decisions needs another look.", text: "An orange triangle on a not-applicable cell: approved mappings exist although the pair was confirmed not applicable. One of the two decisions needs another look." },
+      { term: "As of", kind: "filter", short: "The date the matrix is computed for; default today in India.", text: "The date the matrix is computed for (default: today in India). It selects which artifact versions and regulations are in force; applicability decisions always reflect current knowledge." },
+      { term: "Summary badges", kind: "badge", short: "How many cells have each status, out of all requirement x product cells.", text: "How many cells have each status, out of all requirement x product cells (the total is shown next to them)." },
+      { term: "Cell panel", kind: "section", short: "Click a cell for its status, reason, mappings by status and covering artifacts.", text: "Click a cell for its details: the status and reason, for not-applicable cells the confirmed reason and what the cell would be if it applied, the number of mappings by status, the artifacts that cover it, and the last rejection with its comment." },
     ],
     todo: [
+      RULES.covered,
       "Uncovered cells are the gaps: open the review queue for pending suggestions, or propose a mapping.",
+      RULES.notApplicable,
       "A warning icon means two decisions contradict each other: check the not-applicable decision and the approved mappings.",
       "Change the as-of date to see coverage when a new artifact version or regulation takes effect.",
     ],
@@ -219,26 +332,24 @@ export const PAGE_GUIDES = {
     title: "Change impacts",
     answers: "Which earlier decisions need another look because the regulation's wording or the artifact changed, and how urgent is each?",
     entries: [
-      { term: "Overdue", kind: "badge", text: "The change has already happened (old wording replaced, or the old artifact version expired)." },
-      { term: "Due soon", kind: "badge", text: "The old artifact version expires within 90 days." },
-      { term: "Upcoming", kind: "badge", text: "The change is further away." },
-      { term: "No end date", kind: "badge", text: "The newer version exists but the old one has no expiry date." },
-      { term: "New wording", kind: "badge", text: "The regulation's text for this section was replaced; decisions on the old wording must be reassessed." },
-      { term: "New artifact version", kind: "badge", text: "The artifact has a newer version; approvals of the old version must be reassessed for the new one." },
-      { term: "Resolved", kind: "badge", text: "Someone already decided the new version (approved, rejected or not applicable)." },
-      { term: "Header line", kind: "line", text: "The product, the citation of the regulation, and when the change takes or took effect." },
-      { term: "Decided on the old version", kind: "line", text: "The earlier decision: section, artifact code and version, approved or not applicable, by whom and when." },
-      { term: "Newest version", kind: "line", text: "What the decision should now be about: the current wording and the newest artifact version not yet expired, with the date it takes effect." },
-      { term: "Progress", kind: "line", text: "How far the new version is: not started, pending decision (with a link to it), approved, rejected or not applicable." },
-      { term: "Word diff", kind: "section", text: "What the wording change did, word by word: struck through in red = removed, underlined in green = added." },
-      { term: "Open / Resolved / All", kind: "filter", text: "Items still needing a decision on the new version, items already decided, or both." },
-      { term: "Urgency", kind: "filter", text: "Show only one urgency." },
-      { term: "Carry forward", kind: "button", text: "Propose the earlier decision again on the newest version. It never approves anything: the new mapping is pending and another reviewer decides it. For a not-applicable decision a new reason is required, because the old one was written for the old wording. Shown while nothing exists on the new version yet." },
+      ...URGENCY_ENTRIES,
+      { term: "No end date", kind: "badge", short: "A newer version exists, but the old one has no expiry date.", text: "The newer version exists but the old one has no expiry date." },
+      { term: "New wording", kind: "badge", short: "The regulation's text for this section was replaced.", text: "The regulation's text for this section was replaced; decisions on the old wording must be reassessed." },
+      { term: "New artifact version", kind: "badge", short: "The artifact has a newer version; approvals of the old one must be reassessed.", text: "The artifact has a newer version; approvals of the old version must be reassessed for the new one." },
+      { term: "Resolved", kind: "badge", short: "The new version has been decided: approved, rejected or not applicable.", text: "Someone already decided the new version (approved, rejected or not applicable). A pending proposal keeps the item open." },
+      { term: "Header line", kind: "line", short: "Product, citation of the regulation, and when the change takes or took effect.", text: "The product, the citation of the regulation, and when the change takes or took effect. " + CITATION.text },
+      { term: "Decided on the old version", kind: "line", short: "The earlier decision that may no longer hold.", text: "The earlier decision: section, artifact code and version, approved or not applicable, by whom and when." },
+      { term: "Newest version", kind: "line", short: "What the decision should now be about: current wording, newest artifact version.", text: "What the decision should now be about: the current wording and the newest artifact version not yet expired, with the date it takes effect." },
+      { term: "Progress", kind: "line", short: "How far the decision on the new version is.", text: "How far the new version is: not started, pending decision (with a link to it), approved, rejected or not applicable." },
+      { term: "Word diff", kind: "section", short: "What the wording change did: red struck through = removed, green underlined = added.", text: "What the wording change did, word by word: struck through in red = removed, underlined in green = added." },
+      { term: "Open / Resolved / All", kind: "filter", short: "Items still needing a decision on the new version, decided ones, or both.", text: "Items still needing a decision on the new version, items already decided, or both." },
+      { term: "Urgency", kind: "filter", short: "Show only one urgency.", text: "Show only one urgency." },
+      { term: "Carry forward", kind: "button", short: RULES.carryForward, text: "Propose the earlier decision again on the newest version. " + RULES.carryForward + " For a not-applicable decision a new reason is required, because the old one was written for the old wording. Shown while nothing exists on the new version yet." },
     ],
     todo: [
       "Work through overdue items first.",
       "Read the word diff before carrying a decision forward: if the new wording changes the obligation, review the artifact instead.",
-      "Carry forward only proposes: the new record is pending. " + MAKER_CHECKER,
+      RULES.carryForward + " " + MAKER_CHECKER,
     ],
     related: [
       { to: "/coverage", label: "Coverage matrix" },
@@ -251,28 +362,28 @@ export const PAGE_GUIDES = {
     title: "AI learning evidence",
     answers: "Does the AI's learning from reviewers' decisions make its suggestions better, and how do we know?",
     entries: [
-      { term: "Synthetic simulation", kind: "section", text: "A simulated reviewer works through a made-up world whose correct answers are known, round by round. It shows how the method behaves; it is not evidence about accuracy on real IRDAI text. The plan was written down before the runs and nothing was tuned afterwards." },
-      { term: "order", kind: "metric", text: "The order the simulated reviewer works in: uncertainty (closest to 50% first), confidence (highest first) or random." },
-      { term: "promotions", kind: "metric", text: "How many times a newly trained model replaced the one in use (it must beat it on the audit sample)." },
-      { term: "held-out AP round 0 -> 6", kind: "metric", text: "Average precision on requirement families nobody reviewed, at the start and after round 6: how well the AI ranks correct pairs above wrong ones (1.0 = perfectly). Falling = learning made it worse." },
-      { term: "precision 0 -> 6", kind: "metric", text: "Of the suggestions a reviewer would see, the share that are correct, at the start and at the end." },
-      { term: "recall 0 -> 6", kind: "metric", text: "Of all correct pairs, the share that are suggested, at the start and at the end." },
-      { term: "Brier 0 -> 6", kind: "metric", text: "The average squared gap between the AI's confidence and what is true (0 = perfect; lower is better)." },
-      { term: "worst AP of any round", kind: "metric", text: "The lowest held-out average precision in any round: shows a drop even if it recovered later." },
-      { term: "conflicts shown 0 -> 6 (fewest)", kind: "metric", text: "Of the held-out pairs whose figures conflict, how many are shown to reviewers at the start and at the end (in brackets: the fewest in any round). Conflicts must reach reviewers so they are rejected." },
-      { term: "round", kind: "metric", text: "The simulated review round (0 = before any decision)." },
-      { term: "decisions (+/-)", kind: "metric", text: "Reviewer decisions so far, with approvals (+) and rejections (-)." },
-      { term: "champion", kind: "metric", text: "The model version in use after this round. " + MODEL_VERSION },
-      { term: "event", kind: "metric", text: "What happened to the newly trained model: promoted, or kept back (with the rule it failed)." },
-      { term: "suggested", kind: "metric", text: "How many suggestions reviewers would see this round." },
-      { term: "precision", kind: "metric", text: "Of the suggestions shown, the share that are correct." },
-      { term: "recall", kind: "metric", text: "Of all correct held-out pairs, the share that are shown." },
-      { term: "conflicts flagged", kind: "metric", text: "Held-out conflicts shown with a mismatch flag." },
-      { term: "conflicts shown", kind: "metric", text: "Held-out conflicts shown at all (for any reason)." },
-      { term: "AP", kind: "metric", text: "Held-out average precision (1.0 = correct pairs always ranked first)." },
-      { term: "Brier", kind: "metric", text: "Average squared gap between confidence and truth (lower is better)." },
-      { term: "ECE", kind: "metric", text: "Expected calibration error: the average gap between the confidence shown and how often such suggestions are really correct (lower is better)." },
-      { term: "Every round", kind: "button", text: "Opens the table of every round for that run." },
+      { term: "Synthetic simulation", kind: "section", short: "A simulated reviewer on made-up data with known answers. It shows how the method behaves, not accuracy on real IRDAI text.", text: "A simulated reviewer works through a made-up world whose correct answers are known, round by round. It shows how the method behaves; it is not evidence about accuracy on real IRDAI text. The plan was written down before the runs and nothing was tuned afterwards." },
+      { term: "order", kind: "metric", short: "The order the simulated reviewer works in: uncertainty, confidence or random.", text: "The order the simulated reviewer works in: uncertainty (closest to 50% first), confidence (highest first) or random." },
+      { term: "promotions", kind: "metric", short: "How many times a newly trained model replaced the one in use.", text: "How many times a newly trained model replaced the one in use (it must beat it on the audit sample)." },
+      { term: "held-out AP round 0 -> 6", kind: "metric", short: "Ranking quality on requirements nobody reviewed, at the start and after round 6 (1.0 = perfect).", text: "Average precision on requirement families nobody reviewed, at the start and after round 6: how well the AI ranks correct pairs above wrong ones (1.0 = perfectly). Falling = learning made it worse." },
+      { term: "precision 0 -> 6", kind: "metric", short: "Share of shown suggestions that are correct, at the start and at the end.", text: "Of the suggestions a reviewer would see, the share that are correct, at the start and at the end." },
+      { term: "recall 0 -> 6", kind: "metric", short: "Share of all correct pairs that are suggested, at the start and at the end.", text: "Of all correct pairs, the share that are suggested, at the start and at the end." },
+      { term: "Brier 0 -> 6", kind: "metric", short: "Average squared gap between confidence and truth, at the start and at the end. Lower is better.", text: "The average squared gap between the AI's confidence and what is true (0 = perfect; lower is better)." },
+      { term: "worst AP of any round", kind: "metric", short: "The lowest held-out average precision in any round.", text: "The lowest held-out average precision in any round: shows a drop even if it recovered later." },
+      { term: "conflicts shown 0 -> 6 (fewest)", kind: "metric", short: "Held-out conflicting pairs shown to reviewers at the start and the end, with the fewest in any round.", text: "Of the held-out pairs whose figures conflict, how many are shown to reviewers at the start and at the end (in brackets: the fewest in any round). Conflicts must reach reviewers so they are rejected." },
+      { term: "round", kind: "metric", short: "The simulated review round (0 = before any decision).", text: "The simulated review round (0 = before any decision)." },
+      { term: "decisions (+/-)", kind: "metric", short: "Reviewer decisions so far, with approvals (+) and rejections (-).", text: "Reviewer decisions so far, with approvals (+) and rejections (-)." },
+      { term: "champion", kind: "metric", short: "The model version in use after this round.", text: "The model version in use after this round. " + MODEL_VERSION.text },
+      { term: "event", kind: "metric", short: "What happened to the newly trained model: promoted, or kept back.", text: "What happened to the newly trained model: promoted, or kept back (with the rule it failed)." },
+      { term: "suggested", kind: "metric", short: "How many suggestions reviewers would see this round.", text: "How many suggestions reviewers would see this round." },
+      { term: "precision", kind: "metric", short: "Of the suggestions shown, the share that are correct.", text: "Of the suggestions shown, the share that are correct." },
+      { term: "recall", kind: "metric", short: "Of all correct held-out pairs, the share that are shown.", text: "Of all correct held-out pairs, the share that are shown." },
+      { term: "conflicts flagged", kind: "metric", short: "Held-out conflicts shown with a mismatch flag.", text: "Held-out conflicts shown with a mismatch flag." },
+      { term: "conflicts shown", kind: "metric", short: "Held-out conflicts shown at all, for any reason.", text: "Held-out conflicts shown at all (for any reason)." },
+      { term: "AP", kind: "metric", short: "Held-out average precision (1.0 = correct pairs always ranked first).", text: "Held-out average precision (1.0 = correct pairs always ranked first)." },
+      { term: "Brier", kind: "metric", short: "Average squared gap between confidence and truth. Lower is better.", text: "Average squared gap between confidence and truth (lower is better)." },
+      { term: "ECE", kind: "metric", short: "Expected calibration error: gap between confidence shown and how often it is right. Lower is better.", text: "Expected calibration error: the average gap between the confidence shown and how often such suggestions are really correct (lower is better)." },
+      { term: "Every round", kind: "button", short: "Opens the table of every round for that run.", text: "Opens the table of every round for that run." },
     ],
     todo: [
       "Compare run 1 and 2 (before the fix) with run 3 (after): the uncertainty order made the first design worse; the audit sample and anchored training fixed it.",
@@ -292,6 +403,11 @@ export const GUIDE_IDS = Object.keys(PAGE_GUIDES) as GuideId[];
 
 export function guideEntry(page: GuideId, term: string): GuideEntry | undefined {
   return (PAGE_GUIDES[page].entries as GuideEntry[]).find((entry) => entry.term === term);
+}
+
+/** A share with the counts it comes from: "90% (9 of 10)"; "-" when nothing is counted. */
+export function shareText(part: number, total: number): string {
+  return total > 0 ? `${Math.round((part / total) * 100)}% (${part} of ${total})` : "-";
 }
 
 // ---------------- worked examples from the page's first row ----------------

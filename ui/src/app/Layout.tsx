@@ -3,6 +3,7 @@ import { IconChevronDown, IconKey, IconLogout } from "@tabler/icons-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
+import { FirstVisitHint, GuideProvider } from "../help/PageGuide";
 
 const NAV = [
   { to: "/", label: "Dashboard" },
@@ -23,7 +24,7 @@ export function Layout() {
     return null;
   }
   return (
-    <>
+    <GuideProvider>
       <Box component="header" h={56} px="md" bg="white" style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}>
         <Group h="100%" justify="space-between">
           <Group gap="sm">
@@ -75,8 +76,9 @@ export function Layout() {
         </Group>
       </Box>
       <Box component="main" p="md" maw={1400} mx="auto">
+        <FirstVisitHint />
         <Outlet />
       </Box>
-    </>
+    </GuideProvider>
   );
 }

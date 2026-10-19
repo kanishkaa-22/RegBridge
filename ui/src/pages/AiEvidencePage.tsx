@@ -1,7 +1,7 @@
-import { Alert, Box, Code, Stack, Table, Text, Title } from "@mantine/core";
+import { Alert, Box, Code, Group, Stack, Table, Text, Title } from "@mantine/core";
 import report from "../../../ai-service/simulation-output/simulation.md?raw";
 import { parseReport, type Block, type Inline } from "../ai/report";
-import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { GuideButton, HelpHeader } from "../help/PageGuide";
 import { evidenceExample } from "../help/pageGuides";
 
 /** The committed report, parsed once at load (it is part of the build, not fetched). */
@@ -83,8 +83,10 @@ function ReportBlock({ block }: { block: Block }) {
 export function AiEvidencePage() {
   return (
     <Stack maw={1200}>
-      <Title order={2}>AI learning evidence</Title>
-      <PageGuide id="aiEvidence" example={evidenceExample(FIRST_ROW)} />
+      <Group gap="sm" align="center">
+        <Title order={2}>AI learning evidence</Title>
+        <GuideButton id="aiEvidence" example={evidenceExample(FIRST_ROW)} />
+      </Group>
       <Alert color="orange" title="Synthetic simulation">
         A simulated reviewer on a made-up world with known answers. It shows how the learning behaves (including the
         failure found and fixed between runs 2 and 3, and the conflict rule of run 4); it is not evidence of accuracy
