@@ -6,6 +6,8 @@ import { totalsByModelVersion, type RunSummary } from "../ai/byModel";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { dashboardExample } from "../help/pageGuides";
 
 /** Every run (100 per request), for the AI card. */
 async function allRuns(): Promise<RunSummary[]> {
@@ -123,11 +125,11 @@ function AiCard() {
             <Table fz="sm" aria-label="AI suggestions per model version">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Model version</Table.Th>
-                  <Table.Th ta="right">Pending</Table.Th>
-                  <Table.Th ta="right">Approved</Table.Th>
-                  <Table.Th ta="right">Rejected</Table.Th>
-                  <Table.Th ta="right">Approved of decided</Table.Th>
+                  <Table.Th><HelpHeader page="dashboard" term="Model version" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="dashboard" term="Pending" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="dashboard" term="Approved" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="dashboard" term="Rejected" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="dashboard" term="Approved of decided" /></Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -156,6 +158,8 @@ function AiCard() {
 /** The start page: what waits for review, coverage, change impacts and the AI's track record. */
 export function DashboardPage() {
   const { user } = useAuth();
+  // the same request as the coverage card's (shared from the cache), for the guide's example
+  const coverage = $api.useQuery("get", "/api/coverage/summary", {});
   if (!user) {
     return null;
   }
@@ -166,6 +170,7 @@ export function DashboardPage() {
         Logged in as <b>{user.role}</b>.
         {can(user.role, "review") ? " You can review AI suggestions and decide mappings." : " You can read everything, including the audit histories."}
       </Text>
+      <PageGuide id="dashboard" example={dashboardExample(coverage.data?.cells ?? undefined)} />
       {/* a plain CSS grid: Mantine's SimpleGrid writes its variables through a style element, which the CSP blocks */}
       <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
         <ReviewCard />

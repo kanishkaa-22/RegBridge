@@ -281,6 +281,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
   timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
+- Every page has a "How to read this page" card at the top (PageGuide; open on the first visit, then remembered per
+  page in localStorage, which may be unavailable): what the page answers, one entry per column, line in a cell, badge,
+  colour, filter, sort option and button, a worked example built from the page's first row (fixed fallback), what to
+  do, related pages. All guide text lives in ui/src/help/pageGuides.ts; column headers use HelpHeader (help icon,
+  tooltip = the same entry). Professional tone: keep codes, citations and model versions, define them. A new page
+  needs a guide id in PAGE_ROUTES (App.tsx) and an entry per header, or guides.test.tsx fails.
 - Review queue (/queue): views audit sample (GET /api/mappings?status=pending&flag=audit), all pending (sortable:
   oldest, most uncertain, highest confidence), approved, rejected, each tab with its count; without a view in the
   address it opens on the audit sample if that has items, else on all pending; view, sort and page live in the address.

@@ -15,6 +15,7 @@ import { MappingDetailPage } from "../pages/MappingDetailPage";
 import { QueuePage } from "../pages/QueuePage";
 import { Layout } from "./Layout";
 import { theme } from "./theme";
+import type { GuideId } from "../help/pageGuides";
 
 export function createQueryClient() {
   return new QueryClient({
@@ -26,6 +27,16 @@ export function createQueryClient() {
   });
 }
 
+/** The app's pages (inside the frame) with their "How to read this page" guide; guides.test.tsx checks each. */
+export const PAGE_ROUTES: { path: string; guide: GuideId; element: React.ReactNode }[] = [
+  { path: "/", guide: "dashboard", element: <DashboardPage /> },
+  { path: "/queue", guide: "queue", element: <QueuePage /> },
+  { path: "/mappings/:id", guide: "mappingDetail", element: <MappingDetailPage /> },
+  { path: "/coverage", guide: "coverage", element: <CoveragePage /> },
+  { path: "/impacts", guide: "impacts", element: <ImpactsPage /> },
+  { path: "/ai-evidence", guide: "aiEvidence", element: <AiEvidencePage /> },
+];
+
 /** Routes; everything except the login page needs a logged-in user (RequireAuth). */
 export function AppRoutes() {
   return (
@@ -34,12 +45,9 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={<Layout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="/coverage" element={<CoveragePage />} />
-          <Route path="/impacts" element={<ImpactsPage />} />
-          <Route path="/ai-evidence" element={<AiEvidencePage />} />
-          <Route path="/queue" element={<QueuePage />} />
-          <Route path="/mappings/:id" element={<MappingDetailPage />} />
+          {PAGE_ROUTES.map((page) => (
+            <Route key={page.path} path={page.path} element={page.element} />
+          ))}
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

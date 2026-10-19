@@ -159,7 +159,8 @@ await step("coverage matrix", async () => {
   await page.getByRole("table", { name: "Coverage matrix" }).waitFor({ timeout: 15000 });
 });
 await step("coverage cell dialog", async () => {
-  await page.getByRole("table", { name: "Coverage matrix" }).getByRole("button").first().click();
+  // a cell in the body (the headers' first buttons are the guide's help icons)
+  await page.getByRole("table", { name: "Coverage matrix" }).locator("tbody").getByRole("button").first().click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
 });

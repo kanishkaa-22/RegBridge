@@ -13,6 +13,8 @@ import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges, flagLook } from "../mapping/flags";
 import { HighlightedText } from "../mapping/HighlightedText";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
+import { PageGuide } from "../help/PageGuide";
+import { detailExample } from "../help/pageGuides";
 
 /** Where each conflicting value sits in the two texts, and whether it was found as written. */
 export function conflictHighlights(conflicts: Conflict[], requirementText: string, artifactText: string) {
@@ -92,6 +94,7 @@ export function MappingDetailPage() {
           </Tooltip>
         )}
       </Group>
+      <PageGuide id="mappingDetail" example={detailExample(item)} />
       {!block.allowed && block.showButtons && <Alert color="gray">{block.reason}</Alert>}
       {item.status !== "pending" && (
         <Alert color={item.status === "approved" ? "green" : "red"} title={`${item.status} by ${item.reviewerName ?? "?"}`}>

@@ -8,6 +8,8 @@ import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { CarryForwardDialog, type ImpactItem } from "../impact/CarryForwardDialog";
 import { WordDiff } from "../impact/WordDiff";
+import { PageGuide } from "../help/PageGuide";
+import { impactsExample } from "../help/pageGuides";
 
 const PAGE_SIZE = 20;
 
@@ -132,6 +134,7 @@ export function ImpactsPage() {
   return (
     <Stack>
       <Title order={2}>Change impacts</Title>
+      <PageGuide id="impacts" example={impactsExample(list.data?.items[0])} />
       {summary.data && (
         <Text size="sm" c="dimmed">
           {summary.data.open} open, {summary.data.resolved} resolved; overdue {summary.data.openByUrgency?.overdue ?? 0},

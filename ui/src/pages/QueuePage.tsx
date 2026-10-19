@@ -11,6 +11,8 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { decisionBlock, type MappingItem } from "../mapping/decision";
 import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges } from "../mapping/flags";
+import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { queueExample } from "../help/pageGuides";
 
 export const PAGE_SIZE = 20;
 
@@ -120,6 +122,7 @@ export function QueuePage() {
           comboboxProps={{ withinPortal: true }}
         />
       </Group>
+      <PageGuide id="queue" example={queueExample(list.data?.items[0])} />
       {view === "audit" && (
         <Alert color="blue" variant="light">
           Decide these first: they are a random sample the AI is evaluated on, so they must all be decided, whatever
@@ -151,11 +154,11 @@ export function QueuePage() {
         <Table striped highlightOnHover verticalSpacing="sm" aria-label="Mappings">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Requirement</Table.Th>
-              <Table.Th>Artifact</Table.Th>
-              <Table.Th>AI</Table.Th>
-              <Table.Th>Flags</Table.Th>
-              <Table.Th>{decided ? "Decision" : "Action"}</Table.Th>
+              <Table.Th><HelpHeader page="queue" term="Requirement" /></Table.Th>
+              <Table.Th><HelpHeader page="queue" term="Artifact" /></Table.Th>
+              <Table.Th><HelpHeader page="queue" term="AI" /></Table.Th>
+              <Table.Th><HelpHeader page="queue" term="Flags" /></Table.Th>
+              <Table.Th><HelpHeader page="queue" term={decided ? "Decision" : "Action"} /></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

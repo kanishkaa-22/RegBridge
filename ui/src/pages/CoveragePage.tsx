@@ -7,6 +7,8 @@ import { $api, fetchClient } from "../api/client";
 import { formatDate } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { buildMatrix, REASON_TEXT, STATUS_LOOK, type Cell } from "../coverage/matrix";
+import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { coverageExample } from "../help/pageGuides";
 
 /** Every cell, page by page (100 per request, the API's maximum). */
 async function allCells(asOf: string | undefined): Promise<Cell[]> {
@@ -136,6 +138,7 @@ export function CoveragePage() {
           }}
         />
       </Group>
+      <PageGuide id="coverage" example={coverageExample(matrix?.rows[0] ? Object.values(matrix.rows[0].cells).find(Boolean) : undefined)} />
       {totals && (
         <Group gap="xs">
           <Badge color="green" variant="light">{totals.covered} covered</Badge>
@@ -153,8 +156,12 @@ export function CoveragePage() {
           <Table withTableBorder withColumnBorders aria-label="Coverage matrix" layout="fixed" miw={320 + matrix.products.length * 130}>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={320}>Requirement</Table.Th>
-                {matrix.products.map((product) => <Table.Th key={product} ta="center">{product}</Table.Th>)}
+                <Table.Th w={320}><HelpHeader page="coverage" term="Requirement" /></Table.Th>
+                {matrix.products.map((product) => (
+                  <Table.Th key={product} ta="center">
+                    <HelpHeader page="coverage" term="Product columns">{product}</HelpHeader>
+                  </Table.Th>
+                ))}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

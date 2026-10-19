@@ -1,9 +1,19 @@
 import { Alert, Box, Code, Stack, Table, Text, Title } from "@mantine/core";
 import report from "../../../ai-service/simulation-output/simulation.md?raw";
 import { parseReport, type Block, type Inline } from "../ai/report";
+import { HelpHeader, PageGuide } from "../help/PageGuide";
+import { evidenceExample } from "../help/pageGuides";
 
 /** The committed report, parsed once at load (it is part of the build, not fetched). */
 const BLOCKS = parseReport(report);
+
+/** The plain text of inline content (for looking up a header's guide entry). */
+function plainText(content: Inline[]): string {
+  return content.map((part) => (part.kind === "text" || part.kind === "code" ? part.text : plainText(part.children))).join("");
+}
+
+const FIRST_TABLE = BLOCKS.find((block) => block.kind === "table");
+const FIRST_ROW = FIRST_TABLE?.kind === "table" ? FIRST_TABLE.rows[0]?.map(plainText) : undefined;
 
 function InlineText({ content }: { content: Inline[] }) {
   return (
@@ -36,7 +46,11 @@ function ReportBlock({ block }: { block: Block }) {
           <Table striped withTableBorder fz="xs">
             <Table.Thead>
               <Table.Tr>
-                {block.header.map((cell, index) => <Table.Th key={index}><InlineText content={cell} /></Table.Th>)}
+                {block.header.map((cell, index) => (
+                  <Table.Th key={index}>
+                    <HelpHeader page="aiEvidence" term={plainText(cell)}><InlineText content={cell} /></HelpHeader>
+                  </Table.Th>
+                ))}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -70,6 +84,7 @@ export function AiEvidencePage() {
   return (
     <Stack maw={1200}>
       <Title order={2}>AI learning evidence</Title>
+      <PageGuide id="aiEvidence" example={evidenceExample(FIRST_ROW)} />
       <Alert color="orange" title="Synthetic simulation">
         A simulated reviewer on a made-up world with known answers. It shows how the learning behaves (including the
         failure found and fixed between runs 2 and 3, and the conflict rule of run 4); it is not evidence of accuracy
