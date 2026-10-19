@@ -1,4 +1,5 @@
 import { Anchor, Card, Container, Stack, Text, Title } from "@mantine/core";
+import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 
@@ -20,6 +21,9 @@ export function HomePage() {
               : " You can read everything, including the audit histories."}
           </Text>
         </Card>
+        <Text>
+          <Anchor component={Link} to="/queue?view=audit">Open the review queue</Anchor> (the audit sample first).
+        </Text>
         {can(user.role, "read") && (
           <Text size="sm" c="dimmed">
             API documentation:{" "}

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * GET /api/regulations/{id}: the regulation, its regulator, and summaries of all its
@@ -26,6 +27,7 @@ public record RegulationDetail(
 	}
 
 	/** No text here on purpose: regulations can have hundreds of requirements. */
+	@Schema(name = "RegulationDetailRequirementSummary")
 	public record RequirementSummary(UUID id, String section, boolean current, Instant retrievalDate,
 			boolean synthetic) {
 	}

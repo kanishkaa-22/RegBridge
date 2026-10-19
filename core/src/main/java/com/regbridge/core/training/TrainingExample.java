@@ -11,6 +11,7 @@ import com.regbridge.core.artifact.ArtifactType;
 import com.regbridge.core.mapping.MappingOrigin;
 import com.regbridge.core.mapping.MappingQueueItem.SuggestionRef;
 import com.regbridge.core.mapping.MappingStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * One decided mapping as a training example for the AI service (GET /api/training-examples): the decision and
@@ -43,6 +44,7 @@ public record TrainingExample(
 	 * @param familyId the first wording of this requirement (start of its supersedes chain): every wording of one
 	 *                 requirement has the same familyId, so evaluation can keep them in one group (no leakage)
 	 */
+	@Schema(name = "TrainingExampleRequirementRef")
 	public record RequirementRef(
 			UUID id,
 			UUID familyId,
@@ -54,6 +56,7 @@ public record TrainingExample(
 	}
 
 	/** The artifact version the decision was made on, with its full text and structured attributes. */
+	@Schema(name = "TrainingExampleArtifactRef")
 	public record ArtifactRef(
 			UUID id,
 			UUID productId,
@@ -64,7 +67,7 @@ public record TrainingExample(
 			int version,
 			String title,
 			String body,
-			@JsonRawValue String attributes,
+			@Schema(type = "object", description = "raw JSON object, as stored") @JsonRawValue String attributes,
 			LocalDate effectiveDate,
 			LocalDate expirationDate) {
 	}

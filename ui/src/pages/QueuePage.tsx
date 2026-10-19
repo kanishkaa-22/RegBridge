@@ -1,0 +1,215 @@
+import { useState } from "react";
+import {
+  Alert, Anchor, Badge, Button, Group, Loader, Pagination, Select, Stack, Table, Tabs, Text, Title, Tooltip,
+} from "@mantine/core";
+import { Link, useSearchParams } from "react-router";
+import { $api } from "../api/client";
+import { formatDateTime } from "../app/format";
+import { useAuth } from "../auth/AuthProvider";
+import { can } from "../auth/permissions";
+import { ProblemAlert } from "../components/ProblemAlert";
+import { decisionBlock, type MappingItem } from "../mapping/decision";
+import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
+import { FlagBadges } from "../mapping/flags";
+
+export const PAGE_SIZE = 20;
+
+/** The four views of the queue; the audit sample comes first (the AI's evaluation depends on it being decided). */
+const VIEWS = {
+  audit: { label: "Audit sample", status: "pending", flag: "audit" },
+  pending: { label: "All pending", status: "pending", flag: undefined },
+  approved: { label: "Approved", status: "approved", flag: undefined },
+  rejected: { label: "Rejected", status: "rejected", flag: undefined },
+} as const;
+type View = keyof typeof VIEWS;
+
+const SORTS = {
+  "createdAt,asc": "Oldest first",
+  "uncertainty,desc": "Most uncertain first",
+  "confidence,desc": "Highest confidence first",
+  "reviewedAt,desc": "Decided most recently",
+} as const;
+type SortKey = keyof typeof SORTS;
+
+const excerpt = (text: string | null | undefined, length = 140) =>
+  !text ? "" : text.length <= length ? text : text.slice(0, length).trimEnd() + "...";
+
+function Confidence({ value }: { value: number | null }) {
+  return value == null ? <Text size="sm" c="dimmed">-</Text> : <Text size="sm">{Math.round(value * 100)}%</Text>;
+}
+
+/**
+ * The review queue: audit sample first, then everything pending (sortable, e.g. most uncertain first), and the
+ * decided ones. Approve / reject right in the list; the row opens the mapping's detail. View, page and sort are in
+ * the address, so a link or the back button returns to the same place.
+ */
+export function QueuePage() {
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const view: View = (params.get("view") as View) in VIEWS ? (params.get("view") as View) : "audit";
+  const sort: SortKey = (params.get("sort") as SortKey) in SORTS ? (params.get("sort") as SortKey)
+    : view === "approved" || view === "rejected" ? "reviewedAt,desc" : "createdAt,asc";
+  const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
+  const [deciding, setDeciding] = useState<{ mapping: MappingItem; decision: Decision } | null>(null);
+
+  const selected = VIEWS[view];
+  const list = $api.useQuery("get", "/api/mappings", {
+    params: {
+      query: { status: selected.status, flag: selected.flag, page: page - 1, size: PAGE_SIZE, sort: [sort] },
+    },
+  });
+  const auditCount = $api.useQuery("get", "/api/mappings", {
+    params: { query: { status: "pending", flag: "audit", page: 0, size: 1 } },
+  });
+  const pendingCount = $api.useQuery("get", "/api/mappings", {
+    params: { query: { status: "pending", page: 0, size: 1 } },
+  });
+
+  const go = (next: { view?: View; sort?: SortKey; page?: number }) => {
+    const merged = new URLSearchParams(params);
+    if (next.view) {
+      merged.set("view", next.view);
+      merged.delete("sort");
+      merged.delete("page");
+    }
+    if (next.sort) {
+      merged.set("sort", next.sort);
+      merged.delete("page");
+    }
+    if (next.page) {
+      merged.set("page", String(next.page));
+    }
+    setParams(merged);
+  };
+
+  const decided = selected.status !== "pending";
+  const reviewer = can(user?.role, "review");
+
+  return (
+    <Stack>
+      <Group justify="space-between" align="flex-end">
+        <Title order={2}>Review queue</Title>
+        <Select
+          aria-label="Sort"
+          w={240}
+          data={Object.entries(SORTS)
+            .filter(([key]) => (decided ? true : key !== "reviewedAt,desc"))
+            .map(([value, label]) => ({ value, label }))}
+          value={sort}
+          onChange={(value) => value && go({ sort: value as SortKey })}
+          allowDeselect={false}
+          comboboxProps={{ withinPortal: true }}
+        />
+      </Group>
+      {view === "audit" && (
+        <Alert color="blue" variant="light">
+          Decide these first: they are a random sample the AI is evaluated on, so they must all be decided, whatever
+          they look like.
+        </Alert>
+      )}
+      <Tabs value={view} onChange={(value) => value && go({ view: value as View })}>
+        <Tabs.List>
+          {(Object.keys(VIEWS) as View[]).map((key) => (
+            <Tabs.Tab key={key} value={key}>
+              {VIEWS[key].label}
+              {key === "audit" && auditCount.data && <Badge ml={6} size="sm">{auditCount.data.totalItems}</Badge>}
+              {key === "pending" && pendingCount.data && (
+                <Badge ml={6} size="sm" color="gray">{pendingCount.data.totalItems}</Badge>
+              )}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs>
+
+      <ProblemAlert error={list.error} />
+      {list.isPending && <Loader aria-label="Loading" />}
+      {list.data && list.data.items.length === 0 && (
+        <Text c="dimmed">{view === "audit" ? "No audit items waiting." : "Nothing here."}</Text>
+      )}
+      {list.data && list.data.items.length > 0 && (
+        <Table striped highlightOnHover verticalSpacing="sm" aria-label="Mappings">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Requirement</Table.Th>
+              <Table.Th>Artifact</Table.Th>
+              <Table.Th>AI</Table.Th>
+              <Table.Th>Flags</Table.Th>
+              <Table.Th>{decided ? "Decision" : "Action"}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {list.data.items.map((item) => {
+              const block = decisionBlock(user, item);
+              return (
+                <Table.Tr key={item.id}>
+                  <Table.Td maw={420}>
+                    <Anchor component={Link} to={`/mappings/${item.id}`} fw={600} size="sm">
+                      {item.requirement?.section}
+                    </Anchor>
+                    <Text size="xs" c="dimmed">{item.requirement?.regulationCitation}</Text>
+                    <Text size="sm">{excerpt(item.requirement?.verbatimText)}</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>
+                      {item.artifact?.code} v{item.artifact?.version}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {item.artifact?.productCode} - {item.artifact?.type}
+                    </Text>
+                    <Text size="xs">{item.artifact?.title}</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    {item.origin === "ai_suggested" ? (
+                      <>
+                        <Confidence value={item.confidence} />
+                        <Text size="xs" c="dimmed">{item.suggestion?.modelVersion}</Text>
+                      </>
+                    ) : (
+                      <Text size="xs" c="dimmed">{item.origin.replace("_", " ")} by {item.createdByName ?? "-"}</Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td maw={220}>
+                    <FlagBadges flags={item.flags} />
+                  </Table.Td>
+                  <Table.Td>
+                    {decided ? (
+                      <>
+                        <Badge color={item.status === "approved" ? "green" : "red"} variant="light">{item.status}</Badge>
+                        <Text size="xs">{item.reviewerName}</Text>
+                        <Text size="xs" c="dimmed">{formatDateTime(item.reviewedAt)}</Text>
+                      </>
+                    ) : reviewer && (block.allowed || block.showButtons) ? (
+                      <Tooltip label={block.allowed ? "" : block.reason} disabled={block.allowed} multiline w={260}>
+                        <Group gap={6} wrap="nowrap">
+                          <Button size="xs" color="green" disabled={!block.allowed}
+                            onClick={() => setDeciding({ mapping: item, decision: "approve" })}>
+                            Approve
+                          </Button>
+                          <Button size="xs" color="red" variant="light" disabled={!block.allowed}
+                            onClick={() => setDeciding({ mapping: item, decision: "reject" })}>
+                            Reject
+                          </Button>
+                        </Group>
+                      </Tooltip>
+                    ) : (
+                      <Text size="xs" c="dimmed">Pending</Text>
+                    )}
+                    {!block.allowed && block.showButtons && (
+                      <Text size="xs" c="dimmed" mt={4}>Created by you</Text>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      )}
+      {list.data && list.data.totalPages > 1 && (
+        <Pagination total={list.data.totalPages} value={page} onChange={(next) => go({ page: next })} />
+      )}
+      {deciding && (
+        <DecisionDialog mapping={deciding.mapping} decision={deciding.decision} onClose={() => setDeciding(null)} />
+      )}
+    </Stack>
+  );
+}

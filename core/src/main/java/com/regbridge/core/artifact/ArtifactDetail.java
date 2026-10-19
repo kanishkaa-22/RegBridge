@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import com.regbridge.core.mapping.MappingQueueItem;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * GET /api/artifacts/{id}: the artifact with its body and attributes, every version of the
@@ -24,7 +25,7 @@ public record ArtifactDetail(
 		int version,
 		String title,
 		String body,
-		@JsonRawValue String attributes,
+		@Schema(type = "object", description = "raw JSON object, as stored") @JsonRawValue String attributes,
 		String storagePath,
 		LocalDate effectiveDate,
 		LocalDate expirationDate,
@@ -33,6 +34,7 @@ public record ArtifactDetail(
 		List<MappingQueueItem> mappings) {
 
 	/** One version of the same (product, type, code). */
+	@Schema(name = "ArtifactDetailVersion")
 	public record Version(UUID id, int version, String title, LocalDate effectiveDate, LocalDate expirationDate,
 			boolean synthetic) {
 	}

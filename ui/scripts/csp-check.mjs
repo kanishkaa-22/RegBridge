@@ -1,6 +1,7 @@
-// Manual-check helper (not part of the tests): drives an installed Edge or Chrome against a running backend that
-// serves the built UI, logs in, opens Swagger UI and lists every Content-Security-Policy violation. Changes no data
-// (the one POST it sends is refused by validation).
+// CSP check of every screen (run before each UI commit): drives an installed Edge or Chrome against a running
+// backend that serves the built UI (npm run build:backend, then start the backend), visits every screen, opens the
+// menus, dialogs and tooltips (dialogs are cancelled: no data changes), and lists every Content-Security-Policy
+// violation with the screen it happened on, and any page that crashed. Exit code 1 if there is any.
 //   node scripts/csp-check.mjs [baseUrl] [email]     (password: REGBRIDGE_CHECK_PASSWORD, default the demo one)
 import { chromium } from "@playwright/test";
 
@@ -12,61 +13,134 @@ const channel = process.env.REGBRIDGE_CHECK_BROWSER ?? "msedge";
 const browser = await chromium.launch({ channel });
 const page = await (await browser.newContext()).newPage();
 const violations = [];
+const crashes = [];
+const visited = [];
+let screen = "start";
+
 await page.addInitScript(() => {
   document.addEventListener("securitypolicyviolation", (event) => {
     window.__csp = window.__csp ?? [];
     window.__csp.push(`${event.violatedDirective}: ${event.blockedURI || "inline"} (${event.sourceFile}:${event.lineNumber})`);
   });
 });
+page.on("pageerror", (error) => crashes.push(`[${screen}] ${error.message}`));
 page.on("console", (message) => {
   const text = message.text();
   if (message.type() === "error" && (text.includes("Content Security Policy") || text.includes("Refused to"))) {
-    violations.push(`console: ${message.text()}`);
+    violations.push(`[${screen}] console: ${text}`);
   }
 });
-const collect = async (where) => {
-  for (const v of (await page.evaluate(() => window.__csp ?? []))) {
-    violations.push(`${where}: ${v}`);
+
+/** Collects the violations recorded on the current document so far (and clears them). */
+async function collect() {
+  const recorded = await page.evaluate(() => {
+    const list = window.__csp ?? [];
+    window.__csp = [];
+    return list;
+  });
+  for (const v of recorded) {
+    violations.push(`[${screen}] ${v}`);
   }
-};
+}
 
-const results = [];
-await page.goto(base + "/");
-await page.getByLabel("Email").waitFor();
-results.push("login page shown at /");
-await page.getByLabel("Email").fill(email);
-await page.locator('input[type="password"]').fill(password);
-await page.getByRole("button", { name: "Log in" }).click();
-await page.getByText(/Welcome,/).waitFor({ timeout: 15000 });
-results.push(`logged in: ${await page.getByRole("heading", { level: 2 }).textContent()}`);
-await page.screenshot({ path: "test-results/csp-check-home.png", fullPage: true });
-await collect("ui");
+async function step(name, action) {
+  await collect();
+  screen = name;
+  await action();
+  await page.waitForTimeout(300);
+  await collect();
+  if (await page.getByText("This page could not be shown").count()) {
+    crashes.push(`[${name}] the error page is shown`);
+  }
+  visited.push(name);
+  // a picture of every screen, for a look by eye (test-results/ is git-ignored)
+  const file = name.split("").map((c) => (c.toLowerCase() !== c.toUpperCase() || (c >= "0" && c <= "9") ? c : "-")).join("");
+  await page.screenshot({ path: `test-results/screens/${visited.length.toString().padStart(2, "0")}-${file}.png`, fullPage: true });
+}
 
-await page.goto(base + "/swagger-ui.html");
-await page.locator(".opblock").first().waitFor({ timeout: 20000 });
-results.push(`swagger ui: ${await page.locator(".opblock").count()} operations rendered`);
-
-// a GET through Swagger UI (session cookie)
-const me = page.locator(".opblock-get", { hasText: "/api/auth/me" }).first();
-await me.locator(".opblock-summary").click();
-await me.getByRole("button", { name: "Try it out" }).click();
-await me.getByRole("button", { name: "Execute" }).click();
-const meStatus = await me.locator(".live-responses-table tbody .response-col_status").first().textContent({ timeout: 15000 });
-results.push(`swagger GET /api/auth/me -> ${meStatus?.trim()}`);
-
-// a POST through Swagger UI: the CSRF header must be sent (400 from validation, not 403 csrf-invalid)
-const create = page.locator(".opblock-post", { hasText: "/api/mappings" }).filter({ hasNotText: "{id}" }).first();
-await create.locator(".opblock-summary").click();
-await create.getByRole("button", { name: "Try it out" }).click();
-await create.locator("textarea.body-param__text").fill("{}");
-await create.getByRole("button", { name: "Execute" }).click();
-const createStatus = await create.locator(".live-responses-table tbody .response-col_status").first().textContent({ timeout: 15000 });
-const createBody = await create.locator(".live-responses-table .response-col_description pre").first().textContent();
-const problemType = (createBody ?? "").split('"').find((part) => part.startsWith("urn:regbridge:problem:")) ?? "";
-results.push(`swagger POST /api/mappings {} -> ${createStatus?.trim()} ${problemType}`);
-await page.screenshot({ path: "test-results/csp-check-swagger.png", fullPage: false });
-await collect("swagger");
+await step("login page", async () => {
+  await page.goto(base + "/");
+  await page.getByLabel("Email").waitFor();
+});
+await step("home", async () => {
+  await page.getByLabel("Email").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByText(/Welcome,/).waitFor({ timeout: 15000 });
+});
+await step("user menu", async () => {
+  await page.getByRole("button", { name: /Synthetic|Reviewer|Admin|Viewer/ }).first().click();
+  await page.getByRole("menuitem", { name: "Log out" }).waitFor();
+  await page.keyboard.press("Escape");
+});
+for (const view of ["audit", "pending", "approved", "rejected"]) {
+  await step(`queue: ${view}`, async () => {
+    await page.goto(`${base}/queue?view=${view}`);
+    await page.getByRole("heading", { name: "Review queue" }).waitFor();
+    await page.waitForLoadState("networkidle");
+  });
+}
+await step("queue: sort menu", async () => {
+  await page.goto(`${base}/queue?view=pending`);
+  await page.getByRole("combobox", { name: "Sort" }).click();
+  await page.getByRole("option", { name: "Most uncertain first" }).click();
+  await page.waitForLoadState("networkidle");
+});
+await step("queue: tooltip", async () => {
+  const badge = page.locator("table .mantine-Badge-root").first();
+  if (await badge.count()) {
+    await badge.hover();
+    await page.waitForTimeout(400);
+  }
+});
+const approve = page.getByRole("button", { name: "Approve", exact: true }).first();
+if (await approve.isEnabled().catch(() => false)) {
+  await step("approve dialog (cancelled)", async () => {
+    await approve.click();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+  await step("reject dialog (cancelled)", async () => {
+    await page.getByRole("button", { name: "Reject", exact: true }).first().click();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+}
+// a mapping with a conflict flag (any status), else the first mapping
+let detail = null;
+for (const view of ["pending", "rejected", "approved"]) {
+  await page.goto(`${base}/queue?view=${view}`);
+  await page.waitForLoadState("networkidle");
+  const row = page.locator("tbody tr", { has: page.getByText("Conflict", { exact: true }) }).first();
+  if (await row.count()) {
+    detail = await row.locator("a").first().getAttribute("href");
+    break;
+  }
+}
+detail ??= await page.locator("tbody tr a").first().getAttribute("href");
+await step(`mapping detail ${detail}`, async () => {
+  await page.goto(base + detail);
+  await page.getByRole("heading", { name: "History" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+  const marks = await page.locator("mark").count();
+  visited.push(`  (marked conflicting figures: ${marks})`);
+});
+await step("change password page", async () => {
+  await page.goto(base + "/change-password");
+  await page.getByRole("button", { name: "Change password" }).waitFor();
+});
+await step("swagger ui", async () => {
+  await page.goto(base + "/swagger-ui.html");
+  await page.locator(".opblock").first().waitFor({ timeout: 20000 });
+  const get = page.locator(".opblock-get", { hasText: "/api/auth/me" }).first();
+  await get.locator(".opblock-summary").click();
+  await get.getByRole("button", { name: "Try it out" }).click();
+  await get.getByRole("button", { name: "Execute" }).click();
+  await get.locator(".live-responses-table tbody .response-col_status").first().waitFor({ timeout: 15000 });
+});
 
 await browser.close();
-console.log(results.join("\n"));
+console.log("screens checked:\n  " + visited.join("\n  "));
 console.log(violations.length ? `CSP violations (${violations.length}):\n` + violations.join("\n") : "CSP violations: none");
+console.log(crashes.length ? `Page errors (${crashes.length}):\n` + crashes.join("\n") : "Page errors: none");
+process.exit(violations.length || crashes.length ? 1 : 0);

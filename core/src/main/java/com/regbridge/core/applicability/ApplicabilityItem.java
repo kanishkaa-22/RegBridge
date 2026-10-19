@@ -2,6 +2,7 @@ package com.regbridge.core.applicability;
 
 import java.time.Instant;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * One applicability record (GET /api/applicability, /{id}, and the result of every write).
@@ -32,13 +33,16 @@ public record ApplicabilityItem(
 		UUID carriedForwardFrom) {
 
 	/** current = false: the decision belongs to old wording and no longer counts in coverage. */
+	@Schema(name = "ApplicabilityItemRequirementRef")
 	public record RequirementRef(UUID id, String citation, String section, boolean current) {
 	}
 
+	@Schema(name = "ApplicabilityItemProductRef")
 	public record ProductRef(UUID id, String code) {
 	}
 
 	/** A user; name is null if the user no longer exists (audit rows outlive users). */
+	@Schema(name = "ApplicabilityItemPerson")
 	public record Person(UUID id, String name) {
 	}
 

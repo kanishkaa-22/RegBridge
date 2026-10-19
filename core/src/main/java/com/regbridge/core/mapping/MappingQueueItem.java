@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * One entry of the review queue, as returned by GET /api/mappings.
@@ -37,6 +38,7 @@ public record MappingQueueItem(
 		SuggestionRef suggestion) {
 
 	/** The requirement side; verbatimText is passed through unchanged. */
+	@Schema(name = "MappingQueueItemRequirementSummary")
 	public record RequirementSummary(
 			UUID id,
 			String regulationCitation,

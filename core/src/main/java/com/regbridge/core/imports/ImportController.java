@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /** Regulation imports: a pending batch per document, confirmed or rejected by a second reviewer. */
 @RestController
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class ImportController {
 
 	/** Body of confirm, reject and cancel: the comment (required for reject). */
+	@Schema(name = "ImportControllerDecisionRequest")
 	public record DecisionRequest(String comment) {
 	}
 

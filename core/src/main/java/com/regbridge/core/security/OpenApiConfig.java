@@ -1,5 +1,6 @@
 package com.regbridge.core.security;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonRawValue;
 import com.fasterxml.jackson.databind.JavaType;
 
 import io.swagger.v3.oas.models.Components;
@@ -16,6 +19,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -53,6 +57,10 @@ public class OpenApiConfig {
 	static final String API_KEY = "apiKey";
 
 	static final String PROBLEM = "ProblemDetail";
+	/** Temporary marker between the two customizers: a property Jackson may leave out (not required). */
+	private static final String OPTIONAL = "x-regbridge-optional";
+	/** Temporary marker: a String field sent as raw JSON (@JsonRawValue). */
+	private static final String RAW = "x-regbridge-raw-json";
 
 	@Bean
 	OpenAPI regbridgeOpenApi() {
@@ -108,12 +116,22 @@ public class OpenApiConfig {
 	/**
 	 * Honest types for the generated client. Every property is always present in the JSON (Jackson writes nulls), so
 	 * all are required; a value may be null unless it is a primitive, an enum, a list or an id (records here never
-	 * hold null there). List elements are never null (allPropertiesRequired). Request bodies get the same treatment:
-	 * send null for what you leave out.
+	 * hold null there). Exception: a field with @JsonInclude(NON_NULL) is left out when null, so it is not required.
+	 * List elements are never null (allPropertiesRequired). Request bodies get the same treatment: send null for what
+	 * you leave out.
 	 */
 	@Bean
 	PropertyCustomizer nullableReferences() {
-		return (property, type) -> {
+		return (declared, type) -> {
+			Schema<?> property = declared;
+			Annotation[] annotations = type.getCtxAnnotations();
+			if (annotation(annotations, JsonRawValue.class) != null) {
+				property.addExtension(RAW, true); // typed in allPropertiesRequired, once swagger has added any items
+			}
+			if (omittedWhenEmpty(annotations)) {
+				// Jackson leaves this field out when it is null (e.g. body without includeBody): not required
+				property.addExtension(OPTIONAL, true);
+			}
 			Class<?> raw = rawClass(type.getType());
 			if (raw == null || raw.isPrimitive() || raw.isEnum() || raw.isArray()
 					|| Collection.class.isAssignableFrom(raw) || "id".equals(type.getPropertyName())) {
@@ -142,10 +160,31 @@ public class OpenApiConfig {
 			}
 			openApi.getComponents().getSchemas().forEach((name, schema) -> {
 				if (!PROBLEM.equals(name) && schema.getProperties() != null && !schema.getProperties().isEmpty()) {
-					schema.setRequired(new ArrayList<>(new TreeSet<>(schema.getProperties().keySet())));
-					for (Object property : schema.getProperties().values()) {
-						nonNullItems((Schema<?>) property);
-					}
+					TreeSet<String> required = new TreeSet<>();
+					schema.getProperties().replaceAll((property, value) -> {
+						Schema<?> marked = (Schema<?>) value;
+						if (marked.getExtensions() != null && marked.getExtensions().remove(RAW) != null) {
+							Schema<?> typed = rawJson(marked);
+							if (marked.getExtensions().containsKey(OPTIONAL)) {
+								typed.addExtension(OPTIONAL, true);
+							}
+							return typed;
+						}
+						return value;
+					});
+					schema.getProperties().forEach((property, value) -> {
+						Schema<?> propertySchema = (Schema<?>) value;
+						if (propertySchema.getExtensions() != null && propertySchema.getExtensions().remove(OPTIONAL) != null) {
+							if (propertySchema.getExtensions().isEmpty()) {
+								propertySchema.setExtensions(null);
+							}
+						}
+						else {
+							required.add(String.valueOf(property));
+						}
+						nonNullItems(propertySchema);
+					});
+					schema.setRequired(required.isEmpty() ? null : new ArrayList<>(required));
 				}
 			});
 		};
@@ -170,6 +209,63 @@ public class OpenApiConfig {
 		}
 	}
 
+	/**
+	 * A String field sent as raw JSON (@JsonRawValue) is not a string in the JSON: an array when the field declares
+	 * @ArraySchema (swagger has added its items by now; e.g. the histories' changes: AuditChange), otherwise a JSON
+	 * object. Null stays possible.
+	 */
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private static Schema rawJson(Schema declared) {
+		Schema schema;
+		if (declared.getItems() != null) {
+			schema = new ArraySchema().items(declared.getItems());
+			schema.setTypes(new LinkedHashSet<>(List.of("array", "null")));
+		}
+		else {
+			schema = new ObjectSchema().additionalProperties(true);
+			schema.setTypes(new LinkedHashSet<>(List.of("object", "null")));
+		}
+		schema.setDescription(declared.getDescription());
+		return schema;
+	}
+
+	private static <A extends Annotation> A annotation(Annotation[] annotations, Class<A> type) {
+		if (annotations != null) {
+			for (Annotation annotation : annotations) {
+				if (type.isInstance(annotation)) {
+					return type.cast(annotation);
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The histories' changes (AuditChange): added here, as springdoc would drop it as unused before. */
+	private static Schema<?> auditChangeSchema() {
+		Schema<Object> anyValue = new Schema<>();
+		anyValue.setDescription("any JSON value, exactly as stored");
+		return new ObjectSchema()
+				.description("One changed field of an audit event.")
+				.addProperty("field", new StringSchema())
+				.addProperty("old", anyValue)
+				.addProperty("new", anyValue)
+				.required(List.of("field", "new", "old"));
+	}
+
+	/** @JsonInclude(NON_NULL / NON_ABSENT / NON_EMPTY) on the field: Jackson may leave it out of the JSON. */
+	private static boolean omittedWhenEmpty(Annotation[] annotations) {
+		if (annotations == null) {
+			return false;
+		}
+		for (Annotation annotation : annotations) {
+			if (annotation instanceof JsonInclude include && include.value() != JsonInclude.Include.ALWAYS
+					&& include.value() != JsonInclude.Include.USE_DEFAULTS) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static Class<?> rawClass(Type type) {
 		if (type instanceof Class<?> c) {
 			return c;
@@ -188,6 +284,7 @@ public class OpenApiConfig {
 				return;
 			}
 			openApi.getComponents().addSchemas(PROBLEM, problemSchema());
+			openApi.getComponents().addSchemas("AuditChange", auditChangeSchema());
 			openApi.getPaths().forEach((path, item) -> operations(item).forEach((method, operation) -> {
 				Optional<AccessRules.Rule> rule = AccessRules.find(HttpMethod.valueOf(method.name()), path);
 				String allowed = rule.map(AccessRules.Rule::describe).orElse("nobody (no rule: denied by default)");

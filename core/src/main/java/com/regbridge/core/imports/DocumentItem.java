@@ -3,6 +3,7 @@ package com.regbridge.core.imports;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * A stored regulation document (metadata only; the bytes are GET /api/documents/{id}/content).
@@ -22,6 +23,7 @@ public record DocumentItem(
 		List<BatchRef> batches,
 		boolean synthetic) {
 
+	@Schema(name = "DocumentItemPerson")
 	public record Person(UUID id, String name) {
 	}
 

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.regbridge.core.training.TrainingExample.RequirementRef;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * One confirmed "not applicable" decision (GET /api/training-examples/not-applicable). The AI service does not
@@ -23,6 +24,7 @@ public record NotApplicableExample(
 		ProductRef product,
 		boolean synthetic) {
 
+	@Schema(name = "NotApplicableExampleProductRef")
 	public record ProductRef(UUID id, String code, String name, String lineOfBusiness) {
 	}
 }

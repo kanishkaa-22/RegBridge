@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Body of POST /api/imports: one document into one regulation. Exactly one of regulationId (a new version of
@@ -28,6 +29,7 @@ public record CreateImportRequest(
 	 *                           without it, items are matched by section
 	 * @param forceNew           optional ("new": true): the item must be a new section
 	 */
+	@Schema(name = "CreateImportRequestItem")
 	public record Item(String section, String verbatimText, Integer page, UUID matchRequirementId,
 			@JsonProperty("new") Boolean forceNew) {
 	}

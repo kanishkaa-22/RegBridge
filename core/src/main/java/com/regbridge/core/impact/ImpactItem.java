@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * One row of GET /api/impacts: a decision on old wording or an old artifact version that needs
@@ -37,12 +38,15 @@ public record ImpactItem(
 		String carryForward,
 		boolean synthetic) {
 
+	@Schema(name = "ImpactItemRegulationRef")
 	public record RegulationRef(UUID id, String citation) {
 	}
 
+	@Schema(name = "ImpactItemProductRef")
 	public record ProductRef(UUID id, String code) {
 	}
 
+	@Schema(name = "ImpactItemRequirementRef")
 	public record RequirementRef(UUID id, String section, boolean current) {
 	}
 

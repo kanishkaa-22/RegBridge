@@ -22,6 +22,9 @@ export function Layout() {
             <Anchor component={Link} to="/" underline="never" c="dark">
               <Title order={3}>RegBridge</Title>
             </Anchor>
+            <Anchor component={Link} to="/queue" size="sm" ml="md">
+              Review queue
+            </Anchor>
             {user.synthetic && (
               <Badge color="orange" variant="light" title="Fictitious demo data, not real regulation">
                 Synthetic data
@@ -59,7 +62,7 @@ export function Layout() {
           </Menu>
         </Group>
       </Box>
-      <Box component="main" p="md">
+      <Box component="main" p="md" maw={1400} mx="auto">
         <Outlet />
       </Box>
     </>

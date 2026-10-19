@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.regbridge.core.mapping.MappingStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Response of POST /api/suggestion-runs: the run and one result per submitted suggestion, in request order.
@@ -58,9 +59,11 @@ public record SuggestionRunResult(SuggestionRunSummary run, List<ItemResult> ite
 			boolean synthetic) {
 	}
 
+	@Schema(name = "SuggestionRunResultPerson")
 	public record Person(UUID id, String name) {
 	}
 
+	@Schema(name = "SuggestionRunResultCounts")
 	public record Counts(int submitted, int created, int skipped) {
 	}
 

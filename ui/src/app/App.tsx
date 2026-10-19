@@ -8,6 +8,8 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ChangePasswordPage } from "../pages/ChangePasswordPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
+import { MappingDetailPage } from "../pages/MappingDetailPage";
+import { QueuePage } from "../pages/QueuePage";
 import { Layout } from "./Layout";
 import { theme } from "./theme";
 
@@ -30,6 +32,8 @@ export function AppRoutes() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
+          <Route path="/queue" element={<QueuePage />} />
+          <Route path="/mappings/:id" element={<MappingDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -41,13 +45,21 @@ export function AppRoutes() {
  * Mantine without runtime <style> tags (the CSP allows only this origin's files): its CSS variables and global
  * classes come from the imported styles.css (default theme), and the color scheme is fixed to light.
  */
-export function Providers({ children, queryClient }: { children: React.ReactNode; queryClient: QueryClient }) {
+export function Providers({ children, queryClient, env = "default" }: {
+  children: React.ReactNode;
+  queryClient: QueryClient;
+  /** "test": Mantine without transitions (component tests) */
+  env?: "default" | "test";
+}) {
   return (
-    <MantineProvider theme={theme} withCssVariables={false} withGlobalClasses={false} forceColorScheme="light">
+    <MantineProvider theme={theme} withCssVariables={false} withGlobalClasses={false} forceColorScheme="light" env={env}>
       <Notifications position="top-right" />
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-      </QueryClientProvider>
+      {/* inside MantineProvider: the error page uses Mantine components itself */}
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>{children}</AuthProvider>
+        </QueryClientProvider>
+      </ErrorBoundary>
     </MantineProvider>
   );
 }
@@ -56,12 +68,10 @@ const queryClient = createQueryClient();
 
 export function App() {
   return (
-    <ErrorBoundary>
-      <Providers queryClient={queryClient}>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </Providers>
-    </ErrorBoundary>
+    <Providers queryClient={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </Providers>
   );
 }

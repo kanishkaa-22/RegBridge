@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.regbridge.core.impact.WordDiff;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * GET /api/imports/{id} and the result of every import write: the batch, its document, each item with what
@@ -38,6 +39,7 @@ public record ImportBatchDetail(
 		List<SectionRef> notInBatch,
 		boolean synthetic) {
 
+	@Schema(name = "ImportBatchDetailRegulationRef")
 	public record RegulationRef(UUID id, String citation, String title) {
 	}
 
@@ -49,10 +51,12 @@ public record ImportBatchDetail(
 			String sourceUrl) {
 	}
 
+	@Schema(name = "ImportBatchDetailPerson")
 	public record Person(UUID id, String name) {
 	}
 
 	/** JSON: {"new", "changed", "unchanged", "retire"} ("new" is a Java keyword). */
+	@Schema(name = "ImportBatchDetailCounts")
 	public record Counts(@JsonProperty("new") long new_, long changed, long unchanged, long retire) {
 	}
 
@@ -62,6 +66,7 @@ public record ImportBatchDetail(
 	 * @param impactPreview      changed and retired items: what rests on the requirement that stops being current
 	 * @param createdRequirementId once confirmed: the requirement row created for this item (new, changed)
 	 */
+	@Schema(name = "ImportBatchDetailItem")
 	public record Item(
 			int position,
 			String section,

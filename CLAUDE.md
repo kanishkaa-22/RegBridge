@@ -254,6 +254,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   commit both. The spec is shaped for clients (OpenApiConfig): stable operation ids (controller + method), page / size
   / sort as query parameters, every property required (Jackson always writes it), null only where a value can be null
   (everything but primitives, enums, lists and id), Problem Details on 4XX; the logged-in user is never a parameter.
+  Schema names are the record's simple name, so two records with the same name (Person, Event, Item, ...) would share
+  one schema: nested records that would collide get @Schema(name = "<Outer><Inner>"), e.g. MappingHistoryEvent.
+  A @JsonRawValue String is declared as what it really is: @ArraySchema(schema = @Schema(implementation = X.class))
+  (the histories' changes: AuditChange {field, old, new}) or @Schema(type = "object") (artifact attributes); a field
+  with @JsonInclude(NON_NULL) is not required. OpenApiSchemaNamesTest fails on a name used by two records, a schema
+  whose fields differ from its record, an undeclared raw field, or an omittable field marked required.
 - src/api/client.ts is the only way to the backend: same origin; adds X-XSRF-TOKEN (from the XSRF-TOKEN cookie) to
   every write, retries a write once after csrf-invalid with a fresh token, and turns a 401 (other than /api/auth/me and
   /login) into "session ended" (back to the login page with the server's reason). Errors are shown with ProblemAlert
@@ -268,11 +274,25 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
   timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
+- Review queue (/queue): views audit sample (first; GET /api/mappings?status=pending&flag=audit), all pending
+  (sortable: oldest, most uncertain, highest confidence), approved, rejected; view, sort and page live in the address.
+  Approve (comment optional) and reject (reason required) in a dialog; 409 already decided and maker-checker shown
+  from the Problem Detail. Approve/reject are disabled on one's own mapping (createdById) with the reason.
+- Mapping detail (/mappings/{id}): requirement (verbatim) and artifact text side by side, conflicting figures from
+  the AI's flags marked in both (artifact's value first in the flag; exact text, else the number, else the number in
+  words, whole words only; "not found" said plainly), the AI's rationale and flags, the decision, and the history
+  timeline from the audit log (changed fields shown for changes, not for the creation).
 - CSP: the app's pages allow no inline script or style. Mantine runs with withCssVariables={false} and
   withGlobalClasses={false} (both come from its static styles.css; default theme, light only); don't use AppShell or
-  responsive style props (they insert style elements). Check with node scripts/csp-check.mjs against a running backend
-  (installed Edge via Playwright; lists every CSP violation). Swagger UI's pages (/swagger-ui/**) allow inline styles
-  (its bundle inserts a style element); scripts stay 'self' everywhere.
+  responsive style props, Grid or SimpleGrid (they insert style elements; use a plain CSS grid in a style attribute),
+  and give every Modal lockScroll={false} (its scroll lock inserts one too). Swagger UI's pages (/swagger-ui/**) allow
+  inline styles (its bundle inserts a style element); scripts stay 'self' everywhere.
+- Before every commit that touches the UI: npm run build:backend, restart the backend, then node scripts/csp-check.mjs
+  (installed Edge via Playwright). It visits every screen (login, home, user menu, each queue view, sort menu,
+  tooltip, approve and reject dialogs - cancelled, no data changes -, a mapping detail with a conflict, change
+  password, Swagger UI), lists every CSP violation and every page error per screen (exit code 1 if any), and saves a
+  screenshot of each screen in test-results/screens/ (git-ignored). Report any violation. New screens are added to
+  the script in the step that adds them.
 - Development: backend on 8080 (.\mvnw.cmd spring-boot:run from core/), then npm run dev in ui/ -> http://localhost:5173
   (Vite proxies /api, /v3, /swagger-ui to 8080: one origin, the Secure cookies work on localhost).
 - Built UI in the backend: npm run build:backend (builds and copies dist/ into core/src/main/resources/static/,
@@ -418,6 +438,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U2: review queue and mapping detail (above); the spec's schema names made unique and raw JSON fields
+  described as arrays / objects (OpenApiSchemaNamesTest); the error page sits inside MantineProvider
 - UI step U1: ui/ (React + TypeScript + Vite + Mantine), login, CSRF, GET /api/auth/me, forced password change,
   logout, session-ended handling, ProblemAlert, IST dates; ui/openapi.json + OpenApiSnapshotTest; queue and mapping
   items carry createdById (the UI disables approve/reject on one's own mappings); asset caching
@@ -469,6 +491,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   import is confirmed; per-section effective dates are not modelled yet.
 - Verbatim text is checked by the confirming reviewer against the document; automatic text extraction
   and an "is this text in the document?" check come with the AI service.
+- Swagger UI and /v3/api-docs are on for every logged-in person now (useful while building). In a real deployment
+  turn them off (springdoc.api-docs.enabled=false, springdoc.swagger-ui.enabled=false) or allow them to admins only
+  (AccessRules), so the full map of the API isn't handed to every user.
 - The UI is built and copied by an npm script (npm run build:backend); a Maven profile (e.g. -Pui with
   frontend-maven-plugin, Node downloaded into target/) would make one command build the jar with the UI. Not done.
 - The UI bundle is one file (about 520 kB, Vite warns above 500 kB); split by page (dynamic import) once there are

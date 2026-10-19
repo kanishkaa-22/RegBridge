@@ -2006,7 +2006,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/DecisionRequest"
+                "$ref" : "#/components/schemas/ImportControllerDecisionRequest"
               }
             }
           }
@@ -2057,7 +2057,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/DecisionRequest"
+                "$ref" : "#/components/schemas/ImportControllerDecisionRequest"
               }
             }
           }
@@ -2149,7 +2149,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/DecisionRequest"
+                "$ref" : "#/components/schemas/ImportControllerDecisionRequest"
               }
             }
           }
@@ -3304,11 +3304,44 @@
           "events" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Event"
+              "$ref" : "#/components/schemas/ApplicabilityHistoryEvent"
             }
           }
         },
         "required" : [ "decisionId", "events" ]
+      },
+      "ApplicabilityHistoryEvent" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : [ "string", "null" ]
+          },
+          "actor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ApplicabilityItemPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "at" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "auditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/AuditChange"
+            }
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
       },
       "ApplicabilityItem" : {
         "type" : "object",
@@ -3326,7 +3359,7 @@
           },
           "createdBy" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/ApplicabilityItemPerson"
             }, {
               "type" : "null"
             } ]
@@ -3341,7 +3374,7 @@
           },
           "product" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/ProductRef"
+              "$ref" : "#/components/schemas/ApplicabilityItemProductRef"
             }, {
               "type" : "null"
             } ]
@@ -3351,7 +3384,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
+              "$ref" : "#/components/schemas/ApplicabilityItemRequirementRef"
             }, {
               "type" : "null"
             } ]
@@ -3365,7 +3398,7 @@
           },
           "reviewer" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/ApplicabilityItemPerson"
             }, {
               "type" : "null"
             } ]
@@ -3391,11 +3424,58 @@
         },
         "required" : [ "active", "carriedForwardFrom", "createdAt", "createdBy", "id", "kind", "product", "reason", "requirement", "reviewComment", "reviewedAt", "reviewer", "status", "supersedesId", "synthetic", "withdrawal" ]
       },
+      "ApplicabilityItemPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "ApplicabilityItemProductRef" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "code", "id" ]
+      },
+      "ApplicabilityItemRequirementRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "current", "id", "section" ]
+      },
       "ArtifactDetail" : {
         "type" : "object",
         "properties" : {
           "attributes" : {
-            "type" : [ "string", "null" ]
+            "type" : [ "object", "null" ],
+            "additionalProperties" : true,
+            "description" : "raw JSON object, as stored"
           },
           "body" : {
             "type" : [ "string", "null" ]
@@ -3451,17 +3531,47 @@
           "versions" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Version"
+              "$ref" : "#/components/schemas/ArtifactDetailVersion"
             }
           }
         },
         "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "mappings", "productCode", "productId", "productName", "storagePath", "synthetic", "title", "type", "version", "versions" ]
       },
+      "ArtifactDetailVersion" : {
+        "type" : "object",
+        "properties" : {
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "effectiveDate", "expirationDate", "id", "synthetic", "title", "version" ]
+      },
       "ArtifactListItem" : {
         "type" : "object",
         "properties" : {
           "attributes" : {
-            "type" : [ "string", "null" ]
+            "type" : [ "object", "null" ],
+            "additionalProperties" : true,
+            "description" : "raw JSON object, as stored"
           },
           "body" : {
             "type" : [ "string", "null" ]
@@ -3503,55 +3613,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "productCode", "productId", "synthetic", "title", "type", "version" ]
-      },
-      "ArtifactRef" : {
-        "type" : "object",
-        "properties" : {
-          "attributes" : {
-            "type" : [ "string", "null" ]
-          },
-          "body" : {
-            "type" : [ "string", "null" ]
-          },
-          "code" : {
-            "type" : [ "string", "null" ]
-          },
-          "effectiveDate" : {
-            "type" : [ "string", "null" ],
-            "format" : "date"
-          },
-          "expirationDate" : {
-            "type" : [ "string", "null" ],
-            "format" : "date"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "lineOfBusiness" : {
-            "type" : [ "string", "null" ]
-          },
-          "productCode" : {
-            "type" : [ "string", "null" ]
-          },
-          "productId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "title" : {
-            "type" : [ "string", "null" ]
-          },
-          "type" : {
-            "type" : "string",
-            "enum" : [ "form", "rule", "rate", "guideline" ]
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "lineOfBusiness", "productCode", "productId", "title", "type", "version" ]
+        "required" : [ "code", "effectiveDate", "expirationDate", "id", "productCode", "productId", "synthetic", "title", "type", "version" ]
       },
       "ArtifactSummary" : {
         "type" : "object",
@@ -3579,6 +3641,22 @@
           }
         },
         "required" : [ "code", "id", "productCode", "title", "type", "version" ]
+      },
+      "AuditChange" : {
+        "type" : "object",
+        "description" : "One changed field of an audit event.",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "new" : {
+            "description" : "any JSON value, exactly as stored"
+          },
+          "old" : {
+            "description" : "any JSON value, exactly as stored"
+          }
+        },
+        "required" : [ "field", "new", "old" ]
       },
       "BatchRef" : {
         "type" : "object",
@@ -3693,24 +3771,6 @@
           }
         },
         "required" : [ "artifactFamiliesWithItems", "supersededRequirementsWithItems" ]
-      },
-      "Counts" : {
-        "type" : "object",
-        "properties" : {
-          "created" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "skipped" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "submitted" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "created", "skipped", "submitted" ]
       },
       "CoverageCell" : {
         "type" : "object",
@@ -3887,7 +3947,7 @@
           "items" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Item"
+              "$ref" : "#/components/schemas/CreateImportRequestItem"
             }
           },
           "newRegulation" : {
@@ -3909,6 +3969,29 @@
           }
         },
         "required" : [ "documentId", "items", "newRegulation", "regulationId", "retireSections" ]
+      },
+      "CreateImportRequestItem" : {
+        "type" : "object",
+        "properties" : {
+          "matchRequirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "new" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "page" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "matchRequirementId", "new", "page", "section", "verbatimText" ]
       },
       "CreateMappingRequest" : {
         "type" : "object",
@@ -3983,91 +4066,6 @@
         },
         "required" : [ "headerName", "token" ]
       },
-      "Current" : {
-        "type" : "object",
-        "properties" : {
-          "artifact" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/ArtifactRef"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "carriedForwardFrom" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "comment" : {
-            "type" : [ "string", "null" ]
-          },
-          "confidence" : {
-            "type" : [ "number", "null" ]
-          },
-          "createdBy" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "deleted" : {
-            "type" : "boolean"
-          },
-          "flags" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "lastAuditId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "note" : {
-            "type" : [ "string", "null" ]
-          },
-          "origin" : {
-            "type" : "string",
-            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
-          },
-          "rationale" : {
-            "type" : [ "string", "null" ]
-          },
-          "requirement" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "reviewedAt" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "reviewer" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "pending", "approved", "rejected" ]
-          },
-          "suggestion" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/SuggestionRef"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "synthetic" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "createdBy", "deleted", "flags", "lastAuditId", "note", "origin", "rationale", "requirement", "reviewedAt", "reviewer", "status", "suggestion", "synthetic" ]
-      },
       "Decided" : {
         "type" : "object",
         "properties" : {
@@ -4137,13 +4135,26 @@
           },
           "uploadedBy" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/DocumentItemPerson"
             }, {
               "type" : "null"
             } ]
           }
         },
         "required" : [ "batches", "contentType", "createdAt", "fileName", "id", "retrievedAt", "sha256", "sizeBytes", "sourceUrl", "synthetic", "uploadedBy" ]
+      },
+      "DocumentItemPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "DocumentRef" : {
         "type" : "object",
@@ -4171,36 +4182,6 @@
         },
         "required" : [ "contentType", "fileName", "id", "sha256", "sizeBytes", "sourceUrl" ]
       },
-      "Event" : {
-        "type" : "object",
-        "properties" : {
-          "action" : {
-            "type" : [ "string", "null" ]
-          },
-          "actor" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "at" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "auditId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "changes" : {
-            "type" : [ "string", "null" ]
-          },
-          "summary" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
-      },
       "ImpactItem" : {
         "type" : "object",
         "properties" : {
@@ -4227,7 +4208,7 @@
           },
           "product" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/ProductRef"
+              "$ref" : "#/components/schemas/ImpactItemProductRef"
             }, {
               "type" : "null"
             } ]
@@ -4238,7 +4219,7 @@
           },
           "regulation" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RegulationRef"
+              "$ref" : "#/components/schemas/ImpactItemRegulationRef"
             }, {
               "type" : "null"
             } ]
@@ -4281,6 +4262,66 @@
           }
         },
         "required" : [ "carryForward", "changeDate", "daysUntilChange", "id", "newVersionDecision", "product", "progress", "regulation", "source", "state", "synthetic", "target", "type", "urgency", "wording" ]
+      },
+      "ImpactItemProductRef" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "code", "id" ]
+      },
+      "ImpactItemRegulationRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "citation", "id" ]
+      },
+      "ImpactItemRequirementRef" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "section" ]
+      },
+      "ImpactPreview" : {
+        "type" : "object",
+        "properties" : {
+          "approvedMappings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "confirmedNotApplicable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pendingMappings" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "approvedMappings", "confirmedNotApplicable", "pendingMappings" ]
       },
       "ImpactSummary" : {
         "type" : "object",
@@ -4345,7 +4386,7 @@
         "properties" : {
           "counts" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Counts"
+              "$ref" : "#/components/schemas/ImportBatchDetailCounts"
             }, {
               "type" : "null"
             } ]
@@ -4356,7 +4397,7 @@
           },
           "createdBy" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/ImportBatchDetailPerson"
             }, {
               "type" : "null"
             } ]
@@ -4375,7 +4416,7 @@
           "items" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Item"
+              "$ref" : "#/components/schemas/ImportBatchDetailItem"
             }
           },
           "kind" : {
@@ -4400,7 +4441,7 @@
           },
           "regulation" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RegulationRef"
+              "$ref" : "#/components/schemas/ImportBatchDetailRegulationRef"
             }, {
               "type" : "null"
             } ]
@@ -4414,7 +4455,7 @@
           },
           "reviewer" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/ImportBatchDetailPerson"
             }, {
               "type" : "null"
             } ]
@@ -4433,6 +4474,111 @@
         },
         "required" : [ "counts", "createdAt", "createdBy", "document", "id", "items", "kind", "newCoverageCells", "newRegulation", "notInBatch", "regulation", "reviewComment", "reviewedAt", "reviewer", "snapshotId", "status", "synthetic" ]
       },
+      "ImportBatchDetailCounts" : {
+        "type" : "object",
+        "properties" : {
+          "changed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "new" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "retire" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unchanged" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "changed", "new", "retire", "unchanged" ]
+      },
+      "ImportBatchDetailItem" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "new", "changed", "unchanged", "retire" ]
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "createdRequirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "diff" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Segment"
+            }
+          },
+          "impactPreview" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImpactPreview"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "matchedRequirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SectionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "origin" : {
+            "type" : [ "string", "null" ]
+          },
+          "page" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "confidence", "createdRequirementId", "diff", "impactPreview", "matchedRequirement", "origin", "page", "position", "section", "verbatimText" ]
+      },
+      "ImportBatchDetailPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "ImportBatchDetailRegulationRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "id", "title" ]
+      },
       "ImportBatchListItem" : {
         "type" : "object",
         "properties" : {
@@ -4441,7 +4587,7 @@
           },
           "counts" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Counts"
+              "$ref" : "#/components/schemas/ImportBatchDetailCounts"
             }, {
               "type" : "null"
             } ]
@@ -4488,6 +4634,15 @@
         },
         "required" : [ "citation", "counts", "createdAt", "createdByName", "documentId", "documentSha256", "id", "kind", "regulationId", "reviewedAt", "reviewerName", "status", "synthetic" ]
       },
+      "ImportControllerDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "comment" ]
+      },
       "ImportHistory" : {
         "type" : "object",
         "properties" : {
@@ -4498,37 +4653,44 @@
           "events" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Event"
+              "$ref" : "#/components/schemas/ImportHistoryEvent"
             }
           }
         },
         "required" : [ "batchId", "events" ]
       },
-      "Item" : {
+      "ImportHistoryEvent" : {
         "type" : "object",
         "properties" : {
-          "artifactId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "confidence" : {
-            "type" : [ "number", "null" ]
-          },
-          "flags" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "rationale" : {
+          "action" : {
             "type" : [ "string", "null" ]
           },
-          "requirementId" : {
+          "actor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportBatchDetailPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "at" : {
             "type" : [ "string", "null" ],
-            "format" : "uuid"
+            "format" : "date-time"
+          },
+          "auditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/AuditChange"
+            }
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "artifactId", "confidence", "flags", "rationale", "requirementId" ]
+        "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
       },
       "ItemResult" : {
         "type" : "object",
@@ -4611,7 +4773,7 @@
         "properties" : {
           "current" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Current"
+              "$ref" : "#/components/schemas/MappingHistoryCurrent"
             }, {
               "type" : "null"
             } ]
@@ -4619,7 +4781,7 @@
           "events" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Event"
+              "$ref" : "#/components/schemas/MappingHistoryEvent"
             }
           },
           "mappingId" : {
@@ -4628,6 +4790,173 @@
           }
         },
         "required" : [ "current", "events", "mappingId" ]
+      },
+      "MappingHistoryArtifactRef" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "code", "id", "productCode", "version" ]
+      },
+      "MappingHistoryCurrent" : {
+        "type" : "object",
+        "properties" : {
+          "artifact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MappingHistoryArtifactRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "carriedForwardFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "createdBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MappingHistoryPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lastAuditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "origin" : {
+            "type" : "string",
+            "enum" : [ "manual", "ai_suggested", "imported", "carried_forward" ]
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirement" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MappingHistoryRequirementRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reviewedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "reviewer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MappingHistoryPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "pending", "approved", "rejected" ]
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "createdBy", "deleted", "flags", "lastAuditId", "note", "origin", "rationale", "requirement", "reviewedAt", "reviewer", "status", "suggestion", "synthetic" ]
+      },
+      "MappingHistoryEvent" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : [ "string", "null" ]
+          },
+          "actor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MappingHistoryPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "at" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "auditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/AuditChange"
+            }
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
+      },
+      "MappingHistoryPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "MappingHistoryRequirementRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "id", "section" ]
       },
       "MappingQueueItem" : {
         "type" : "object",
@@ -4678,7 +5007,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementSummary"
+              "$ref" : "#/components/schemas/MappingQueueItemRequirementSummary"
             }, {
               "type" : "null"
             } ]
@@ -4706,6 +5035,28 @@
           }
         },
         "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "createdById", "createdByName", "flags", "id", "note", "origin", "rationale", "requirement", "reviewedAt", "reviewerName", "status", "suggestion", "synthetic" ]
+      },
+      "MappingQueueItemRequirementSummary" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "regulationCitation" : {
+            "type" : [ "string", "null" ]
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "regulationCitation", "section", "verbatimText" ]
       },
       "Me" : {
         "type" : "object",
@@ -4735,18 +5086,6 @@
           }
         },
         "required" : [ "authenticatedBy", "displayName", "email", "id", "mustChangePassword", "role", "synthetic" ]
-      },
-      "Model" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : [ "string", "null" ]
-          },
-          "version" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "name", "version" ]
       },
       "NewRegulation" : {
         "type" : "object",
@@ -4836,7 +5175,7 @@
           },
           "product" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/ProductRef"
+              "$ref" : "#/components/schemas/NotApplicableExampleProductRef"
             }, {
               "type" : "null"
             } ]
@@ -4846,7 +5185,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
+              "$ref" : "#/components/schemas/TrainingExampleRequirementRef"
             }, {
               "type" : "null"
             } ]
@@ -4859,6 +5198,25 @@
           }
         },
         "required" : [ "decidedAt", "decisionId", "product", "reason", "requirement", "synthetic", "withdrawn" ]
+      },
+      "NotApplicableExampleProductRef" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineOfBusiness" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "id", "lineOfBusiness", "name" ]
       },
       "OpenByProgress" : {
         "type" : "object",
@@ -5414,19 +5772,6 @@
         },
         "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
       },
-      "Person" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "name" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "id", "name" ]
-      },
       "ProblemDetail" : {
         "type" : "object",
         "additionalProperties" : true,
@@ -5542,19 +5887,6 @@
         },
         "required" : [ "code", "id", "jurisdiction", "lineOfBusiness", "name", "synthetic" ]
       },
-      "ProductRef" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : [ "string", "null" ]
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "code", "id" ]
-      },
       "ProposeApplicabilityRequest" : {
         "type" : "object",
         "properties" : {
@@ -5636,7 +5968,7 @@
           "requirements" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/RequirementSummary"
+              "$ref" : "#/components/schemas/RegulationDetailRequirementSummary"
             }
           },
           "synthetic" : {
@@ -5650,6 +5982,29 @@
           }
         },
         "required" : [ "citation", "docType", "effectiveDate", "id", "publishedDate", "regulator", "repealedDate", "requirements", "synthetic", "title", "url" ]
+      },
+      "RegulationDetailRequirementSummary" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "retrievalDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "current", "id", "retrievalDate", "section", "synthetic" ]
       },
       "RegulationListItem" : {
         "type" : "object",
@@ -5692,22 +6047,6 @@
         },
         "required" : [ "citation", "currentRequirementCount", "docType", "effectiveDate", "id", "publishedDate", "regulatorCode", "repealedDate", "synthetic", "title" ]
       },
-      "RegulationRef" : {
-        "type" : "object",
-        "properties" : {
-          "citation" : {
-            "type" : [ "string", "null" ]
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "title" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "citation", "id", "title" ]
-      },
       "RegulatorSummary" : {
         "type" : "object",
         "properties" : {
@@ -5744,7 +6083,7 @@
           },
           "regulation" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RegulationRef"
+              "$ref" : "#/components/schemas/RequirementDetailRegulationRef"
             }, {
               "type" : "null"
             } ]
@@ -5775,11 +6114,66 @@
           "versions" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Version"
+              "$ref" : "#/components/schemas/RequirementDetailVersion"
             }
           }
         },
         "required" : [ "current", "id", "mappings", "regulation", "retrievalDate", "section", "source", "supersedesId", "synthetic", "url", "verbatimText", "versions" ]
+      },
+      "RequirementDetailRegulationRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "docType" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "regulatorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "docType", "id", "regulatorCode", "synthetic", "title" ]
+      },
+      "RequirementDetailVersion" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "retrievalDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "supersedesId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "retrievalDate", "section", "supersedesId", "synthetic", "verbatimText" ]
       },
       "RequirementListItem" : {
         "type" : "object",
@@ -5817,47 +6211,6 @@
           }
         },
         "required" : [ "current", "id", "rank", "regulationCitation", "regulationId", "retrievalDate", "section", "synthetic", "verbatimText" ]
-      },
-      "RequirementRef" : {
-        "type" : "object",
-        "properties" : {
-          "citation" : {
-            "type" : [ "string", "null" ]
-          },
-          "current" : {
-            "type" : "boolean"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "section" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "citation", "current", "id", "section" ]
-      },
-      "RequirementSummary" : {
-        "type" : "object",
-        "properties" : {
-          "current" : {
-            "type" : "boolean"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "regulationCitation" : {
-            "type" : [ "string", "null" ]
-          },
-          "section" : {
-            "type" : [ "string", "null" ]
-          },
-          "verbatimText" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "current", "id", "regulationCitation", "section", "verbatimText" ]
       },
       "Requirements" : {
         "type" : "object",
@@ -5991,7 +6344,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
+              "$ref" : "#/components/schemas/ImpactItemRequirementRef"
             }, {
               "type" : "null"
             } ]
@@ -6045,7 +6398,7 @@
           },
           "model" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Model"
+              "$ref" : "#/components/schemas/SubmitSuggestionsRequestModel"
             }, {
               "type" : "null"
             } ]
@@ -6053,11 +6406,49 @@
           "suggestions" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Item"
+              "$ref" : "#/components/schemas/SubmitSuggestionsRequestItem"
             }
           }
         },
         "required" : [ "idempotencyKey", "model", "suggestions" ]
+      },
+      "SubmitSuggestionsRequestItem" : {
+        "type" : "object",
+        "properties" : {
+          "artifactId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "confidence" : {
+            "type" : [ "number", "null" ]
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "rationale" : {
+            "type" : [ "string", "null" ]
+          },
+          "requirementId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "artifactId", "confidence", "flags", "rationale", "requirementId" ]
+      },
+      "SubmitSuggestionsRequestModel" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "name", "version" ]
       },
       "SuggestionRef" : {
         "type" : "object",
@@ -6116,12 +6507,43 @@
         },
         "required" : [ "items", "replayed", "run" ]
       },
+      "SuggestionRunResultCounts" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "submitted" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "created", "skipped", "submitted" ]
+      },
+      "SuggestionRunResultPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
       "SuggestionRunSummary" : {
         "type" : "object",
         "properties" : {
           "counts" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Counts"
+              "$ref" : "#/components/schemas/SuggestionRunResultCounts"
             }, {
               "type" : "null"
             } ]
@@ -6132,7 +6554,7 @@
           },
           "createdBy" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/Person"
+              "$ref" : "#/components/schemas/SuggestionRunResultPerson"
             }, {
               "type" : "null"
             } ]
@@ -6182,7 +6604,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
+              "$ref" : "#/components/schemas/ImpactItemRequirementRef"
             }, {
               "type" : "null"
             } ]
@@ -6216,7 +6638,7 @@
         "properties" : {
           "artifact" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/ArtifactRef"
+              "$ref" : "#/components/schemas/TrainingExampleArtifactRef"
             }, {
               "type" : "null"
             } ]
@@ -6251,7 +6673,7 @@
           },
           "requirement" : {
             "anyOf" : [ {
-              "$ref" : "#/components/schemas/RequirementRef"
+              "$ref" : "#/components/schemas/TrainingExampleRequirementRef"
             }, {
               "type" : "null"
             } ]
@@ -6272,6 +6694,86 @@
           }
         },
         "required" : [ "artifact", "carriedForwardFrom", "comment", "confidence", "decidedAt", "flags", "mappingId", "origin", "requirement", "status", "suggestion", "synthetic" ]
+      },
+      "TrainingExampleArtifactRef" : {
+        "type" : "object",
+        "properties" : {
+          "attributes" : {
+            "type" : [ "object", "null" ],
+            "additionalProperties" : true,
+            "description" : "raw JSON object, as stored"
+          },
+          "body" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "effectiveDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "expirationDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineOfBusiness" : {
+            "type" : [ "string", "null" ]
+          },
+          "productCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "productId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "form", "rule", "rate", "guideline" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "attributes", "body", "code", "effectiveDate", "expirationDate", "id", "lineOfBusiness", "productCode", "productId", "title", "type", "version" ]
+      },
+      "TrainingExampleRequirementRef" : {
+        "type" : "object",
+        "properties" : {
+          "citation" : {
+            "type" : [ "string", "null" ]
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "familyId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "regulationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "section" : {
+            "type" : [ "string", "null" ]
+          },
+          "verbatimText" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "citation", "current", "familyId", "id", "regulationId", "section", "verbatimText" ]
       },
       "UncoveredByReason" : {
         "type" : "object",
@@ -6394,36 +6896,6 @@
           }
         },
         "required" : [ "temporaryPassword", "user" ]
-      },
-      "Version" : {
-        "type" : "object",
-        "properties" : {
-          "current" : {
-            "type" : "boolean"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "retrievalDate" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "section" : {
-            "type" : [ "string", "null" ]
-          },
-          "supersedesId" : {
-            "type" : [ "string", "null" ],
-            "format" : "uuid"
-          },
-          "synthetic" : {
-            "type" : "boolean"
-          },
-          "verbatimText" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "current", "id", "retrievalDate", "section", "supersedesId", "synthetic", "verbatimText" ]
       },
       "WithdrawApplicabilityRequest" : {
         "type" : "object",

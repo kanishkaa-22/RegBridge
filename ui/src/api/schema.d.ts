@@ -967,7 +967,17 @@ export interface components {
         ApplicabilityHistory: {
             /** Format: uuid */
             decisionId: string | null;
-            events: components["schemas"]["Event"][];
+            events: components["schemas"]["ApplicabilityHistoryEvent"][];
+        };
+        ApplicabilityHistoryEvent: {
+            action: string | null;
+            actor: components["schemas"]["ApplicabilityItemPerson"] | null;
+            /** Format: date-time */
+            at: string | null;
+            /** Format: int64 */
+            auditId: number;
+            changes: components["schemas"]["AuditChange"][] | null;
+            summary: string | null;
         };
         ApplicabilityItem: {
             active: boolean;
@@ -975,18 +985,18 @@ export interface components {
             carriedForwardFrom: string | null;
             /** Format: date-time */
             createdAt: string | null;
-            createdBy: components["schemas"]["Person"] | null;
+            createdBy: components["schemas"]["ApplicabilityItemPerson"] | null;
             /** Format: uuid */
             id: string;
             /** @enum {string} */
             kind: "not_applicable" | "withdrawal";
-            product: components["schemas"]["ProductRef"] | null;
+            product: components["schemas"]["ApplicabilityItemProductRef"] | null;
             reason: string | null;
-            requirement: components["schemas"]["RequirementRef"] | null;
+            requirement: components["schemas"]["ApplicabilityItemRequirementRef"] | null;
             reviewComment: string | null;
             /** Format: date-time */
             reviewedAt: string | null;
-            reviewer: components["schemas"]["Person"] | null;
+            reviewer: components["schemas"]["ApplicabilityItemPerson"] | null;
             /** @enum {string} */
             status: "pending" | "confirmed" | "rejected";
             /** Format: uuid */
@@ -994,8 +1004,28 @@ export interface components {
             synthetic: boolean;
             withdrawal: components["schemas"]["WithdrawalRef"] | null;
         };
+        ApplicabilityItemPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+        };
+        ApplicabilityItemProductRef: {
+            code: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        ApplicabilityItemRequirementRef: {
+            citation: string | null;
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            section: string | null;
+        };
         ArtifactDetail: {
-            attributes: string | null;
+            /** @description raw JSON object, as stored */
+            attributes: {
+                [key: string]: unknown;
+            } | null;
             body: string | null;
             code: string | null;
             /** Format: date */
@@ -1016,11 +1046,26 @@ export interface components {
             type: "form" | "rule" | "rate" | "guideline";
             /** Format: int32 */
             version: number;
-            versions: components["schemas"]["Version"][];
+            versions: components["schemas"]["ArtifactDetailVersion"][];
+        };
+        ArtifactDetailVersion: {
+            /** Format: date */
+            effectiveDate: string | null;
+            /** Format: date */
+            expirationDate: string | null;
+            /** Format: uuid */
+            id: string;
+            synthetic: boolean;
+            title: string | null;
+            /** Format: int32 */
+            version: number;
         };
         ArtifactListItem: {
-            attributes: string | null;
-            body: string | null;
+            /** @description raw JSON object, as stored */
+            attributes?: {
+                [key: string]: unknown;
+            } | null;
+            body?: string | null;
             code: string | null;
             /** Format: date */
             effectiveDate: string | null;
@@ -1038,26 +1083,6 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
-        ArtifactRef: {
-            attributes: string | null;
-            body: string | null;
-            code: string | null;
-            /** Format: date */
-            effectiveDate: string | null;
-            /** Format: date */
-            expirationDate: string | null;
-            /** Format: uuid */
-            id: string;
-            lineOfBusiness: string | null;
-            productCode: string | null;
-            /** Format: uuid */
-            productId: string | null;
-            title: string | null;
-            /** @enum {string} */
-            type: "form" | "rule" | "rate" | "guideline";
-            /** Format: int32 */
-            version: number;
-        };
         ArtifactSummary: {
             code: string | null;
             /** Format: uuid */
@@ -1068,6 +1093,14 @@ export interface components {
             type: "form" | "rule" | "rate" | "guideline";
             /** Format: int32 */
             version: number;
+        };
+        /** @description One changed field of an audit event. */
+        AuditChange: {
+            field: string;
+            /** @description any JSON value, exactly as stored */
+            new: unknown;
+            /** @description any JSON value, exactly as stored */
+            old: unknown;
         };
         BatchRef: {
             /** Format: uuid */
@@ -1110,14 +1143,6 @@ export interface components {
             artifactFamiliesWithItems: number;
             /** Format: int64 */
             supersededRequirementsWithItems: number;
-        };
-        Counts: {
-            /** Format: int32 */
-            created: number;
-            /** Format: int32 */
-            skipped: number;
-            /** Format: int32 */
-            submitted: number;
         };
         CoverageCell: {
             applicability: string | null;
@@ -1174,11 +1199,20 @@ export interface components {
         CreateImportRequest: {
             /** Format: uuid */
             documentId: string | null;
-            items: components["schemas"]["Item"][];
+            items: components["schemas"]["CreateImportRequestItem"][];
             newRegulation: components["schemas"]["NewRegulation"] | null;
             /** Format: uuid */
             regulationId: string | null;
             retireSections: string[];
+        };
+        CreateImportRequestItem: {
+            /** Format: uuid */
+            matchRequirementId: string | null;
+            new: boolean | null;
+            /** Format: int32 */
+            page: number | null;
+            section: string | null;
+            verbatimText: string | null;
         };
         CreateMappingRequest: {
             /** Format: uuid */
@@ -1204,30 +1238,6 @@ export interface components {
         CsrfInfo: {
             headerName: string | null;
             token: string | null;
-        };
-        Current: {
-            artifact: components["schemas"]["ArtifactRef"] | null;
-            /** Format: uuid */
-            carriedForwardFrom: string | null;
-            comment: string | null;
-            confidence: number | null;
-            createdBy: components["schemas"]["Person"] | null;
-            deleted: boolean;
-            flags: string[];
-            /** Format: int64 */
-            lastAuditId: number;
-            note: string | null;
-            /** @enum {string} */
-            origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
-            rationale: string | null;
-            requirement: components["schemas"]["RequirementRef"] | null;
-            /** Format: date-time */
-            reviewedAt: string | null;
-            reviewer: components["schemas"]["Person"] | null;
-            /** @enum {string} */
-            status: "pending" | "approved" | "rejected";
-            suggestion: components["schemas"]["SuggestionRef"] | null;
-            synthetic: boolean;
         };
         Decided: {
             /** Format: int64 */
@@ -1255,7 +1265,12 @@ export interface components {
             sizeBytes: number;
             sourceUrl: string | null;
             synthetic: boolean;
-            uploadedBy: components["schemas"]["Person"] | null;
+            uploadedBy: components["schemas"]["DocumentItemPerson"] | null;
+        };
+        DocumentItemPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
         };
         DocumentRef: {
             contentType: string | null;
@@ -1267,16 +1282,6 @@ export interface components {
             sizeBytes: number;
             sourceUrl: string | null;
         };
-        Event: {
-            action: string | null;
-            actor: components["schemas"]["Person"] | null;
-            /** Format: date-time */
-            at: string | null;
-            /** Format: int64 */
-            auditId: number;
-            changes: string | null;
-            summary: string | null;
-        };
         ImpactItem: {
             carryForward: string | null;
             /** Format: date */
@@ -1285,10 +1290,10 @@ export interface components {
             daysUntilChange: number;
             id: string;
             newVersionDecision: components["schemas"]["NewVersionDecision"] | null;
-            product: components["schemas"]["ProductRef"] | null;
+            product: components["schemas"]["ImpactItemProductRef"] | null;
             /** @enum {string} */
             progress: "none" | "pending" | "approved" | "rejected" | "not_applicable";
-            regulation: components["schemas"]["RegulationRef"] | null;
+            regulation: components["schemas"]["ImpactItemRegulationRef"] | null;
             source: components["schemas"]["Source"] | null;
             /** @enum {string} */
             state: "open" | "resolved";
@@ -1299,6 +1304,30 @@ export interface components {
             /** @enum {string} */
             urgency: "overdue" | "due_soon" | "upcoming" | "no_end_date";
             wording: components["schemas"]["Wording"] | null;
+        };
+        ImpactItemProductRef: {
+            code: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        ImpactItemRegulationRef: {
+            citation: string | null;
+            /** Format: uuid */
+            id: string;
+        };
+        ImpactItemRequirementRef: {
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            section: string | null;
+        };
+        ImpactPreview: {
+            /** Format: int64 */
+            approvedMappings: number;
+            /** Format: int64 */
+            confirmedNotApplicable: number;
+            /** Format: int64 */
+            pendingMappings: number;
         };
         ImpactSummary: {
             /** Format: date */
@@ -1319,33 +1348,71 @@ export interface components {
             total: number;
         };
         ImportBatchDetail: {
-            counts: components["schemas"]["Counts"] | null;
+            counts: components["schemas"]["ImportBatchDetailCounts"] | null;
             /** Format: date-time */
             createdAt: string | null;
-            createdBy: components["schemas"]["Person"] | null;
+            createdBy: components["schemas"]["ImportBatchDetailPerson"] | null;
             document: components["schemas"]["DocumentRef"] | null;
             /** Format: uuid */
             id: string;
-            items: components["schemas"]["Item"][];
+            items: components["schemas"]["ImportBatchDetailItem"][];
             kind: string | null;
             /** Format: int64 */
             newCoverageCells: number;
             newRegulation: components["schemas"]["NewRegulationRef"] | null;
             notInBatch: components["schemas"]["SectionRef"][];
-            regulation: components["schemas"]["RegulationRef"] | null;
+            regulation: components["schemas"]["ImportBatchDetailRegulationRef"] | null;
             reviewComment: string | null;
             /** Format: date-time */
             reviewedAt: string | null;
-            reviewer: components["schemas"]["Person"] | null;
+            reviewer: components["schemas"]["ImportBatchDetailPerson"] | null;
             /** Format: uuid */
             snapshotId: string | null;
             /** @enum {string} */
             status: "pending" | "confirmed" | "rejected" | "cancelled";
             synthetic: boolean;
         };
+        ImportBatchDetailCounts: {
+            /** Format: int64 */
+            changed: number;
+            /** Format: int64 */
+            new: number;
+            /** Format: int64 */
+            retire: number;
+            /** Format: int64 */
+            unchanged: number;
+        };
+        ImportBatchDetailItem: {
+            /** @enum {string} */
+            action: "new" | "changed" | "unchanged" | "retire";
+            confidence: number | null;
+            /** Format: uuid */
+            createdRequirementId: string | null;
+            diff: components["schemas"]["Segment"][];
+            impactPreview: components["schemas"]["ImpactPreview"] | null;
+            matchedRequirement: components["schemas"]["SectionRef"] | null;
+            origin: string | null;
+            /** Format: int32 */
+            page: number | null;
+            /** Format: int32 */
+            position: number;
+            section: string | null;
+            verbatimText: string | null;
+        };
+        ImportBatchDetailPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+        };
+        ImportBatchDetailRegulationRef: {
+            citation: string | null;
+            /** Format: uuid */
+            id: string;
+            title: string | null;
+        };
         ImportBatchListItem: {
             citation: string | null;
-            counts: components["schemas"]["Counts"] | null;
+            counts: components["schemas"]["ImportBatchDetailCounts"] | null;
             /** Format: date-time */
             createdAt: string | null;
             createdByName: string | null;
@@ -1364,19 +1431,23 @@ export interface components {
             status: "pending" | "confirmed" | "rejected" | "cancelled";
             synthetic: boolean;
         };
+        ImportControllerDecisionRequest: {
+            comment: string | null;
+        };
         ImportHistory: {
             /** Format: uuid */
             batchId: string | null;
-            events: components["schemas"]["Event"][];
+            events: components["schemas"]["ImportHistoryEvent"][];
         };
-        Item: {
-            /** Format: uuid */
-            artifactId: string | null;
-            confidence: number | null;
-            flags: string[];
-            rationale: string | null;
-            /** Format: uuid */
-            requirementId: string | null;
+        ImportHistoryEvent: {
+            action: string | null;
+            actor: components["schemas"]["ImportBatchDetailPerson"] | null;
+            /** Format: date-time */
+            at: string | null;
+            /** Format: int64 */
+            auditId: number;
+            changes: components["schemas"]["AuditChange"][] | null;
+            summary: string | null;
         };
         ItemResult: {
             confidence: number | null;
@@ -1411,10 +1482,63 @@ export interface components {
             password: string | null;
         };
         MappingHistory: {
-            current: components["schemas"]["Current"] | null;
-            events: components["schemas"]["Event"][];
+            current: components["schemas"]["MappingHistoryCurrent"] | null;
+            events: components["schemas"]["MappingHistoryEvent"][];
             /** Format: uuid */
             mappingId: string | null;
+        };
+        MappingHistoryArtifactRef: {
+            code: string | null;
+            /** Format: uuid */
+            id: string;
+            productCode: string | null;
+            /** Format: int32 */
+            version: number | null;
+        };
+        MappingHistoryCurrent: {
+            artifact: components["schemas"]["MappingHistoryArtifactRef"] | null;
+            /** Format: uuid */
+            carriedForwardFrom: string | null;
+            comment: string | null;
+            confidence: number | null;
+            createdBy: components["schemas"]["MappingHistoryPerson"] | null;
+            deleted: boolean;
+            flags: string[];
+            /** Format: int64 */
+            lastAuditId: number;
+            note: string | null;
+            /** @enum {string} */
+            origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
+            rationale: string | null;
+            requirement: components["schemas"]["MappingHistoryRequirementRef"] | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            reviewer: components["schemas"]["MappingHistoryPerson"] | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            suggestion: components["schemas"]["SuggestionRef"] | null;
+            synthetic: boolean;
+        };
+        MappingHistoryEvent: {
+            action: string | null;
+            actor: components["schemas"]["MappingHistoryPerson"] | null;
+            /** Format: date-time */
+            at: string | null;
+            /** Format: int64 */
+            auditId: number;
+            changes: components["schemas"]["AuditChange"][] | null;
+            summary: string | null;
+        };
+        MappingHistoryPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+        };
+        MappingHistoryRequirementRef: {
+            citation: string | null;
+            /** Format: uuid */
+            id: string;
+            section: string | null;
         };
         MappingQueueItem: {
             artifact: components["schemas"]["ArtifactSummary"] | null;
@@ -1432,7 +1556,7 @@ export interface components {
             /** @enum {string} */
             origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
             rationale: string | null;
-            requirement: components["schemas"]["RequirementSummary"] | null;
+            requirement: components["schemas"]["MappingQueueItemRequirementSummary"] | null;
             /** Format: date-time */
             reviewedAt: string | null;
             reviewerName: string | null;
@@ -1440,6 +1564,14 @@ export interface components {
             status: "pending" | "approved" | "rejected";
             suggestion: components["schemas"]["SuggestionRef"] | null;
             synthetic: boolean;
+        };
+        MappingQueueItemRequirementSummary: {
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            regulationCitation: string | null;
+            section: string | null;
+            verbatimText: string | null;
         };
         Me: {
             authenticatedBy: string | null;
@@ -1451,10 +1583,6 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "reviewer" | "viewer" | "service";
             synthetic: boolean;
-        };
-        Model: {
-            name: string | null;
-            version: string | null;
         };
         NewRegulation: {
             citation: string | null;
@@ -1490,11 +1618,18 @@ export interface components {
             decidedAt: string | null;
             /** Format: uuid */
             decisionId: string | null;
-            product: components["schemas"]["ProductRef"] | null;
+            product: components["schemas"]["NotApplicableExampleProductRef"] | null;
             reason: string | null;
-            requirement: components["schemas"]["RequirementRef"] | null;
+            requirement: components["schemas"]["TrainingExampleRequirementRef"] | null;
             synthetic: boolean;
             withdrawn: boolean;
+        };
+        NotApplicableExampleProductRef: {
+            code: string | null;
+            /** Format: uuid */
+            id: string;
+            lineOfBusiness: string | null;
+            name: string | null;
         };
         OpenByProgress: {
             /** Format: int64 */
@@ -1694,11 +1829,6 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        Person: {
-            /** Format: uuid */
-            id: string;
-            name: string | null;
-        };
         /** @description Problem Details (RFC 9457). Some types add members, e.g. mappingId, reviewedBy, retryAfterSeconds. */
         ProblemDetail: {
             detail?: string;
@@ -1747,11 +1877,6 @@ export interface components {
             name: string | null;
             synthetic: boolean;
         };
-        ProductRef: {
-            code: string | null;
-            /** Format: uuid */
-            id: string;
-        };
         ProposeApplicabilityRequest: {
             /** Format: uuid */
             productId: string | null;
@@ -1784,10 +1909,19 @@ export interface components {
             regulator: components["schemas"]["RegulatorSummary"] | null;
             /** Format: date */
             repealedDate: string | null;
-            requirements: components["schemas"]["RequirementSummary"][];
+            requirements: components["schemas"]["RegulationDetailRequirementSummary"][];
             synthetic: boolean;
             title: string | null;
             url: string | null;
+        };
+        RegulationDetailRequirementSummary: {
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            retrievalDate: string | null;
+            section: string | null;
+            synthetic: boolean;
         };
         RegulationListItem: {
             citation: string | null;
@@ -1806,12 +1940,6 @@ export interface components {
             synthetic: boolean;
             title: string | null;
         };
-        RegulationRef: {
-            citation: string | null;
-            /** Format: uuid */
-            id: string;
-            title: string | null;
-        };
         RegulatorSummary: {
             code: string | null;
             jurisdiction: string | null;
@@ -1823,7 +1951,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             mappings: components["schemas"]["MappingQueueItem"][];
-            regulation: components["schemas"]["RegulationRef"] | null;
+            regulation: components["schemas"]["RequirementDetailRegulationRef"] | null;
             /** Format: date-time */
             retrievalDate: string | null;
             section: string | null;
@@ -1833,7 +1961,28 @@ export interface components {
             synthetic: boolean;
             url: string | null;
             verbatimText: string | null;
-            versions: components["schemas"]["Version"][];
+            versions: components["schemas"]["RequirementDetailVersion"][];
+        };
+        RequirementDetailRegulationRef: {
+            citation: string | null;
+            docType: string | null;
+            /** Format: uuid */
+            id: string;
+            regulatorCode: string | null;
+            synthetic: boolean;
+            title: string | null;
+        };
+        RequirementDetailVersion: {
+            current: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            retrievalDate: string | null;
+            section: string | null;
+            /** Format: uuid */
+            supersedesId: string | null;
+            synthetic: boolean;
+            verbatimText: string | null;
         };
         RequirementListItem: {
             current: boolean;
@@ -1848,21 +1997,6 @@ export interface components {
             retrievalDate: string | null;
             section: string | null;
             synthetic: boolean;
-            verbatimText: string | null;
-        };
-        RequirementRef: {
-            citation: string | null;
-            current: boolean;
-            /** Format: uuid */
-            id: string;
-            section: string | null;
-        };
-        RequirementSummary: {
-            current: boolean;
-            /** Format: uuid */
-            id: string;
-            regulationCitation: string | null;
-            section: string | null;
             verbatimText: string | null;
         };
         Requirements: {
@@ -1914,7 +2048,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string | null;
-            requirement: components["schemas"]["RequirementRef"] | null;
+            requirement: components["schemas"]["ImpactItemRequirementRef"] | null;
         };
         SourceArtifact: {
             code: string | null;
@@ -1934,8 +2068,21 @@ export interface components {
         };
         SubmitSuggestionsRequest: {
             idempotencyKey: string | null;
-            model: components["schemas"]["Model"] | null;
-            suggestions: components["schemas"]["Item"][];
+            model: components["schemas"]["SubmitSuggestionsRequestModel"] | null;
+            suggestions: components["schemas"]["SubmitSuggestionsRequestItem"][];
+        };
+        SubmitSuggestionsRequestItem: {
+            /** Format: uuid */
+            artifactId: string | null;
+            confidence: number | null;
+            flags: string[];
+            rationale: string | null;
+            /** Format: uuid */
+            requirementId: string | null;
+        };
+        SubmitSuggestionsRequestModel: {
+            name: string | null;
+            version: string | null;
         };
         SuggestionRef: {
             model: string | null;
@@ -1952,11 +2099,24 @@ export interface components {
             replayed: boolean;
             run: components["schemas"]["SuggestionRunSummary"] | null;
         };
+        SuggestionRunResultCounts: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            skipped: number;
+            /** Format: int32 */
+            submitted: number;
+        };
+        SuggestionRunResultPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+        };
         SuggestionRunSummary: {
-            counts: components["schemas"]["Counts"] | null;
+            counts: components["schemas"]["SuggestionRunResultCounts"] | null;
             /** Format: date-time */
             createdAt: string | null;
-            createdBy: components["schemas"]["Person"] | null;
+            createdBy: components["schemas"]["SuggestionRunResultPerson"] | null;
             decided: components["schemas"]["Decided"] | null;
             /** Format: uuid */
             id: string;
@@ -1970,7 +2130,7 @@ export interface components {
         };
         Target: {
             artifact: components["schemas"]["TargetArtifact"] | null;
-            requirement: components["schemas"]["RequirementRef"] | null;
+            requirement: components["schemas"]["ImpactItemRequirementRef"] | null;
         };
         TargetArtifact: {
             code: string | null;
@@ -1982,7 +2142,7 @@ export interface components {
             version: number;
         };
         TrainingExample: {
-            artifact: components["schemas"]["ArtifactRef"] | null;
+            artifact: components["schemas"]["TrainingExampleArtifactRef"] | null;
             /** Format: uuid */
             carriedForwardFrom: string | null;
             comment: string | null;
@@ -1994,11 +2154,46 @@ export interface components {
             mappingId: string | null;
             /** @enum {string} */
             origin: "manual" | "ai_suggested" | "imported" | "carried_forward";
-            requirement: components["schemas"]["RequirementRef"] | null;
+            requirement: components["schemas"]["TrainingExampleRequirementRef"] | null;
             /** @enum {string} */
             status: "pending" | "approved" | "rejected";
             suggestion: components["schemas"]["SuggestionRef"] | null;
             synthetic: boolean;
+        };
+        TrainingExampleArtifactRef: {
+            /** @description raw JSON object, as stored */
+            attributes: {
+                [key: string]: unknown;
+            } | null;
+            body: string | null;
+            code: string | null;
+            /** Format: date */
+            effectiveDate: string | null;
+            /** Format: date */
+            expirationDate: string | null;
+            /** Format: uuid */
+            id: string;
+            lineOfBusiness: string | null;
+            productCode: string | null;
+            /** Format: uuid */
+            productId: string | null;
+            title: string | null;
+            /** @enum {string} */
+            type: "form" | "rule" | "rate" | "guideline";
+            /** Format: int32 */
+            version: number;
+        };
+        TrainingExampleRequirementRef: {
+            citation: string | null;
+            current: boolean;
+            /** Format: uuid */
+            familyId: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            regulationId: string | null;
+            section: string | null;
+            verbatimText: string | null;
         };
         UncoveredByReason: {
             /** Format: int64 */
@@ -2046,18 +2241,6 @@ export interface components {
         UserWithTemporaryPassword: {
             temporaryPassword: string | null;
             user: components["schemas"]["UserAdminItem"] | null;
-        };
-        Version: {
-            current: boolean;
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            retrievalDate: string | null;
-            section: string | null;
-            /** Format: uuid */
-            supersedesId: string | null;
-            synthetic: boolean;
-            verbatimText: string | null;
         };
         WithdrawApplicabilityRequest: {
             reason: string | null;
@@ -2153,15 +2336,7 @@ export interface operations {
     };
     apiKeyAdminRevoke: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2192,15 +2367,7 @@ export interface operations {
     };
     apiKeyAdminCreateServiceAccount: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2233,15 +2400,7 @@ export interface operations {
     };
     apiKeyAdminCreateKey: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2314,15 +2473,7 @@ export interface operations {
     };
     userAdminCreate: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2386,15 +2537,7 @@ export interface operations {
     };
     userAdminDeactivate: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2425,15 +2568,7 @@ export interface operations {
     };
     userAdminReactivate: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2464,15 +2599,7 @@ export interface operations {
     };
     userAdminResetPassword: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2503,15 +2630,7 @@ export interface operations {
     };
     userAdminChangeRole: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2546,15 +2665,7 @@ export interface operations {
     };
     userAdminUnlock: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2626,15 +2737,7 @@ export interface operations {
     };
     applicabilityPropose: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2698,15 +2801,7 @@ export interface operations {
     };
     applicabilityCarryForward: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2741,15 +2836,7 @@ export interface operations {
     };
     applicabilityConfirm: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2815,15 +2902,7 @@ export interface operations {
     };
     applicabilityReject: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2858,15 +2937,7 @@ export interface operations {
     };
     applicabilityWithdraw: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3034,15 +3105,7 @@ export interface operations {
     };
     authMe: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3071,15 +3134,7 @@ export interface operations {
     };
     authChangePassword: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3186,13 +3241,6 @@ export interface operations {
     documentUpload: {
         parameters: {
             query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
                 sourceUrl?: string;
                 retrievedAt?: string;
             };
@@ -3405,15 +3453,7 @@ export interface operations {
     };
     importCreate: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3477,15 +3517,7 @@ export interface operations {
     };
     importCancel: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3494,7 +3526,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["DecisionRequest"];
+                "application/json": components["schemas"]["ImportControllerDecisionRequest"];
             };
         };
         responses: {
@@ -3520,15 +3552,7 @@ export interface operations {
     };
     importConfirm: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3537,7 +3561,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["DecisionRequest"];
+                "application/json": components["schemas"]["ImportControllerDecisionRequest"];
             };
         };
         responses: {
@@ -3594,15 +3618,7 @@ export interface operations {
     };
     importReject: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3611,7 +3627,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["DecisionRequest"];
+                "application/json": components["schemas"]["ImportControllerDecisionRequest"];
             };
         };
         responses: {
@@ -3675,15 +3691,7 @@ export interface operations {
     };
     mappingCreate: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3747,15 +3755,7 @@ export interface operations {
     };
     mappingApprove: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3790,15 +3790,7 @@ export interface operations {
     };
     mappingCarryForward: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -3864,15 +3856,7 @@ export interface operations {
     };
     mappingReject: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -4151,15 +4135,7 @@ export interface operations {
     };
     suggestionRunSubmit: {
         parameters: {
-            query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -4224,13 +4200,6 @@ export interface operations {
     trainingExampleMappings: {
         parameters: {
             query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
                 status?: "pending" | "approved" | "rejected";
                 decidedAfter?: string;
                 /** @description Zero-based page index (0..N) */
@@ -4269,13 +4238,6 @@ export interface operations {
     trainingExampleNotApplicable: {
         parameters: {
             query?: {
-                id?: string;
-                email?: string;
-                displayName?: string;
-                role?: "admin" | "reviewer" | "viewer" | "service";
-                synthetic?: boolean;
-                mustChangePassword?: boolean;
-                apiKeyId?: string;
                 decidedAfter?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
