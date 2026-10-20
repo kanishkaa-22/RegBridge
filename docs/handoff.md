@@ -6,8 +6,9 @@ Tracked in Git (project planning only; nothing private).
 Last updated: 2026-10-20
 
 ## State
-- Commits since origin/main (8a20ae2, not pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
-  a3bc1ff not-allowed buttons explain themselves; 53f74aa handoff; 76dd8c5 U5c AI runs.
+- Commits (all pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
+  a3bc1ff not-allowed buttons explain themselves; 53f74aa handoff; 76dd8c5 U5c AI runs; 76473bd cuts in Open items;
+  45e2220 U5a. Pushed after every commit (user's standing request).
 - UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
 ## Decisions 2026-10-20 (user)
@@ -22,11 +23,17 @@ Last updated: 2026-10-20
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: U5a (requirements + applicability) next; U5c done (76dd8c5)
-- U5c: /ai-runs (per model version + runs, filters in the address) and /ai-runs/{id} (counts, skipped by reason,
-  idempotency key, suggestions linked). No Java changed, so mvnw clean test was not run (it would delete the classes
-  of the user's backend running on 8080); run it at the next Java change.
-- Tests now wait up to 3 s (configure asyncUtilTimeout): 1 s failed correct tests on a busy machine.
+## Now: U5b (regulation import) next, with docs/demo/; U5a done (45e2220), U5c done (76dd8c5)
+- U5b timebox: its estimate (1.5 days, less after the cuts). If not finished within it: stop and tell the user; the
+  import demo then goes through Swagger UI.
+- Before the last U5 commit run everything: mvnw clean test, pytest, npm run check, screen check, npm run e2e.
+- The user's own backend has been running on 8080 since 2026-10-20 15:37 (pid 10916): don't stop it and don't run
+  mvnw clean in core/ while it runs (clean deletes its classes). Backend tests run in a separate copy:
+  scratchpad testcopy (core/src + docs + ui/openapi.json; its own target/); a second backend for screen checks runs
+  from that copy on 8081 (copy core/src/main/resources/static into it after npm run build:backend).
+- U5a (45e2220): /requirements (+ search, filters), /requirements/{id} (version history with word diffs from the new
+  RequirementDetail.Version.changesFromPrevious), the applicability panel (requirement detail + coverage cell), the
+  queue's "Pending applicability proposals" tab. Checks: backend 575, pytest 159, UI 168, screen check clean.
 
 ## U5 approved (2026-10-20), order U5c -> U5a -> U5b; handoff updated after each commit
 - Changes the user asked for: build U5c (AI runs) first, then U5a (requirements + applicability), then U5b (import);
