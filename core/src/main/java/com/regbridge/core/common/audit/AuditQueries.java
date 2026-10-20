@@ -11,7 +11,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Reads the history of one row from audit_log (written by the audit triggers), oldest first.
- * Generic over audited tables with a single "id" primary key; mappings, applicability decisions and imports are exposed.
+ * Generic over audited tables with a single "id" primary key; mappings, applicability decisions, imports and users
+ * (admins only) are exposed.
  */
 @Repository
 public class AuditQueries {

@@ -466,6 +466,47 @@
         "tags" : [ "user-admin-controller" ]
       }
     },
+    "/api/admin/users/{id}/history" : {
+      "get" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "userAdminHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "user-admin-controller" ]
+      }
+    },
     "/api/admin/users/{id}/reactivate" : {
       "post" : {
         "description" : "**Allowed callers:** admin.",
@@ -6880,6 +6921,71 @@
           }
         },
         "required" : [ "active", "createdAt", "displayName", "email", "failedLoginCount", "id", "locked", "lockedUntil", "mustChangePassword", "passwordChangedAt", "role", "synthetic" ]
+      },
+      "UserHistory" : {
+        "type" : "object",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserHistoryEvent"
+            }
+          },
+          "userId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "events", "userId" ]
+      },
+      "UserHistoryEvent" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : [ "string", "null" ]
+          },
+          "actor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UserHistoryPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "at" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "auditId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changes" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/AuditChange"
+            }
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actor", "at", "auditId", "changes", "kind", "summary" ]
+      },
+      "UserHistoryPerson" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "UserWithTemporaryPassword" : {
         "type" : "object",

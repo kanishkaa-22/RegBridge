@@ -224,6 +224,66 @@ await step("change password page", async () => {
   await page.goto(base + "/change-password");
   await page.getByRole("button", { name: "Change password" }).waitFor();
 });
+// administration, as the seed admin (reads only; every dialog is cancelled, nothing changes)
+const adminEmail = process.env.REGBRIDGE_CHECK_ADMIN ?? "seed-bot@regbridge.local";
+await step("log in as admin", async () => {
+  await page.goto(base + "/");
+  await page.getByRole("button", { name: /Synthetic|Reviewer|Admin|Viewer/ }).first().click();
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByText(/Welcome,/).waitFor({ timeout: 15000 });
+});
+await step("admin: users", async () => {
+  await page.goto(base + "/admin");
+  await page.getByRole("table", { name: "Users" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+});
+await step("admin: a status definition", async () => {
+  await page.locator('[data-guide-entry="Active badge"]').first().hover();
+  await page.locator('[data-term-popover="Active badge"]').waitFor();
+  await page.mouse.move(0, 0);
+});
+await step("admin: create user dialog (cancelled)", async () => {
+  await page.getByRole("button", { name: "Create user" }).click();
+  await modal().waitFor();
+  await page.getByRole("button", { name: "Cancel" }).click();
+});
+await step("admin: change role dialog (cancelled)", async () => {
+  // a person's row (a service account's role is fixed, its button disabled)
+  await page.locator("tr", { hasText: "reviewer.a@regbridge.local" }).getByRole("button", { name: "Change role" }).click();
+  await modal().waitFor();
+  await page.getByRole("button", { name: "Cancel" }).click();
+});
+await step("admin: a user's history", async () => {
+  await page.getByRole("button", { name: "History" }).first().click();
+  await modal().waitFor();
+  await page.locator(".mantine-Timeline-root").waitFor({ timeout: 15000 });
+  await page.keyboard.press("Escape");
+});
+await step("admin: guide drawer", async () => {
+  await page.getByRole("button", { name: "How to read this page" }).click();
+  await page.getByRole("dialog", { name: /^How to read this page/ }).waitFor();
+  await page.keyboard.press("Escape");
+});
+await step("admin: service accounts", async () => {
+  await page.goto(base + "/admin?tab=service");
+  await page.getByRole("table", { name: "API keys" }).first().waitFor({ timeout: 15000 });
+});
+const createKey = page.getByRole("button", { name: "Create API key" }).first();
+if (await createKey.isEnabled().catch(() => false)) {
+  await step("admin: create API key dialog (cancelled)", async () => {
+    await createKey.click();
+    await modal().waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+}
+await step("admin: revoke dialog (cancelled)", async () => {
+  await page.getByRole("button", { name: "Revoke", exact: true }).first().click();
+  await modal().waitFor();
+  await page.getByRole("button", { name: "Cancel" }).click();
+});
 await step("swagger ui", async () => {
   await page.goto(base + "/swagger-ui.html");
   await page.locator(".opblock").first().waitFor({ timeout: 20000 });

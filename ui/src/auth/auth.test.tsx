@@ -1,10 +1,11 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fetchClient } from "../api/client";
 import { backend, problem, resetBackend, REVIEWER, server } from "../test/server";
 import { renderApp } from "../test/render";
+import { passwordChecks } from "../pages/ChangePasswordPage";
 
 const EMAIL = "reviewer.a@regbridge.local";
 
@@ -75,6 +76,23 @@ describe("temporary passwords", () => {
     renderApp("/");
     expect(await screen.findByRole("heading", { name: "Set your own password" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    // why they are here, and a way out that isn't a dead end
+    expect(screen.getByText(/An admin created your account or reset your password/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Log out" }));
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeInTheDocument();
+  });
+
+  it("shows the rules while typing: length, bytes, not the email, not the current one", async () => {
+    backend.user = REVIEWER;
+    renderApp("/change-password");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/^Current password/), "the current one!");
+    await user.type(screen.getByLabelText(/^New password/), REVIEWER.email!.toUpperCase());
+    const rules = screen.getByRole("list", { name: "Password rules" });
+    expect(within(rules).getByText("Not your email").closest("li")).toHaveTextContent("Not your email");
+    expect(passwordChecks(REVIEWER.email!.toUpperCase(), REVIEWER.email, "x").map((c) => c.ok))
+      .toEqual([true, true, false, true]);
+    expect(screen.getByRole("button", { name: "Change password" })).toBeDisabled();
   });
 
   it("changes the password, then asks for a new login (the server ended the session)", async () => {
@@ -93,7 +111,7 @@ describe("temporary passwords", () => {
     await user.type(screen.getByLabelText(/^New password/), "my own long password");
     await user.type(screen.getByLabelText(/^Repeat the new password/), "my own long password");
     await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(await screen.findByText("Log in with your new password.")).toBeInTheDocument();
+    expect(await screen.findByText("Password changed: log in again")).toBeInTheDocument();
     expect(sent).toEqual({ currentPassword: "Temp-abcdefghij23", newPassword: "my own long password" });
   });
 
@@ -109,7 +127,8 @@ describe("temporary passwords", () => {
     await user.type(await screen.findByLabelText(/^Current password/), "whatever it was");
     await user.type(screen.getByLabelText(/^New password/), "short");
     await user.type(screen.getByLabelText(/^Repeat the new password/), "short");
-    expect(screen.getByText("Use 12 to 64 characters (now 5).")).toBeInTheDocument();
+    const rules = screen.getByRole("list", { name: "Password rules" });
+    expect(within(rules).getByText("12 to 64 characters (now 5)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change password" })).toBeDisabled();
 
     await user.clear(screen.getByLabelText(/^New password/));

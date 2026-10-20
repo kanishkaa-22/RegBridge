@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "id": "0b9673d9-1188-560d-a551-c1c01f244990",
+      "keyId": "demoaisvc001",
+      "label": "Synthetic demo key",
+      "serviceAccountId": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "serviceAccountName": "Synthetic AI service",
+      "status": "active",
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "createdByName": null,
+      "expiresAt": null,
+      "revokedAt": null,
+      "revokedByName": null,
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 1,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "createdAt,desc",
+    "id,asc"
+  ]
+}

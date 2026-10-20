@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description **Allowed callers:** admin. */
+        get: operations["userAdminHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -2238,6 +2255,27 @@ export interface components {
             role: "admin" | "reviewer" | "viewer" | "service" | null;
             synthetic: boolean;
         };
+        UserHistory: {
+            events: components["schemas"]["UserHistoryEvent"][];
+            /** Format: uuid */
+            userId: string | null;
+        };
+        UserHistoryEvent: {
+            action: string | null;
+            actor: components["schemas"]["UserHistoryPerson"] | null;
+            /** Format: date-time */
+            at: string | null;
+            /** Format: int64 */
+            auditId: number;
+            changes: components["schemas"]["AuditChange"][] | null;
+            kind: string | null;
+            summary: string | null;
+        };
+        UserHistoryPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string | null;
+        };
         UserWithTemporaryPassword: {
             temporaryPassword: string | null;
             user: components["schemas"]["UserAdminItem"] | null;
@@ -2553,6 +2591,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserAdminItem"];
+                };
+            };
+            /** @description Problem Details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    userAdminHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserHistory"];
                 };
             };
             /** @description Problem Details */

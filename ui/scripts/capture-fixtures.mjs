@@ -2,7 +2,8 @@
 // src/test/fixtures/, so the component tests' fake backend (MSW) answers with the real shape, not a hand-made guess.
 // Run after an API change (the fixture test then checks every fixture against openapi.json):
 //   node scripts/capture-fixtures.mjs [baseUrl]
-// Logs in as the synthetic viewer (demo password) and only reads.
+// Logs in as the synthetic viewer (demo password) and only reads; then as the synthetic admin (seeder), again only
+// reads, for the administration page.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,4 +72,16 @@ if (runs.items[0]) {
   save("suggestion-run-detail", await call("GET", `/api/suggestion-runs/${runs.items[0].id}`));
 }
 save("products", await call("GET", "/api/products?size=100"));
+await call("POST", "/api/auth/logout");
+
+// administration: the seed's users (incl. inactive Reviewer C and the AI service account), the keys, a history
+cookies.clear();
+await call("GET", "/api/auth/csrf");
+await call("POST", "/api/auth/login", { email: "seed-bot@regbridge.local", password: "RegBridge-Demo-2026" });
+const users = await call("GET", "/api/admin/users?size=100&sort=email,asc");
+save("admin-users", users);
+save("admin-service-accounts", await call("GET", "/api/admin/users?role=service&size=100&sort=email,asc"));
+save("admin-api-keys", await call("GET", "/api/admin/api-keys?size=100&sort=createdAt,desc"));
+const reviewerA = users.items.find((u) => u.email === "reviewer.a@regbridge.local") ?? users.items[0];
+save("admin-user-history", await call("GET", `/api/admin/users/${reviewerA.id}/history`));
 await call("POST", "/api/auth/logout");

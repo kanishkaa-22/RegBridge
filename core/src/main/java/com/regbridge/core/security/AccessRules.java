@@ -115,6 +115,7 @@ public final class AccessRules {
 			// administration
 			get("/api/admin/users", ADMINS),
 			get("/api/admin/users/{id}", ADMINS),
+			get("/api/admin/users/{id}/history", ADMINS),
 			post("/api/admin/users", ADMINS),
 			post("/api/admin/users/{id}/role", ADMINS),
 			post("/api/admin/users/{id}/deactivate", ADMINS),

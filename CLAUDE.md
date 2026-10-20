@@ -315,6 +315,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   imported into the build; Vite may read only that folder outside ui/), marked synthetic, drawn by src/ai/report.ts:
   a small renderer for exactly the report's Markdown (headings, paragraphs, tables, details, bold, code, italic) that
   produces React elements, never HTML.
+- Administration (/admin, admins only; in the menu only for them): Users tab (role and active filters in the address;
+  role, active / inactive, locked, wrong passwords, temporary password; create user, change role, deactivate /
+  reactivate, reset password, unlock, history) and Service accounts tab (each account with its keys; create account,
+  create key, revoke). Every action goes through a dialog that says what happens (ConfirmDialog); own row: no
+  deactivate, no reset; service accounts: no reset, fixed role; refusals (last-active-admin, not-allowed-on-self,
+  too-many-active-keys, ...) explained by ProblemAlert. Temporary passwords and new keys appear once (SecretDialog:
+  copy button, "won't be shown again"), are fetched outside the query cache and dropped from state when it closes;
+  the responses carry Cache-Control: no-store (AuthenticationFlowTest).
+- Change password: the rules checked while typing (12-64 characters, at most 72 UTF-8 bytes, not the email, not the
+  current one; the demo password only on the server), the forced change says why and offers Log out, and after a
+  change the login page says "Password changed: log in again".
 - CSP: the app's pages allow no inline script or style. Mantine runs with withCssVariables={false} and
   withGlobalClasses={false} (both come from its static styles.css; default theme, light only); don't use AppShell or
   responsive style props, Grid or SimpleGrid (they insert style elements; use a plain CSS grid in a style attribute),
@@ -349,8 +360,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   single-backslash \s inside a Java string.
 
 ## Working style
-- Every session reads notes/handoff.md first (remaining work, current step) and keeps it updated before ending
-  (local file: notes/ is excluded from Git)
+- Every session reads docs/handoff.md first (remaining work, current step) and keeps it updated before ending
+  (tracked in Git; nothing private goes there)
 - Propose a plan before writing code; wait for approval
 - Work in small steps: one feature at a time
 - Explain design choices briefly (I need to justify them to mentors)
@@ -476,6 +487,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U4: administration page (users, service accounts and API keys), change-password polish; backend GET
+  /api/admin/users/{id}/history (admins; UserHistoryService wording created / role changed / deactivated /
+  reactivated / password reset or changed / wrong password / locked / unlocked, from audit_log, one statement)
 - UI step U3: dashboard, coverage matrix, change impacts with word diff and carry forward, AI learning evidence
 - UI step U2: review queue and mapping detail (above); the spec's schema names made unique and raw JSON fields
   described as arrays / objects (OpenApiSchemaNamesTest); the error page sits inside MantineProvider

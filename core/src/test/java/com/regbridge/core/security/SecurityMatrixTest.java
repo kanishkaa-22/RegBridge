@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 
 import com.regbridge.core.admin.ApiKeyAdminService;
 import com.regbridge.core.admin.UserAdminService;
+import com.regbridge.core.admin.UserHistoryService;
 import com.regbridge.core.applicability.ApplicabilityReadService;
 import com.regbridge.core.applicability.ApplicabilityService;
 import com.regbridge.core.artifact.ArtifactService;
@@ -135,6 +136,7 @@ class SecurityMatrixTest {
 			entry("GET /api/training-examples/not-applicable", SERVICE),
 			entry("GET /api/admin/users", ADMIN),
 			entry("GET /api/admin/users/{id}", ADMIN),
+			entry("GET /api/admin/users/{id}/history", ADMIN),
 			entry("POST /api/admin/users", ADMIN),
 			entry("POST /api/admin/users/{id}/role", ADMIN),
 			entry("POST /api/admin/users/{id}/deactivate", ADMIN),
@@ -175,6 +177,7 @@ class SecurityMatrixTest {
 
 	@MockitoBean private ApiKeyAdminService apiKeyAdminService;
 	@MockitoBean private UserAdminService userAdminService;
+	@MockitoBean private UserHistoryService userHistoryService;
 	@MockitoBean private ApplicabilityService applicabilityService;
 	@MockitoBean private ApplicabilityReadService applicabilityReadService;
 	@MockitoBean private ArtifactService artifactService;

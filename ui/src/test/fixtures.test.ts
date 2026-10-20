@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import spec from "../../openapi.json";
 import { check, type Spec } from "./schemaCheck";
-import { REVIEWER } from "./server";
+import { createdKey, createdUser } from "./admin";
+import { ADMIN, REVIEWER } from "./server";
 
 /**
  * The fixtures are real responses from regbridge_dev (scripts/capture-fixtures.mjs). Each must match its schema in
@@ -24,6 +25,10 @@ const FIXTURES: Record<string, string> = {
   "suggestion-runs": "PageResponseSuggestionRunSummary",
   "suggestion-run-detail": "SuggestionRunDetail",
   products: "PageResponseProductListItem",
+  "admin-users": "PageResponseUserAdminItem",
+  "admin-service-accounts": "PageResponseUserAdminItem",
+  "admin-api-keys": "PageResponseApiKeyItem",
+  "admin-user-history": "UserHistory",
 };
 
 const read = (name: string) => JSON.parse(readFileSync(join(__dirname, "fixtures", name + ".json"), "utf-8"));
@@ -37,8 +42,15 @@ describe("captured fixtures match the API description", () => {
 });
 
 describe("hand-written test data matches too", () => {
-  it("the test user is a Me", () => {
+  it("the test users are Me", () => {
     expect(check(REVIEWER as never, { $ref: "#/components/schemas/Me" }, spec as unknown as Spec)).toEqual([]);
+    expect(check(ADMIN as never, { $ref: "#/components/schemas/Me" }, spec as unknown as Spec)).toEqual([]);
+  });
+
+  it("the answers that carry a secret (never captured: they are writes) match theirs", () => {
+    expect(check(createdUser as never, { $ref: "#/components/schemas/UserWithTemporaryPassword" },
+      spec as unknown as Spec)).toEqual([]);
+    expect(check(createdKey as never, { $ref: "#/components/schemas/Created" }, spec as unknown as Spec)).toEqual([]);
   });
 });
 

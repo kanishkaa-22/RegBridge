@@ -7,7 +7,7 @@ import coverageCells from "../test/fixtures/coverage-cells.json";
 import impacts from "../test/fixtures/impacts.json";
 import { conflict, conflictArtifact, conflictHistory, pendingPage } from "../test/mappings";
 import { renderApp } from "../test/render";
-import { backend, resetBackend, REVIEWER, server } from "../test/server";
+import { ADMIN, backend, resetBackend, REVIEWER, server, type Me } from "../test/server";
 import { entryAnchor, HINT_KEY, HINT_TEXT, HOVER_DELAY_MS, readHintDismissed } from "./PageGuide";
 import {
   coverageExample, GUIDE_IDS, guideEntry, impactsExample, PAGE_GUIDES, queueExample, RULES, shareText,
@@ -15,13 +15,14 @@ import {
 } from "./pageGuides";
 
 /** Where each page is shown in these tests, and what shows it has loaded its data (a table, a card). */
-const VISIT: Record<string, { url: string; loaded: () => Promise<unknown> }> = {
+const VISIT: Record<string, { url: string; loaded: () => Promise<unknown>; as?: Me }> = {
   "/": { url: "/", loaded: () => screen.findByRole("table", { name: "AI suggestions per model version" }) },
   "/queue": { url: "/queue?view=pending", loaded: () => screen.findByRole("table", { name: "Mappings" }) },
   "/mappings/:id": { url: `/mappings/${conflict.id}`, loaded: () => screen.findByText("15 days", { selector: "mark" }) },
   "/coverage": { url: "/coverage", loaded: () => screen.findByRole("table", { name: "Coverage matrix" }) },
   "/impacts": { url: "/impacts", loaded: () => screen.findAllByText("Decided on the old version:") },
   "/ai-evidence": { url: "/ai-evidence", loaded: () => screen.findAllByText("Every round") },
+  "/admin": { url: "/admin", loaded: () => screen.findByRole("table", { name: "Users" }), as: ADMIN },
 };
 
 const DRAWER_NAME = /^How to read this page/;
@@ -111,6 +112,7 @@ describe("every page has a drawer guide, and every entry a short definition", ()
 
   for (const page of PAGE_ROUTES) {
     it(`${page.path}: no open card; a closed drawer behind a button; every header and badge defined`, async () => {
+      backend.user = VISIT[page.path]!.as ?? REVIEWER;
       renderApp(VISIT[page.path]!.url);
       await VISIT[page.path]!.loaded();
       expect(screen.queryByRole("region", { name: "How to read this page" })).toBeNull();

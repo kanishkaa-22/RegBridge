@@ -23,8 +23,8 @@ function NoticeAlert({ notice }: { notice: LoginNotice }) {
   }
   if (notice?.kind === "password-changed") {
     return (
-      <Alert color="green" title="Password changed" role="status">
-        Log in with your new password.
+      <Alert color="green" title="Password changed: log in again" role="status">
+        Log in with your new password. For safety, every session of yours has ended, in every browser.
       </Alert>
     );
   }

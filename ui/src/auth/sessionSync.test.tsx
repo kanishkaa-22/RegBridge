@@ -63,7 +63,7 @@ describe("following the other tabs", () => {
     renderApp("/");
     await screen.findByRole("heading", { name: /Welcome/ });
     await fromOtherTab({ type: "password-changed" });
-    expect(await screen.findByText("Log in with your new password.")).toBeInTheDocument();
+    expect(await screen.findByText("Password changed: log in again")).toBeInTheDocument();
   });
 
   it("leaves the login page when another tab logged in", async () => {

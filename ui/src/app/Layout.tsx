@@ -5,12 +5,13 @@ import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { FirstVisitHint, GuideProvider } from "../help/PageGuide";
 
-const NAV = [
+const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/", label: "Dashboard" },
   { to: "/queue", label: "Review queue" },
   { to: "/coverage", label: "Coverage" },
   { to: "/impacts", label: "Change impacts" },
   { to: "/ai-evidence", label: "AI evidence" },
+  { to: "/admin", label: "Administration", adminOnly: true },
 ];
 
 /**
@@ -32,7 +33,7 @@ export function Layout() {
               <Title order={3}>RegBridge</Title>
             </Anchor>
             <Group gap="md" ml="md" component="nav" aria-label="Main">
-              {NAV.map((item) => (
+              {NAV.filter((item) => !item.adminOnly || can(user.role, "admin")).map((item) => (
                 <Anchor key={item.to} component={NavLink} to={item.to} end={item.to === "/"} size="sm">
                   {item.label}
                 </Anchor>

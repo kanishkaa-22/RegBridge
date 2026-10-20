@@ -12,6 +12,7 @@ import { formatDate } from "../app/format";
 type MappingItem = components["schemas"]["MappingQueueItem"];
 type CoverageCell = components["schemas"]["CoverageCell"];
 type ImpactItem = components["schemas"]["ImpactItem"];
+type UserItem = components["schemas"]["UserAdminItem"];
 
 export type EntryKind =
   | "column" | "line" | "badge" | "colour" | "icon" | "filter" | "sort" | "button" | "field" | "section" | "metric";
@@ -396,6 +397,55 @@ export const PAGE_GUIDES = {
     ],
     fallbackExample: "In run 1, working through the most uncertain suggestions first, the first design was promoted once and its held-out AP fell from 0.980 to 0.301: learning made it worse, which the fix in run 3 corrects.",
   },
+  admin: {
+    title: "Administration",
+    answers: "Who can use RegBridge with which rights, and which services hold working API keys?",
+    entries: [
+      { term: "Users / Service accounts", kind: "filter", short: "People's accounts, or the programs (like the AI service) that use API keys.", text: "Users lists every account, people and service accounts, with role and state. Service accounts shows each program account with its API keys." },
+      { term: "Role filter", kind: "filter", short: "Show only one role.", text: "Show only admins, reviewers, viewers or service accounts." },
+      { term: "Active filter", kind: "filter", short: "Show only active or only inactive accounts.", text: "Show only active accounts (can log in) or only inactive ones (deactivated; nothing is ever deleted)." },
+      { term: "User", kind: "column", short: "Display name and email; the email is the login name.", text: "The display name (shown on decisions and in histories) and the email, which is the login name and unique regardless of case. Your own row is marked (you)." },
+      { term: "Role", kind: "column", short: "What the account may do: admin, reviewer, viewer or service.", text: "admin = everything a reviewer can, plus users, service accounts and API keys; reviewer = read everything and decide mappings, applicability and imports; viewer = read everything, including the audit histories, no decisions; service = a program: submits AI suggestions with an API key, never reviews." },
+      { term: "Role badge", kind: "badge", short: "The account's role: admin, reviewer, viewer or service.", text: "The account's role. A change ends the user's sessions, so the new rights apply from the next login." },
+      { term: "Status", kind: "column", short: "Whether the account can log in now: active or inactive, locked, wrong passwords, temporary password.", text: "Whether the account can log in now, and why not: inactive, locked after wrong passwords, or still on a temporary password." },
+      { term: "Active badge", kind: "badge", short: "active = can log in (or use its keys); inactive = deactivated, nothing deleted.", text: "active: the account can log in, or a service account's keys work. inactive: deactivated by an admin; its decisions and history stay, and it can be reactivated." },
+      { term: "Locked badge", kind: "badge", short: "5 wrong passwords in a row lock new logins for 15 minutes. Open sessions keep working.", text: "After 5 wrong passwords in a row new logins are refused for 15 minutes (the popup shows until when, India time). Sessions already open keep working, so someone guessing a reviewer's password can't log them out. Unlock ends it early." },
+      { term: "Wrong passwords badge", kind: "badge", short: "Wrong passwords in a row since the last successful login; at 5 the account locks.", text: "How many wrong passwords were typed in a row since the last successful login (or unlock). At 5 the account locks for 15 minutes." },
+      { term: "Temporary password badge", kind: "badge", short: "Created or reset by an admin; at the next login the user must choose their own.", text: "The account still has a temporary password from an admin (a new account or a reset). Until the user chooses their own, they can only change their password." },
+      { term: "Created", kind: "column", short: "When the account was created (India time).", text: "When the account was created (India time). The History button shows by whom." },
+      { term: "Actions", kind: "column", short: "Change role, deactivate or reactivate, reset password, unlock, history. Each asks for confirmation.", text: "Every action opens a dialog that says what will happen; nothing changes until you confirm. On your own row Deactivate and Reset password are disabled: use Change password in your user menu." },
+      { term: "Create user", kind: "button", short: "A new person's account with a temporary password, shown once.", text: "Creates an account for a person (admin, reviewer or viewer) with a temporary password, shown once with a copy button. Pass it on safely; at the first login they must choose their own. Service accounts are created on their tab." },
+      { term: "Change role", kind: "button", short: "Gives the account another role; its sessions end.", text: "Gives the account another role and ends its sessions. RegBridge refuses to demote the last active admin, so someone can always manage users." },
+      { term: "Deactivate", kind: "button", short: "Stops the account from logging in; nothing is deleted.", text: "The account can no longer log in, its sessions end at once, and a service account's keys stop working. Its decisions and history stay. Not allowed on yourself, nor on the last active admin." },
+      { term: "Reactivate", kind: "button", short: "Lets a deactivated account log in again.", text: "The account can log in again with its current password, or its unexpired keys work again." },
+      { term: "Reset password", kind: "button", short: "A new temporary password, shown once; the user's sessions end.", text: "Replaces the password with a temporary one, shown once; the user's sessions end and at the next login they must choose their own. Not for yourself (use Change password) and not for service accounts (they use keys)." },
+      { term: "Unlock", kind: "button", short: "Ends a lockout now and resets the count of wrong passwords.", text: "Ends a lockout early and resets the count of wrong passwords. If the wrong passwords weren't the user's own, a password reset may be wiser." },
+      { term: "History", kind: "button", short: "Who changed what on this account and when, from the audit log.", text: "Every change to the account from the audit log, oldest first: created, role changes, deactivation and reactivation, password resets and own changes, wrong passwords, lockouts and unlocks, with who did it and when. Failed logins have no actor: nobody is logged in yet. Password hashes are never recorded." },
+      { term: "Shown once", kind: "section", short: "A temporary password or a new API key appears once; RegBridge keeps only a hash.", text: "Temporary passwords and new API keys appear once, with a copy button. RegBridge stores only a hash (BCrypt for passwords, SHA-256 for keys), the answer is never cached (Cache-Control: no-store), and the page forgets it when the dialog closes. If it is lost, reset the password or create another key." },
+      { term: "Create service account", kind: "button", short: "An account for a program, like the AI service: no password, API keys only.", text: "Creates an account with the role service: it can submit AI suggestions and read what it matches against, never review. It has no password; create an API key for it next." },
+      { term: "Create API key", kind: "button", short: "A new key for the service account, shown once. At most 2 work at the same time.", text: "Creates a key (label, valid 1 to 365 days, default 180), shown once. At most 2 keys work at the same time, so you can rotate: create the new key, switch the service to it, revoke the old one." },
+      { term: "Key ID", kind: "column", short: "The key's public part, to tell keys apart; the secret part is never shown again.", text: "The key's public identifier (the part after rbk_), safe to show and to log. The secret part was shown once at creation." },
+      { term: "Label", kind: "column", short: "What the key is for, as written by the admin who created it.", text: "What the key is for, as written by the admin who created it, e.g. which machine or deployment uses it." },
+      { term: "Key status", kind: "column", short: "active, expired or revoked.", text: "Whether the key works now: active, expired (past its end date) or revoked (stopped by an admin, for good)." },
+      { term: "Key status badge", kind: "badge", short: "active = works; expired = past its end date; revoked = stopped for good.", text: "active (green): the key works. expired (grey): past its end date. revoked (red): stopped by an admin; it can't be restored." },
+      { term: "Issued", kind: "column", short: "When the key was created, and by which admin.", text: "When the key was created (India time) and by which admin." },
+      { term: "Expires", kind: "column", short: "The last day the key works; rotate before it.", text: "The date the key stops working by itself. Create a new key and switch the service before then. Keys created here always expire; no expiry is possible only for a key set up directly in the database, like the seed's demo key." },
+      { term: "Revoked", kind: "column", short: "When and by whom the key was revoked, if it was.", text: "When and by which admin the key was revoked; - if it never was." },
+      { term: "Key actions", kind: "column", short: "Revoke a key that is no longer needed.", text: "Revoke stops a key at once and for good; switch the service to a newer key first." },
+      { term: "Revoke", kind: "button", short: "Stops the key at once and for good.", text: "Stops the key at once and for good: a service still using it gets 401 from then on. Revoking twice is refused (it is already revoked)." },
+    ],
+    todo: [
+      "Give people the smallest role that lets them work: viewer for auditors, reviewer for decisions, admin only for user management.",
+      "Pass temporary passwords and keys on safely; they are shown once.",
+      "Rotate API keys before they expire: new key, switch the service, revoke the old one.",
+      "Deactivate instead of deleting: decisions and histories keep their author.",
+      "Keep at least two admins, so one can unlock or reset the other.",
+    ],
+    related: [
+      { to: "/", label: "Dashboard" },
+    ],
+    fallbackExample: "Synthetic Reviewer C (reviewer.c@regbridge.local) is an inactive reviewer: deactivated by an admin, so they can't log in, but their decisions and history stay.",
+  },
 } satisfies Record<string, PageGuide>;
 
 export type GuideId = keyof typeof PAGE_GUIDES;
@@ -496,4 +546,16 @@ export function evidenceExample(row: string[] | undefined): string {
   return `In run 1 (easy world, first design), reviewing in ${order} order, a new model was promoted ${promotions} `
     + `time(s) and held-out average precision went ${ap}: below 1 and falling means learning made the ranking worse, `
     + "which runs 3 and 4 correct.";
+}
+
+/** From the first user in the list: who they are, their role and whether they can log in now. */
+export function adminExample(user: UserItem | undefined): string {
+  if (!user) {
+    return PAGE_GUIDES.admin.fallbackExample;
+  }
+  const state = !user.active ? "inactive: deactivated by an admin, so they can't log in, but their decisions and history stay"
+    : user.locked ? "locked after 5 wrong passwords in a row; open sessions keep working, new logins wait or need an unlock"
+      : user.mustChangePassword ? "active, still on a temporary password that must be changed at the next login"
+        : "active and can log in";
+  return `${user.displayName} (${user.email}) is a ${user.role} account, ${state}.`;
 }

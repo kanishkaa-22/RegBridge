@@ -1,6 +1,10 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { components } from "../api/schema";
+import adminApiKeys from "./fixtures/admin-api-keys.json";
+import adminServiceAccounts from "./fixtures/admin-service-accounts.json";
+import adminUserHistory from "./fixtures/admin-user-history.json";
+import adminUsers from "./fixtures/admin-users.json";
 import coverageCells from "./fixtures/coverage-cells.json";
 import coverageSummary from "./fixtures/coverage-summary.json";
 import impacts from "./fixtures/impacts.json";
@@ -16,6 +20,17 @@ export const REVIEWER: Me = {
   email: "reviewer.a@regbridge.local",
   displayName: "Synthetic Reviewer A",
   role: "reviewer",
+  synthetic: true,
+  mustChangePassword: false,
+  authenticatedBy: "session",
+};
+
+/** The seed's admin (the seeder), as in admin-users.json. */
+export const ADMIN: Me = {
+  id: "f5a49596-4f77-578e-9d9d-158562577479",
+  email: "seed-bot@regbridge.local",
+  displayName: "Synthetic data seeder",
+  role: "admin",
   synthetic: true,
   mustChangePassword: false,
   authenticatedBy: "session",
@@ -55,6 +70,11 @@ export const defaultHandlers = [
     const empty = { ...mappingsPending, items: [], totalItems: 0, totalPages: 0 };
     return HttpResponse.json(query.get("status") === "pending" && !query.get("flag") ? mappingsPending : empty);
   }),
+  // administration (admins only on the server; the tests log in as ADMIN to see it)
+  http.get("/api/admin/users", ({ request }) =>
+    HttpResponse.json(new URL(request.url).searchParams.get("role") === "service" ? adminServiceAccounts : adminUsers)),
+  http.get("/api/admin/api-keys", () => HttpResponse.json(adminApiKeys)),
+  http.get("/api/admin/users/:id/history", () => HttpResponse.json(adminUserHistory)),
   http.post("/api/auth/logout", () => {
     backend.user = null;
     return new HttpResponse(null, { status: 204 });

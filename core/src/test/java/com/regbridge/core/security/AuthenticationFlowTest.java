@@ -272,6 +272,72 @@ class AuthenticationFlowTest {
 	}
 
 	@Test
+	void responsesThatCarryATemporaryPasswordOrANewApiKeyAreNeverStored() {
+		HttpResponse<String> created = send("POST", "/api/admin/users", "{\"email\":\"nostore-" + UUID.randomUUID()
+				+ "@example.in\",\"displayName\":\"No store\",\"role\":\"viewer\"}", admin.headers());
+		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+		assertNeverStored(created);
+		String userId = body(created).get("user").get("id").asString();
+		HttpResponse<String> reset = send("POST", "/api/admin/users/" + userId + "/reset-password", null, admin.headers());
+		assertThat(reset.statusCode()).as(reset.body()).isEqualTo(200);
+		assertNeverStored(reset);
+
+		HttpResponse<String> account = send("POST", "/api/admin/service-accounts", "{\"email\":\"svc-" + UUID.randomUUID()
+				+ "@example.in\",\"displayName\":\"No store service\"}", admin.headers());
+		HttpResponse<String> key = send("POST", "/api/admin/service-accounts/" + body(account).get("id").asString()
+				+ "/api-keys", "{\"label\":\"no store\"}", admin.headers());
+		assertThat(key.statusCode()).as(key.body()).isEqualTo(201);
+		assertThat(body(key).get("apiKey").asString()).isNotBlank();
+		assertNeverStored(key);
+	}
+
+	@Test
+	void anAdminSeesWhoChangedWhatOnAUserAccount() {
+		Created user = createUser("reviewer");
+		String password = changeTemporaryPassword(user);
+		for (int i = 1; i <= 5; i++) {
+			failedLogin(user.email(), "not the password " + i);
+		}
+		post("/api/admin/users/" + user.id() + "/unlock", null);
+		logins.login(user.email(), password);   // nothing to reset: no audit event
+		failedLogin(user.email(), "one more wrong one");
+		logins.login(user.email(), password);   // resets the count of wrong passwords
+		post("/api/admin/users/" + user.id() + "/role", "{\"role\":\"viewer\"}");
+		post("/api/admin/users/" + user.id() + "/reset-password", null);
+		deactivate(user.id());
+		post("/api/admin/users/" + user.id() + "/reactivate", null);
+
+		HttpResponse<String> response = send("GET", "/api/admin/users/" + user.id() + "/history", null, admin.headers());
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+		JsonNode events = body(response).get("events");
+		List<String> kinds = events.valueStream().map(event -> event.get("kind").asString()).toList();
+		assertThat(kinds).containsExactly("created", "password_changed", "wrong_password", "wrong_password",
+				"wrong_password", "wrong_password", "locked", "unlocked", "wrong_password", "login_after_failures",
+				"role_changed", "password_reset", "deactivated", "reactivated");
+		String seeder = "Synthetic data seeder";
+		assertThat(summary(events, 0)).isEqualTo("Created as reviewer by " + seeder
+				+ ". The temporary password must be changed at the first login.");
+		assertThat(summary(events, 1)).isEqualTo("Changed their own password; their sessions ended.");
+		assertThat(summary(events, 2)).isEqualTo("Wrong password (1 in a row) at a login.");
+		assertThat(summary(events, 6)).startsWith("Locked until ").endsWith("Z after 5 wrong passwords in a row at a login.");
+		assertThat(summary(events, 7)).isEqualTo("Unlocked by " + seeder + "; the count of wrong passwords was reset.");
+		assertThat(summary(events, 10)).isEqualTo("Role changed from reviewer to viewer by " + seeder
+				+ "; the user's sessions ended.");
+		assertThat(summary(events, 11)).isEqualTo("Password reset by " + seeder
+				+ ": a temporary password that must be changed at the next login; the user's sessions ended.");
+		assertThat(summary(events, 12)).isEqualTo("Deactivated by " + seeder + "; the user's sessions ended.");
+		assertThat(events.get(2).get("actor").isNull()).isTrue();   // a failed login: nobody is logged in yet
+		assertThat(events.get(1).get("actor").get("id").asString()).isEqualTo(user.id().toString());
+		assertThat(response.body()).doesNotContain("password_hash").doesNotContain("$2a$");
+
+		assertProblem(send("GET", "/api/admin/users/" + UUID.randomUUID() + "/history", null, admin.headers()),
+				404, "user-not-found");
+		Session reviewer = logins.login("reviewer.a@regbridge.local", HttpLogins.DEMO_PASSWORD);
+		assertProblem(send("GET", "/api/admin/users/" + user.id() + "/history", null, reviewer.headers()),
+				403, "access-denied");
+	}
+
+	@Test
 	void theApiDocsAreGeneratedOnDemandForLoggedInPeopleOnlyAndShowTheAllowedCallers() {
 		assertProblem(send("GET", "/v3/api-docs", null), 401, "unauthenticated");
 		assertProblem(send("GET", "/v3/api-docs", null, "X-API-Key", HttpLogins.DEMO_API_KEY), 403, "access-denied");
@@ -346,6 +412,21 @@ class AuthenticationFlowTest {
 	private void deactivate(UUID userId) {
 		assertThat(send("POST", "/api/admin/users/" + userId + "/deactivate", null, admin.headers()).statusCode())
 				.isEqualTo(200);
+	}
+
+	private void post(String path, String jsonBody) {
+		HttpResponse<String> response = send("POST", path, jsonBody, admin.headers());
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+	}
+
+	private static String summary(JsonNode events, int index) {
+		return events.get(index).get("summary").asString();
+	}
+
+	/** A secret shown once must not stay in a browser or proxy cache. */
+	private static void assertNeverStored(HttpResponse<String> response) {
+		assertThat(response.headers().allValues("Cache-Control")).as("Cache-Control")
+				.anySatisfy(value -> assertThat(value).contains("no-store"));
 	}
 
 	private JsonNode adminGet(String path) {

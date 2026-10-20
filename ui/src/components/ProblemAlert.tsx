@@ -15,6 +15,29 @@ function extras(problem: Problem): string | null {
       return "Your role does not allow this. Ask an admin if you think it should.";
     case "csrf-invalid":
       return "Reload the page and try again.";
+    // administration: what the rule protects, and what to do instead
+    case "last-active-admin":
+      return "RegBridge always keeps at least one active admin, so someone can still manage users. Make another "
+        + "user admin first, then try again.";
+    case "not-allowed-on-self":
+      return "Admins can't deactivate themselves or reset their own password, so nobody locks themselves out by "
+        + "mistake. Use Change password in your user menu, or ask another admin.";
+    case "user-already-exists":
+      return "Email addresses are unique (upper and lower case count as the same). Search the list for the existing "
+        + "user; reactivate them if they were deactivated.";
+    case "already-active":
+    case "already-inactive":
+    case "api-key-already-revoked":
+      return "Someone changed this a moment ago. Reload the list to see the current state.";
+    case "service-account-has-no-password":
+      return "Service accounts log in with an API key, never a password. Create a new key on the Service accounts tab.";
+    case "service-account-role-fixed":
+      return "A service account always keeps the role service. Create a person's account for a person.";
+    case "too-many-active-keys":
+      return "A service account has at most 2 working keys (enough to rotate). Revoke the old key once the service "
+        + "uses the new one, then create another.";
+    case "service-account-inactive":
+      return "Reactivate the service account on the Users tab first.";
     default:
       return null;
   }

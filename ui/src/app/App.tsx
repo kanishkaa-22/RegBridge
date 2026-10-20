@@ -6,6 +6,7 @@ import { AuthProvider } from "../auth/AuthProvider";
 import { RequireAuth } from "../auth/RequireAuth";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ChangePasswordPage } from "../pages/ChangePasswordPage";
+import { AdminPage } from "../pages/AdminPage";
 import { AiEvidencePage } from "../pages/AiEvidencePage";
 import { CoveragePage } from "../pages/CoveragePage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -35,6 +36,7 @@ export const PAGE_ROUTES: { path: string; guide: GuideId; element: React.ReactNo
   { path: "/coverage", guide: "coverage", element: <CoveragePage /> },
   { path: "/impacts", guide: "impacts", element: <ImpactsPage /> },
   { path: "/ai-evidence", guide: "aiEvidence", element: <AiEvidencePage /> },
+  { path: "/admin", guide: "admin", element: <AdminPage /> },
 ];
 
 /** Routes; everything except the login page needs a logged-in user (RequireAuth). */

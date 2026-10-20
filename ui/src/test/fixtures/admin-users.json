@@ -1,0 +1,97 @@
+{
+  "items": [
+    {
+      "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "email": "ai-service@regbridge.local",
+      "displayName": "Synthetic AI service",
+      "role": "service",
+      "active": true,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    },
+    {
+      "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+      "email": "reviewer.a@regbridge.local",
+      "displayName": "Synthetic Reviewer A",
+      "role": "reviewer",
+      "active": true,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    },
+    {
+      "id": "62437ca3-149a-5837-bfa8-6b09250b5cd8",
+      "email": "reviewer.b@regbridge.local",
+      "displayName": "Synthetic Reviewer B",
+      "role": "reviewer",
+      "active": true,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    },
+    {
+      "id": "aae52f3a-043c-5634-bb4d-ad733eca3ac5",
+      "email": "reviewer.c@regbridge.local",
+      "displayName": "Synthetic Reviewer C (inactive)",
+      "role": "reviewer",
+      "active": false,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    },
+    {
+      "id": "f5a49596-4f77-578e-9d9d-158562577479",
+      "email": "seed-bot@regbridge.local",
+      "displayName": "Synthetic data seeder",
+      "role": "admin",
+      "active": true,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    },
+    {
+      "id": "31ce890e-648b-559d-89ce-f6bacff52dcb",
+      "email": "viewer@regbridge.local",
+      "displayName": "Synthetic Viewer",
+      "role": "viewer",
+      "active": true,
+      "locked": false,
+      "lockedUntil": null,
+      "failedLoginCount": 0,
+      "mustChangePassword": false,
+      "passwordChangedAt": null,
+      "createdAt": "2026-10-17T17:15:07.178603Z",
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 6,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "email,asc",
+    "id,asc"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "userId": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+  "events": [
+    {
+      "auditId": 2,
+      "action": "INSERT",
+      "kind": "created",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "f5a49596-4f77-578e-9d9d-158562577479",
+        "name": "Synthetic data seeder"
+      },
+      "summary": "Created as reviewer by Synthetic data seeder.",
+      "changes": [
+        {
+          "field": "display_name",
+          "old": null,
+          "new": "Synthetic Reviewer A"
+        },
+        {
+          "field": "email",
+          "old": null,
+          "new": "reviewer.a@regbridge.local"
+        },
+        {
+          "field": "failed_login_count",
+          "old": null,
+          "new": 0
+        },
+        {
+          "field": "is_active",
+          "old": null,
+          "new": true
+        },
+        {
+          "field": "is_synthetic",
+          "old": null,
+          "new": true
+        },
+        {
+          "field": "must_change_password",
+          "old": null,
+          "new": false
+        },
+        {
+          "field": "role",
+          "old": null,
+          "new": "reviewer"
+        }
+      ]
+    },
+    {
+      "auditId": 3452,
+      "action": "UPDATE",
+      "kind": "wrong_password",
+      "at": "2026-10-19T01:59:38.316210Z",
+      "actor": null,
+      "summary": "Wrong password (1 in a row) at a login.",
+      "changes": [
+        {
+          "field": "failed_login_count",
+          "old": 0,
+          "new": 1
+        }
+      ]
+    },
+    {
+      "auditId": 3455,
+      "action": "UPDATE",
+      "kind": "login_after_failures",
+      "at": "2026-10-19T02:03:13.428255Z",
+      "actor": {
+        "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+        "name": "Synthetic Reviewer A"
+      },
+      "summary": "Logged in; the count of wrong passwords was reset.",
+      "changes": [
+        {
+          "field": "failed_login_count",
+          "old": 1,
+          "new": 0
+        }
+      ]
+    }
+  ]
+}

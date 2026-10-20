@@ -27,9 +27,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class UserAdminController {
 
 	private final UserAdminService service;
+	private final UserHistoryService history;
 
-	public UserAdminController(UserAdminService service) {
+	public UserAdminController(UserAdminService service, UserHistoryService history) {
 		this.service = service;
+		this.history = history;
 	}
 
 	/** GET /api/admin/users?role=&active=&page=&size=&sort=email|displayName|role|createdAt */
@@ -42,6 +44,15 @@ public class UserAdminController {
 	@GetMapping("/{id}")
 	public UserAdminItem get(@PathVariable UUID id) {
 		return service.get(id);
+	}
+
+	/**
+	 * GET /api/admin/users/{id}/history: who changed what on the account and when (created, role changes,
+	 * deactivation, password resets, wrong passwords, lockouts, unlocks), oldest first, from the audit log.
+	 */
+	@GetMapping("/{id}/history")
+	public UserHistory history(@PathVariable UUID id) {
+		return history.history(id);
 	}
 
 	/**
