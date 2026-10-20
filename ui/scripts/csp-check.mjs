@@ -245,6 +245,12 @@ await step("admin: a status definition", async () => {
   await page.locator('[data-term-popover="Active badge"]').waitFor();
   await page.mouse.move(0, 0);
 });
+await step("admin: own row, a not-allowed button explains itself on keyboard focus", async () => {
+  const own = page.locator("tr", { hasText: adminEmail });
+  await own.getByRole("button", { name: "Deactivate" }).focus();
+  await page.getByRole("tooltip").filter({ hasText: "You can't deactivate yourself" }).waitFor();
+  await page.keyboard.press("Tab");
+});
 await step("admin: create user dialog (cancelled)", async () => {
   await page.getByRole("button", { name: "Create user" }).click();
   await modal().waitFor();

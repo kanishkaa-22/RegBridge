@@ -1,12 +1,13 @@
 import { useState } from "react";
 import {
-  Alert, Anchor, Badge, Box, Button, Card, Group, List, Loader, Stack, Text, Title, Tooltip,
+  Alert, Anchor, Badge, Box, Card, Group, List, Loader, Stack, Text, Title,
 } from "@mantine/core";
 import { Link, useParams } from "react-router";
 import { $api } from "../api/client";
 import { formatDateTime } from "../app/format";
 import { useAuth } from "../auth/AuthProvider";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReasonButton } from "../components/ReasonButton";
 import { findValue, parseConflict, type Conflict, type Range } from "../mapping/conflicts";
 import { decisionBlock } from "../mapping/decision";
 import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
@@ -93,14 +94,15 @@ export function MappingDetailPage() {
           </Group>
         </div>
         {(block.allowed || block.showButtons) && (
-          <Tooltip label={block.allowed ? "" : block.reason} disabled={block.allowed} multiline w={280}>
-            <Group>
-              <Button color="green" disabled={!block.allowed} onClick={() => setDecision("approve")}>Approve</Button>
-              <Button color="red" variant="light" disabled={!block.allowed} onClick={() => setDecision("reject")}>
-                Reject
-              </Button>
-            </Group>
-          </Tooltip>
+          <Group>
+            <ReasonButton color="green" reason={block.allowed ? null : block.reason} onClick={() => setDecision("approve")}>
+              Approve
+            </ReasonButton>
+            <ReasonButton color="red" variant="light" reason={block.allowed ? null : block.reason}
+              onClick={() => setDecision("reject")}>
+              Reject
+            </ReasonButton>
+          </Group>
         )}
       </Group>
       {!block.allowed && block.showButtons && <Alert color="gray">{block.reason}</Alert>}

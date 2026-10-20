@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Badge, Button, Group, Loader, Modal, Pagination, Select, Stack, Table, Text, TextInput, Tooltip,
+  Badge, Button, Group, Loader, Modal, Pagination, Select, Stack, Table, Text, TextInput,
 } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -9,6 +9,7 @@ import type { components } from "../api/schema";
 import { formatDate, formatDateTime } from "../app/format";
 import type { Me } from "../auth/AuthProvider";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReasonButton } from "../components/ReasonButton";
 import { HelpHeader, Term } from "../help/PageGuide";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
 import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "./dialogs";
@@ -51,12 +52,9 @@ function RowButton({ label, reason, onClick, color }: {
   onClick: () => void;
   color?: string;
 }) {
-  const button = (
-    <Button size="compact-xs" variant="light" color={color} disabled={reason !== null} onClick={onClick}>
-      {label}
-    </Button>
+  return (
+    <ReasonButton size="compact-xs" variant="light" color={color} reason={reason} onClick={onClick}>{label}</ReasonButton>
   );
-  return reason ? <Tooltip label={reason} multiline w={260}><span>{button}</span></Tooltip> : button;
 }
 
 /** Name and email, as the dialogs name the user. */

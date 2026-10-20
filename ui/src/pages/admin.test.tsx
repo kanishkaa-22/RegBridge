@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -44,18 +44,33 @@ describe("users", () => {
     expect(within(row(reviewerA.email!)).getByRole("button", { name: "Deactivate" })).toBeEnabled();
     expect(within(row(reviewerA.email!)).queryByRole("button", { name: "Unlock" })).toBeNull();
     // a service account has no password and a fixed role
-    expect(within(row(aiService.email!)).getByRole("button", { name: "Reset password" })).toBeDisabled();
-    expect(within(row(aiService.email!)).getByRole("button", { name: "Change role" })).toBeDisabled();
+    expect(within(row(aiService.email!)).getByRole("button", { name: "Reset password" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(row(aiService.email!)).getByRole("button", { name: "Change role" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("your own row: deactivate and reset are disabled, with the reason", async () => {
     await openUsers();
     const own = row(seeder.email!);
     expect(within(own).getByText("(you)")).toBeInTheDocument();
-    expect(within(own).getByRole("button", { name: "Deactivate" })).toBeDisabled();
-    expect(within(own).getByRole("button", { name: "Reset password" })).toBeDisabled();
-    await userEvent.setup().hover(within(own).getByRole("button", { name: "Deactivate" }).parentElement!);
-    expect(await screen.findByText("You can't deactivate yourself: another admin can, if needed.")).toBeInTheDocument();
+    const deactivate = within(own).getByRole("button", { name: "Deactivate" });
+    expect(deactivate).toHaveAttribute("aria-disabled", "true");
+    expect(within(own).getByRole("button", { name: "Reset password" })).toHaveAttribute("aria-disabled", "true");
+    const reason = "You can't deactivate yourself: another admin can, if needed.";
+    // for screen readers: the reason is the button's description
+    expect(deactivate).toHaveAccessibleDescription(reason);
+    // by mouse
+    const user = userEvent.setup();
+    await user.hover(deactivate);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+    await user.unhover(deactivate);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    // by keyboard: the button takes focus although it is not allowed
+    act(() => deactivate.focus());
+    expect(deactivate).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(reason);
+    // and a click does nothing
+    await user.click(deactivate);
+    expect(screen.queryByRole("dialog", { name: "Deactivate user" })).toBeNull();
   });
 
   it("filters by role and active in the address", async () => {
@@ -198,7 +213,7 @@ describe("service accounts", () => {
       HttpResponse.json({ ...apiKeysPage, items: [...apiKeysPage.items, second], totalItems: apiKeysPage.totalItems + 1 })));
     renderApp("/admin?tab=service");
     await screen.findByRole("table", { name: "API keys" });
-    expect(screen.getByRole("button", { name: "Create API key" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create API key" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("revokes a key after confirmation", async () => {

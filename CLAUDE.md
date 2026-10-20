@@ -290,7 +290,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   drawer at that entry. A first visit shows one dismissible hint line (remembered in localStorage, which may be
   unavailable). All guide text lives in ui/src/help/pageGuides.ts, incl. the four rules stated once (RULES: covered,
   not applicable, carry forward, approved). Shares show their counts ("90% (9 of 10)", shareText); runs on synthetic
-  data are labelled. Professional tone: keep codes, citations and model versions, define them. A new page needs a
+  data are labelled. A button that is not allowed here (e.g. deactivate on your own row, approve on your own
+  mapping) is a ReasonButton: aria-disabled, still focusable, clicks ignored, its reason shown on hover, keyboard
+  focus and tap and given to screen readers as its description (a disabled button would reach mouse users only).
+  Professional tone: keep codes, citations and model versions, define them. A new page needs a
   guide id in PAGE_ROUTES (App.tsx) and an entry for every header and badge, or guides.test.tsx fails.
 - Review queue (/queue): views audit sample (GET /api/mappings?status=pending&flag=audit), all pending (sortable:
   oldest, most uncertain, highest confidence), approved, rejected, each tab with its count; without a view in the
@@ -540,6 +543,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   switch to NATIVE with server.tomcat.remoteip.internal-proxies naming exactly that proxy.
 - AI accuracy per model version (approved vs rejected per run, confidence calibration) is not exposed
   yet; the data is there (mapping.suggestion_run_id -> suggestion_run.model_name / model_version).
+- The AI's model registry (which model is champion, which are challengers, retired or rejected, and why) is not
+  visible in the app: it lives in the ai-service's model directory (REGBRIDGE_AI_MODEL_DIR; regbridge-ai models). The
+  app sees only the model name and version each suggestion run reports. Showing it needs the ai-service to report
+  its registry to the backend (e.g. with each run, or a small endpoint).
 - Applicability is recorded only where a reviewer confirmed "not applicable"; every other pair is
   still assumed to apply, so "uncovered" can include pairs nobody has assessed yet.
 - coverage_cells(as_of) and change_impacts(today, days) compute every row, then callers filter and page:

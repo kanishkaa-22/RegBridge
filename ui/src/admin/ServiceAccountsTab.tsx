@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Badge, Box, Button, Card, Group, Loader, NumberInput, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
+import { Badge, Box, Button, Card, Group, Loader, NumberInput, Stack, Table, Text, TextInput, Title } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { $api, fetchClient } from "../api/client";
 import type { components } from "../api/schema";
 import { formatDate } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReasonButton } from "../components/ReasonButton";
 import { HelpHeader, Term } from "../help/PageGuide";
 import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "./dialogs";
 import type { UserItem } from "./UsersTab";
@@ -118,9 +119,6 @@ export function ServiceAccountsTab() {
       {accounts.data && keys.data && accounts.data.items.map((account) => {
         const own = keys.data.filter((key) => key.serviceAccountId === account.id);
         const reason = keyBlocked(account, own);
-        const create = (
-          <Button size="xs" disabled={reason !== null} onClick={() => setKeyFor(account)}>Create API key</Button>
-        );
         return (
           <Card key={account.id} withBorder>
             <Group justify="space-between" mb="xs">
@@ -135,7 +133,7 @@ export function ServiceAccountsTab() {
                 </Group>
                 <Text size="xs" c="dimmed">{account.email}</Text>
               </div>
-              {reason ? <Tooltip label={reason} multiline w={280}><span>{create}</span></Tooltip> : create}
+              <ReasonButton size="xs" reason={reason} onClick={() => setKeyFor(account)}>Create API key</ReasonButton>
             </Group>
             <KeysTable keys={own} onRevoke={setRevoking} />
           </Card>

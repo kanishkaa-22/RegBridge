@@ -146,9 +146,13 @@ describe("the review queue", () => {
     renderApp("/queue?view=pending");
     await screen.findByRole("table", { name: "Mappings" });
     const row = rowOf(own.id);
-    expect(within(row).getByRole("button", { name: "Approve" })).toBeDisabled();
-    expect(within(row).getByRole("button", { name: "Reject" })).toBeDisabled();
+    const approve = within(row).getByRole("button", { name: "Approve" });
+    expect(approve).toHaveAttribute("aria-disabled", "true");
+    expect(within(row).getByRole("button", { name: "Reject" })).toHaveAttribute("aria-disabled", "true");
+    expect(approve).toHaveAccessibleDescription(/another reviewer must decide it/);
     expect(within(row).getByText("Created by you")).toBeInTheDocument();
+    await userEvent.setup().click(approve); // ignored: no dialog
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("offers no decisions to a viewer", async () => {

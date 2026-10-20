@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Alert, Anchor, Badge, Button, Group, Loader, Pagination, Select, Stack, Table, Tabs, Text, Title, Tooltip,
+  Alert, Anchor, Badge, Group, Loader, Pagination, Select, Stack, Table, Tabs, Text, Title,
 } from "@mantine/core";
 import { Link, useSearchParams } from "react-router";
 import { $api } from "../api/client";
@@ -8,6 +8,7 @@ import { formatDateTime } from "../app/format";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReasonButton } from "../components/ReasonButton";
 import { decisionBlock, type MappingItem } from "../mapping/decision";
 import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges } from "../mapping/flags";
@@ -214,18 +215,16 @@ export function QueuePage() {
                         <Text size="xs" c="dimmed">{formatDateTime(item.reviewedAt)}</Text>
                       </>
                     ) : reviewer && (block.allowed || block.showButtons) ? (
-                      <Tooltip label={block.allowed ? "" : block.reason} disabled={block.allowed} multiline w={260}>
-                        <Group gap={6} wrap="nowrap">
-                          <Button size="xs" color="green" disabled={!block.allowed}
-                            onClick={() => setDeciding({ mapping: item, decision: "approve" })}>
-                            Approve
-                          </Button>
-                          <Button size="xs" color="red" variant="light" disabled={!block.allowed}
-                            onClick={() => setDeciding({ mapping: item, decision: "reject" })}>
-                            Reject
-                          </Button>
-                        </Group>
-                      </Tooltip>
+                      <Group gap={6} wrap="nowrap">
+                        <ReasonButton size="xs" color="green" reason={block.allowed ? null : block.reason}
+                          onClick={() => setDeciding({ mapping: item, decision: "approve" })}>
+                          Approve
+                        </ReasonButton>
+                        <ReasonButton size="xs" color="red" variant="light" reason={block.allowed ? null : block.reason}
+                          onClick={() => setDeciding({ mapping: item, decision: "reject" })}>
+                          Reject
+                        </ReasonButton>
+                      </Group>
                     ) : (
                       <Text size="xs" c="dimmed">Pending</Text>
                     )}

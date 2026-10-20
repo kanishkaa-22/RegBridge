@@ -10,7 +10,13 @@ Last updated: 2026-10-20
   endpoint, handoff moved here); then the U4 E2E commit. Not pushed (origin/main is at 8a20ae2).
 - UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
-## Now: U4 finished - report to the user, then wait for approval of U5
+## Now: U5 plan proposed (2026-10-20), waiting for approval
+- U5a requirements + applicability, U5b regulation import, U5c AI runs; one commit each (plan in the conversation;
+  backend already complete for all four, no new endpoint planned).
+- Open from U4: the user's manual check of "change role on my own row as the only admin" came back with the
+  placeholder unfilled; expected 409 last-active-admin with the explanation in the dialog.
+
+## Done: U4 (772fc4f, db4a117)
 - U4 step 4 done (2026-10-20): npm run e2e (ui/e2e/): throwaway postgres:18 + real backend on 18080; reviewer approves
   a pending AI suggestion and sees it in the history; Swagger UI under its CSP. Passed twice (about 35 s each), well
   within the half-day timebox, so no manual checklist was needed.

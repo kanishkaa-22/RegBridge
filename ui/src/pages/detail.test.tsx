@@ -64,8 +64,9 @@ describe("mapping detail", () => {
     const own = ownMapping();
     serveDetail(own);
     renderApp(`/mappings/${own.id}`);
-    expect(await screen.findByText(/You created this mapping, so another reviewer must decide it/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    // said on the page, and given to each button as its description
+    expect(await screen.findByRole("alert")).toHaveTextContent(/You created this mapping, so another reviewer must decide it/);
+    expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/Note from Synthetic Reviewer A:/)).toBeInTheDocument();
   });
 });
