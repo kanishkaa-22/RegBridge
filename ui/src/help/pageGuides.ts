@@ -16,6 +16,8 @@ type UserItem = components["schemas"]["UserAdminItem"];
 type RunSummary = components["schemas"]["SuggestionRunSummary"];
 type RequirementItem = components["schemas"]["RequirementListItem"];
 type RequirementDetail = components["schemas"]["RequirementDetail"];
+type ImportListItem = components["schemas"]["ImportBatchListItem"];
+type ImportBatch = components["schemas"]["ImportBatchDetail"];
 
 export type EntryKind =
   | "column" | "line" | "badge" | "colour" | "icon" | "filter" | "sort" | "button" | "field" | "section" | "metric";
@@ -610,6 +612,78 @@ export const PAGE_GUIDES = {
     ],
     fallbackExample: "Regulation 11(3) was reworded once (fifteen days became fourteen); it is confirmed not applicable to no product, and two artifacts are mapped to the current wording.",
   },
+  imports: {
+    title: "Regulation imports",
+    answers: "Which regulation documents have been imported, and which imports wait for a second reviewer?",
+    entries: [
+      { term: "Import", kind: "column", short: "When the import was created and by whom; opens its preview.", text: "When a reviewer created the import batch (India time) and who; click it for the preview and the decision." },
+      { term: "Regulation", kind: "column", short: "The regulation the import amends, by citation.", text: "The existing regulation the import writes a new version of." },
+      { term: "Citation", kind: "line", ...CITATION },
+      { term: "Status", kind: "column", short: "pending, confirmed, rejected or cancelled.", text: "Where the import stands; only a confirmed import has changed the regulation." },
+      { term: "Status badge", kind: "badge", short: "pending (yellow), confirmed (green), rejected (red) or cancelled (grey).", text: "pending: waits for a second reviewer; nothing has changed yet. confirmed: written into the regulation. rejected (by a second reviewer, with a reason) or cancelled (by its creator): nothing changed, and the document can be imported again." },
+      { term: "Sections", kind: "column", short: "How the import's sections were classified: changed, new, unchanged, retired.", text: "changed: new wording for an existing section (the old one is superseded); new: a section the regulation didn't have; unchanged: the same text (whitespace ignored); retired: stops being current." },
+      { term: "Reviewed", kind: "column", short: "Who confirmed, rejected or cancelled it, and when.", text: "The second reviewer who confirmed or rejected the import (or its creator, who cancelled it) and when." },
+      { term: "Status filter", kind: "filter", short: "Show only imports with one status.", text: "Show only pending, confirmed, rejected or cancelled imports." },
+      { term: "New import", kind: "button", short: "Upload a regulation document and enter its sections.", text: "Starts an import: upload the document, then enter the regulation it amends and its sections verbatim. Nothing changes until a second reviewer confirms it." },
+    ],
+    todo: [
+      "Open a pending import you didn't create, check its sections against the document, and confirm or reject it.",
+      "For the demo, use the fictitious amendment in docs/demo/ (two minutes).",
+    ],
+    related: [
+      { to: "/requirements", label: "Requirements" },
+      { to: "/impacts", label: "Change impacts" },
+    ],
+    fallbackExample: "An import into SYN-IRA/REG/2025/03 by Synthetic Reviewer A changes one section and adds one; it waits for a second reviewer.",
+  },
+
+  newImport: {
+    title: "New import",
+    answers: "How does a new version of a regulation get into RegBridge?",
+    entries: [
+      { term: "The regulation document", kind: "section", short: "Upload the published file first; it is stored with its fingerprint (SHA-256).", text: "The document as published (PDF, HTML or plain text, at most 20 MB), with where and when it was retrieved. It is stored unchanged with its SHA-256; uploading the same bytes again points to the stored copy." },
+      { term: "The batch", kind: "section", short: "The regulation it amends and its sections, verbatim.", text: "Choose the existing regulation the document amends, then one row per section with its text copied exactly from the document. Sections not listed stay current; list sections that end under Retire sections. (Creating a new regulation and renumbering are done through the API: see Open items.)" },
+      { term: "Verbatim text", kind: "field", short: "The section's text exactly as published; it is stored as entered and never edited.", text: "Copy the text exactly (for bilingual IRDAI documents, the English version). Whitespace-only differences count as unchanged; anything else is new wording. The confirming reviewer checks it against the document." },
+      { term: "Retire sections", kind: "field", short: "Sections that stop being current, one per line.", text: "Sections of the regulation the document repeals, one per line; their decisions become change impacts." },
+    ],
+    todo: [
+      "Upload the document, choose the regulation, enter each section exactly, then create the import.",
+      "A second reviewer confirms it on its page (maker-checker).",
+    ],
+    related: [
+      { to: "/imports", label: "Regulation imports" },
+    ],
+    fallbackExample: "Upload the amendment, choose SYN-IRA/REG/2025/03, enter Regulation 14(5) with its new wording and Regulation 14(6) as a new section, then create the import.",
+  },
+
+  importDetail: {
+    title: "Regulation import",
+    answers: "What exactly will this import change, and should it be confirmed?",
+    entries: [
+      { term: "Status badge", kind: "badge", short: "pending (yellow), confirmed (green), rejected (red) or cancelled (grey).", text: "pending: waits for a second reviewer; nothing has changed yet. confirmed: written into the regulation. rejected (by a second reviewer, with a reason) or cancelled (by its creator): nothing changed, and the document can be imported again." },
+      { term: "Document", kind: "line", short: "The uploaded file; download it to check the sections against it.", text: "The document as uploaded (never altered), with its size, SHA-256 fingerprint and source. Download it to check that each section's text is verbatim." },
+      { term: "Action badge", kind: "badge", short: "changed (orange), new (green), unchanged (grey) or retired (red).", text: "How each section was classified against the regulation's current wording: changed, new, unchanged (whitespace ignored) or retire." },
+      { term: "Section", kind: "column", short: "The section, as entered; after confirmation it links to the new requirement.", text: "The section, matched to the regulation's current sections by name (whitespace and case ignored). Once confirmed, it opens the requirement it created." },
+      { term: "Action", kind: "column", short: "What confirming does with this section.", text: "new: becomes a current requirement. changed: the new wording supersedes the old one. unchanged: nothing. retire: stops being current." },
+      { term: "Text", kind: "column", short: "The verbatim text; for a changed section, the word diff from the current wording.", text: "For a changed section the word diff from the current wording (struck through in red = removed, underlined in green = added); otherwise the text as entered." },
+      { term: "Impact", kind: "column", short: "What a change or retirement puts up for reassessment.", text: "For a changed or retired section: the approved mappings and confirmed not-applicable decisions on the old wording that become change impacts, and the pending mappings left on the old wording." },
+      { term: "Not in this import", kind: "section", short: "Current sections not in the batch: they stay current.", text: "The regulation's current sections the import doesn't mention. They stay current unless listed under Retire sections." },
+      { term: "Confirm", kind: "button", short: "As a second reviewer, write the import into the regulation.", text: "Writes the new state: new sections become current, changed wording supersedes the old (creating change impacts), retired sections stop being current. Never your own import (maker-checker). A stale import (the regulation changed meanwhile) is refused." },
+      { term: "Reject", kind: "button", short: "As a second reviewer, turn the import down, with a reason.", text: "Nothing changes; the reason is recorded and the document can be imported again." },
+      { term: "Cancel import", kind: "button", short: "The creator withdraws their own pending import.", text: "Only the reviewer who created the import can cancel it; nothing changes." },
+    ],
+    todo: [
+      "Download the document and check each section's text against it.",
+      "Look at the impact: approvals on changed wording will need another look.",
+      "Confirm or reject (a different reviewer from the creator).",
+    ],
+    related: [
+      { to: "/imports", label: "Regulation imports" },
+      { to: "/impacts", label: "Change impacts" },
+      { to: "/requirements", label: "Requirements" },
+    ],
+    fallbackExample: "The import changes Regulation 14(5) (thirty days become twenty-one) and adds Regulation 14(6); confirming puts the approvals on the old 14(5) wording up for reassessment.",
+  },
 } satisfies Record<string, PageGuide>;
 
 export type GuideId = keyof typeof PAGE_GUIDES;
@@ -768,4 +842,24 @@ export function requirementDetailExample(requirement: RequirementDetail | undefi
   return `${requirement.section} of ${requirement.regulation?.citation ?? "its regulation"} has `
     + `${versions === 1 ? "one wording" : `${versions} wordings; this is ${requirement.current ? "the current one" : "an older one"}`}`
     + `, and ${requirement.mappings.length} mapping(s) point to this wording.`;
+}
+
+/** From the newest import. */
+export function importsExample(batch: ImportListItem | undefined): string {
+  if (!batch) {
+    return PAGE_GUIDES.imports.fallbackExample;
+  }
+  return `An import into ${batch.citation} by ${batch.createdByName ?? "a reviewer"} has ${batch.counts?.changed ?? 0} changed, `
+    + `${batch.counts?.new ?? 0} new and ${batch.counts?.retire ?? 0} retired section(s); it is ${batch.status}.`;
+}
+
+/** From the batch itself. */
+export function importDetailExample(batch: ImportBatch | undefined): string {
+  if (!batch) {
+    return PAGE_GUIDES.importDetail.fallbackExample;
+  }
+  const changed = batch.items.filter((item) => item.action === "changed").map((item) => item.section).join(", ");
+  const added = batch.items.filter((item) => item.action === "new").map((item) => item.section).join(", ");
+  return `This import into ${batch.regulation?.citation ?? "the regulation"} ${changed ? `changes ${changed}` : "changes no section"}`
+    + `${added ? ` and adds ${added}` : ""}; it is ${batch.status}.`;
 }

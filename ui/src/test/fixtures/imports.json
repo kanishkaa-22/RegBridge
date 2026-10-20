@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "id": "9a4e0018-62ee-4bab-b3ae-3e5b29ba9bd0",
+      "status": "pending",
+      "kind": "new_version",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "citation": "SYN-IRA/REG/2025/03",
+      "documentId": "fed6c435-876c-4d52-9b3f-2985412b3965",
+      "documentSha256": "da55b0dfbc9e289e6b6b2f4be199715ff06981dbab93d9378ed49beeacef4817",
+      "createdByName": "Synthetic Reviewer A",
+      "createdAt": "2026-10-20T17:20:20.497474Z",
+      "reviewerName": null,
+      "reviewedAt": null,
+      "counts": {
+        "new": 1,
+        "changed": 1,
+        "unchanged": 0,
+        "retire": 0
+      },
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 1,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "createdAt,desc",
+    "id,asc"
+  ]
+}

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import spec from "../../openapi.json";
 import { check, type Spec } from "./schemaCheck";
 import { createdKey, createdUser } from "./admin";
+import { uploaded } from "./imports";
 import { ADMIN, REVIEWER } from "./server";
 
 /**
@@ -30,6 +31,10 @@ const FIXTURES: Record<string, string> = {
   regulations: "PageResponseRegulationListItem",
   applicability: "PageResponseApplicabilityItem",
   "applicability-history": "ApplicabilityHistory",
+  imports: "PageResponseImportBatchListItem",
+  "import-pending": "ImportBatchDetail",
+  "import-confirmed": "ImportBatchDetail",
+  "import-history": "ImportHistory",
   "admin-users": "PageResponseUserAdminItem",
   "admin-service-accounts": "PageResponseUserAdminItem",
   "admin-api-keys": "PageResponseApiKeyItem",
@@ -56,6 +61,7 @@ describe("hand-written test data matches too", () => {
     expect(check(createdUser as never, { $ref: "#/components/schemas/UserWithTemporaryPassword" },
       spec as unknown as Spec)).toEqual([]);
     expect(check(createdKey as never, { $ref: "#/components/schemas/Created" }, spec as unknown as Spec)).toEqual([]);
+    expect(check(uploaded as never, { $ref: "#/components/schemas/DocumentItem" }, spec as unknown as Spec)).toEqual([]);
   });
 });
 

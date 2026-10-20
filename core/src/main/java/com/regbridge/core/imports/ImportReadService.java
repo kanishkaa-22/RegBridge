@@ -64,7 +64,7 @@ public class ImportReadService {
 			items.add(new ImportBatchDetail.Item((Integer) r[0], (String) r[1], action, (Integer) r[3], (String) r[4],
 					(BigDecimal) r[5], (String) r[6],
 					matchedId == null ? null : new SectionRef(matchedId, (String) r[8], (Boolean) r[10]),
-					action == ImportItemAction.changed ? WordDiff.diff((String) r[9], (String) r[6]) : null,
+					action == ImportItemAction.changed ? WordDiff.diff((String) r[9], (String) r[6]) : List.of(),
 					affects ? new ImpactPreview((Long) r[12], (Long) r[13], (Long) r[14]) : null,
 					(UUID) r[11]));
 		}

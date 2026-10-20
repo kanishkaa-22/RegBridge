@@ -36,6 +36,28 @@ function extras(problem: Problem): string | null {
     case "too-many-active-keys":
       return "A service account has at most 2 working keys (enough to rotate). Revoke the old key once the service "
         + "uses the new one, then create another.";
+    // regulation import
+    case "document-already-exists":
+      return "These exact bytes were uploaded before. Use the stored document instead of a new upload.";
+    case "document-already-imported":
+      return "A confirmed import already used this document; a document is imported only once.";
+    case "document-too-large":
+      return "Documents can be at most 20 MB. Split the document or upload the relevant part.";
+    case "unsupported-document-format":
+      return "Upload the document as PDF, HTML or plain text.";
+    case "import-pending-exists":
+      return "One import per regulation can wait at a time. Confirm, reject or cancel the pending one first.";
+    case "import-stale":
+      return "The regulation changed after this import was created (another import was confirmed). Reject or cancel "
+        + "it and create a new one against the current wording.";
+    case "import-already-decided":
+      return "Someone decided this import a moment ago. Reload the page to see the result.";
+    case "maker-checker":
+      return "A different reviewer must decide it (maker-checker).";
+    case "not-import-creator":
+      return "Only the reviewer who created the import can cancel it; reject it instead.";
+    case "import-match-invalid":
+      return "Check the section names against the regulation's current sections.";
     case "service-account-inactive":
       return "Reactivate the service account on the Users tab first.";
     default:

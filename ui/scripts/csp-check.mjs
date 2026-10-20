@@ -216,6 +216,17 @@ if (await propose.count()) {
     await page.getByRole("button", { name: "Cancel" }).click();
   });
 }
+await step("imports", async () => {
+  await page.goto(base + "/imports");
+  await page.getByRole("heading", { name: "Regulation imports" }).waitFor();
+  await page.waitForLoadState("networkidle");
+});
+await step("new import (nothing uploaded)", async () => {
+  await page.goto(base + "/imports/new");
+  await page.getByText("1. The regulation document").waitFor();
+});
+// an import's preview is checked under the CSP by the end-to-end import demo (e2e/import.e2e.ts): regbridge_dev
+// has no import, and creating one would change it
 await step("coverage matrix", async () => {
   await page.goto(base + "/coverage");
   await page.getByRole("table", { name: "Coverage matrix" }).waitFor({ timeout: 15000 });

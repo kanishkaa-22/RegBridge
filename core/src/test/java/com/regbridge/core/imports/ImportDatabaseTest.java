@@ -141,6 +141,9 @@ class ImportDatabaseTest {
 		ImportBatchDetail.Item changed = batch.items().getFirst();
 		assertThat(changed.matchedRequirement().requirementId()).isEqualTo(r111.get("id"));
 		assertThat(changed.diff()).anySatisfy(s -> assertThat(s.text()).isEqualTo("two"));
+		// unchanged and new items have no diff: an empty list, never null (the API's lists are never null)
+		assertThat(batch.items().get(1).diff()).isNotNull().isEmpty();
+		assertThat(batch.items().get(2).diff()).isNotNull().isEmpty();
 		assertThat(changed.impactPreview().approvedMappings()).isPositive();
 		assertThat(batch.items().get(1).section()).isEqualTo("regulation 11(3)");   // whitespace collapsed, wording kept
 		assertThat(batch.newCoverageCells()).isEqualTo(products);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { watch } from "./watch";
 
 /**
  * The smoke test: the real app end to end (browser -> Spring Boot -> PostgreSQL with the seed), on the throwaway
@@ -8,24 +9,6 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const PASSWORD = "RegBridge-Demo-2026"; // the documented demo password of the synthetic seed users
 const REVIEWER = { email: "reviewer.b@regbridge.local", name: "Synthetic Reviewer B" };
-
-/** Collects CSP violations and page errors; the test fails if any were seen. */
-async function watch(page: Page): Promise<string[]> {
-  const problems: string[] = [];
-  await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      console.error(`CSP violation: ${event.violatedDirective} ${event.blockedURI || "inline"}`);
-    });
-  });
-  page.on("console", (message) => {
-    const text = message.text();
-    if (message.type() === "error" && (text.startsWith("CSP violation") || text.includes("Content Security Policy"))) {
-      problems.push(text);
-    }
-  });
-  page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
-  return problems;
-}
 
 async function logIn(page: Page) {
   await page.goto("/");

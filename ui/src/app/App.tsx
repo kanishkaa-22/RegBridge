@@ -13,7 +13,10 @@ import { AiRunsPage } from "../pages/AiRunsPage";
 import { CoveragePage } from "../pages/CoveragePage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { ImpactsPage } from "../pages/ImpactsPage";
+import { ImportDetailPage } from "../pages/ImportDetailPage";
+import { ImportsPage } from "../pages/ImportsPage";
 import { LoginPage } from "../pages/LoginPage";
+import { NewImportPage } from "../pages/NewImportPage";
 import { MappingDetailPage } from "../pages/MappingDetailPage";
 import { QueuePage } from "../pages/QueuePage";
 import { RequirementDetailPage } from "../pages/RequirementDetailPage";
@@ -40,6 +43,9 @@ export const PAGE_ROUTES: { path: string; guide: GuideId; element: React.ReactNo
   { path: "/requirements", guide: "requirements", element: <RequirementsPage /> },
   { path: "/requirements/:id", guide: "requirementDetail", element: <RequirementDetailPage /> },
   { path: "/coverage", guide: "coverage", element: <CoveragePage /> },
+  { path: "/imports", guide: "imports", element: <ImportsPage /> },
+  { path: "/imports/new", guide: "newImport", element: <NewImportPage /> },
+  { path: "/imports/:id", guide: "importDetail", element: <ImportDetailPage /> },
   { path: "/impacts", guide: "impacts", element: <ImpactsPage /> },
   { path: "/ai-runs", guide: "aiRuns", element: <AiRunsPage /> },
   { path: "/ai-runs/:id", guide: "aiRunDetail", element: <AiRunDetailPage /> },

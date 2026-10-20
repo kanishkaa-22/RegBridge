@@ -9,6 +9,8 @@ import applicability from "./fixtures/applicability.json";
 import applicabilityHistory from "./fixtures/applicability-history.json";
 import coverageCells from "./fixtures/coverage-cells.json";
 import coverageSummary from "./fixtures/coverage-summary.json";
+import importPending from "./fixtures/import-pending.json";
+import imports from "./fixtures/imports.json";
 import impacts from "./fixtures/impacts.json";
 import impactsSummary from "./fixtures/impacts-summary.json";
 import mappingsPending from "./fixtures/mappings-pending.json";
@@ -85,6 +87,8 @@ export const defaultHandlers = [
     return HttpResponse.json({ ...applicability, items, totalItems: items.length, totalPages: items.length ? 1 : 0 });
   }),
   http.get("/api/applicability/:id/history", () => HttpResponse.json(applicabilityHistory)),
+  http.get("/api/imports", () => HttpResponse.json(imports)),
+  http.get("/api/imports/:id", () => HttpResponse.json(importPending)),
   http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
   http.get("/api/suggestion-runs/:id", () => HttpResponse.json(suggestionRunDetail)),
   http.get("/api/mappings", ({ request }) => {

@@ -62,7 +62,8 @@ public record ImportBatchDetail(
 
 	/**
 	 * @param matchedRequirement the current requirement this item replaces, keeps or retires (null for new)
-	 * @param diff               changed items: word-level diff from the current wording to the new one
+	 * @param diff               changed items: word-level diff from the current wording to the new one; empty for
+	 *                           the others (a list is never null)
 	 * @param impactPreview      changed and retired items: what rests on the requirement that stops being current
 	 * @param createdRequirementId once confirmed: the requirement row created for this item (new, changed)
 	 */

@@ -262,8 +262,11 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   with @JsonInclude(NON_NULL) is not required. OpenApiSchemaNamesTest fails on a name used by two records, a schema
   whose fields differ from its record, an undeclared raw field, or an omittable field marked required.
 - Component tests answer with real data: src/test/fixtures/*.json are responses captured from regbridge_dev (synthetic
-  only) by node scripts/capture-fixtures.mjs (backend running; logs in as the demo viewer, only reads), and the MSW
-  handlers serve them (variants such as an audit item are copies of a real item with one field changed).
+  only) by node scripts/capture-fixtures.mjs [baseUrl] (backend running; logs in as the demo viewer, then the demo
+  admin for the administration page, only reads), and the MSW handlers serve them. Import answers can't be captured
+  from regbridge_dev without changing it: REGBRIDGE_CAPTURE_FIXTURES=1 npm run e2e saves them (imports, import-pending,
+  import-confirmed, import-history) from the E2E's throwaway database, same seed. The capture script also refreshes
+  the older fixtures, which drift daily (dates, days until a change): keep only what a step needs (variants such as an audit item are copies of a real item with one field changed).
   fixtures.test.ts checks every fixture against its schema in openapi.json (types, null, required, undeclared fields,
   enums): after an API change it fails until the fixtures are captured again, and it catches a spec that describes
   something other than what the server sends.
@@ -329,6 +332,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   ReasonButton; a rejection needs a reason), withdraw a confirmed decision (a new record, its own maker-checker), and
   every decision record with its history. The review queue has a "Pending applicability proposals" tab (pending only,
   oldest first, no filters; links to the requirement with ?decision=). Shared dialogs: src/components/dialogs.tsx.
+- Regulation import (/imports, /imports/new, /imports/{id}): the list (status filter in the address); a new import
+  in two steps (upload the document with source URL and retrieval date, multipart through the typed client; the same
+  bytes again offer "Use the stored document"; then the existing regulation it amends, one row per section with its
+  verbatim text, retire sections one per line); the batch's preview (each section new / changed with its word diff /
+  unchanged / retire, the impact of a change, the sections not in the batch, the document as a download) and the
+  decision: a different reviewer confirms or rejects (reason required), the creator may cancel (ReasonButton says
+  why otherwise). Import refusals (stale, pending exists, already imported, ...) are explained by ProblemAlert. Cut
+  (Open items): a new regulation, the renumbering field, the coverage preview, the history dialog.
+- Import demo: docs/demo/ (a fictitious amendment of SYN-IRA/REG/2025/03 changing Regulation 14(5) and adding 14(6),
+  and the exact rows in its README). e2e/import.e2e.ts runs it exactly as written and checks the README's rows are in
+  the document verbatim.
 - AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
   counts, synthetic labelled; from every run via the shared ALL_RUNS_KEY cache entry) and the paged run list (model and
   version filters and sort in the address; a version link encodes "+", which a raw address would read as a space).
@@ -369,10 +383,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   Desktop and the UI built into the backend (npm run build:backend); no backend may be running on its port (18080,
   REGBRIDGE_E2E_PORT). global-setup.ts starts a throwaway postgres:18 container (random passwords), sets it up like the
   backend's database tests (Flyway as the superuser, regbridge_app, docs/db/runtime-role.sql, the seed), runs the real
-  backend against it (mvnw spring-boot:run, -Duser.timezone=UTC: the Windows default zone name is refused by
-  postgres:18) and removes both afterwards; never touches regbridge_dev. The test: a reviewer logs in, approves a
-  pending AI suggestion and finds the approval in the mapping's history; Swagger UI loads and calls the API under its
-  CSP; no CSP violation or page error anywhere. About 35 s.
+  backend against it from a copy of core/ in ui/test-results/e2e-backend/ (its own target/, so a development backend
+  running from core/target is never touched; mvnw spring-boot:run, -Duser.timezone=UTC: the Windows default zone name
+  is refused by postgres:18) and removes both afterwards; never touches regbridge_dev. The tests: a reviewer logs in,
+  approves a pending AI suggestion and finds the approval in the mapping's history; Swagger UI loads and calls the API
+  under its CSP; the import demo of docs/demo/ end to end (upload, preview, maker-checker, confirmation by a second
+  reviewer, the new wording current); no CSP violation or page error anywhere (e2e/watch.ts). About a minute.
 - Checks before a commit that touches ui/: npm run check (typecheck, lint, tests) besides mvnw clean test and pytest.
   src/test/hygiene.test.ts is the SourceHygieneTest counterpart; the coding rules below apply to TypeScript too.
 
@@ -515,6 +531,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U5b: regulation import (upload, batch rows, preview with word diffs and impact, confirm / reject / cancel),
+  the docs/demo/ amendment and its end-to-end test; backend fix: an import item's diff is an empty list, not null, for
+  sections other than changed ones (found by the first captured import; the spec said non-null)
 - UI step U5a: requirements browse / search and detail with version history (word diffs from the backend:
   RequirementDetail.Version.changesFromPrevious), applicability panel (requirement detail, coverage cell) and the
   queue's "Pending applicability proposals" tab

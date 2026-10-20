@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PAGE_ROUTES } from "../app/App";
 import coverageCells from "../test/fixtures/coverage-cells.json";
 import impacts from "../test/fixtures/impacts.json";
+import importPending from "../test/fixtures/import-pending.json";
 import reworded from "../test/fixtures/requirement-reworded.json";
 import runDetailJson from "../test/fixtures/suggestion-run-detail.json";
 import { conflict, conflictArtifact, conflictHistory, pendingPage } from "../test/mappings";
@@ -30,6 +31,12 @@ const VISIT: Record<string, { url: string; loaded: () => Promise<unknown>; as?: 
   "/requirements/:id": {
     url: `/requirements/${reworded.id}`,
     loaded: () => screen.findByRole("table", { name: "Applicability" }),
+  },
+  "/imports": { url: "/imports", loaded: () => screen.findByRole("table", { name: "Imports" }) },
+  "/imports/new": { url: "/imports/new", loaded: () => screen.findByText("1. The regulation document") },
+  "/imports/:id": {
+    url: `/imports/${importPending.id}`,
+    loaded: () => screen.findByRole("table", { name: "Sections in this import" }),
   },
   "/ai-runs": { url: "/ai-runs", loaded: () => screen.findByRole("table", { name: "Runs" }) },
   "/ai-runs/:id": {

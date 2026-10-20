@@ -1,0 +1,23 @@
+[FICTITIOUS DOCUMENT FOR TESTING - NOT A REAL REGULATION]
+
+SYN-IRA (Protection of Policyholders' Interests) (Amendment) Regulations, 2026 [FICTITIOUS]
+
+In exercise of the powers conferred on it, the Synthetic Insurance Regulatory Authority (SYN-IRA), a fictitious
+regulator standing in for IRDAI in test data, makes the following regulations to amend the SYN-IRA (Protection of
+Policyholders' Interests) Regulations, 2025 (SYN-IRA/REG/2025/03).
+
+1. Short title and commencement
+These regulations may be called the SYN-IRA (Protection of Policyholders' Interests) (Amendment) Regulations, 2026.
+They come into force on the date of their publication.
+
+2. Amendment of Regulation 14(5)
+For Regulation 14(5) of the principal regulations, the following shall be substituted:
+
+Regulation 14(5)
+[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within twenty-one days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.
+
+3. Insertion of Regulation 14(6)
+After Regulation 14(5) of the principal regulations, the following shall be inserted:
+
+Regulation 14(6)
+[FICTITIOUS TEXT FOR TESTING] Until a claim is settled or rejected, the insurer shall inform the claimant in writing of the status of the claim at least once every fifteen days.

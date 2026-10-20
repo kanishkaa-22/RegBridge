@@ -1,7 +1,7 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { cpSync, existsSync, rmSync } from "node:fs";
+import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { E2E_PORT } from "../playwright.config";
 
@@ -9,11 +9,15 @@ import { E2E_PORT } from "../playwright.config";
  * A throwaway world for the smoke test, set up like the backend's own database tests (PostgresTestContainer):
  * postgres:18 in Docker; Flyway migrates as the container's superuser (the owner); the app connects as the runtime
  * role regbridge_app; docs/db/runtime-role.sql grants its rights after the migrations; then the synthetic seed.
- * The real backend (with the built UI) runs against it on its own port. Passwords are random and live only here.
+ * The real backend (with the built UI) runs against it on its own port, from a copy of core/ in
+ * test-results/e2e-backend/ with its own target/: a development backend running from core/target is never touched
+ * (spring-boot:run would recompile into it, and it serves its UI files from there). Passwords are random and live
+ * only here.
  * Returns the teardown, which stops the backend and removes the container.
  */
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const core = resolve(root, "core");
+const backendCopy = resolve(root, "ui", "test-results", "e2e-backend");
 const container = `regbridge-e2e-${Date.now()}`;
 const ownerPassword = randomBytes(16).toString("hex");
 const appPassword = randomBytes(16).toString("hex");
@@ -82,12 +86,15 @@ export default async function globalSetup() {
     psql("-c", `CREATE ROLE regbridge_app LOGIN PASSWORD '${appPassword}'`);
 
     // the test JVM's rule too: the Windows default zone name Asia/Calcutta is refused by postgres:18
+    rmSync(backendCopy, { recursive: true, force: true });
+    const target = resolve(core, "target");
+    cpSync(core, backendCopy, { recursive: true, filter: (source) => source !== target && !source.startsWith(target + sep) });
     const run = ["-q", "spring-boot:run", "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"];
     const [command, args] = process.platform === "win32"
-      ? ["cmd.exe", ["/d", "/c", resolve(core, "mvnw.cmd"), ...run]]
-      : [resolve(core, "mvnw"), run];
+      ? ["cmd.exe", ["/d", "/c", resolve(backendCopy, "mvnw.cmd"), ...run]]
+      : [resolve(backendCopy, "mvnw"), run];
     backend = spawn(command, args, {
-      cwd: core,
+      cwd: backendCopy,
       detached: process.platform !== "win32",
       stdio: ["ignore", "ignore", "inherit"],
       env: {
