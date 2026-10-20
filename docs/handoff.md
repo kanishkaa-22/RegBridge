@@ -6,15 +6,24 @@ Tracked in Git (project planning only; nothing private).
 Last updated: 2026-10-20
 
 ## State
-- Commits: ad0573a guide redesign; 772fc4f U4 steps 1-3 (administration, change-password polish, user history
-  endpoint, handoff moved here); then the U4 E2E commit. Not pushed (origin/main is at 8a20ae2).
+- Commits since origin/main (8a20ae2, not pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
+  a3bc1ff not-allowed buttons explain themselves.
 - UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
-## Now: U5 plan proposed (2026-10-20), waiting for approval
-- U5a requirements + applicability, U5b regulation import, U5c AI runs; one commit each (plan in the conversation;
-  backend already complete for all four, no new endpoint planned).
-- Open from U4: the user's manual check of "change role on my own row as the only admin" came back with the
-  placeholder unfilled; expected 409 last-active-admin with the explanation in the dialog.
+## Now: U5 approved (2026-10-20), order U5c -> U5a -> U5b; handoff updated after each commit
+- Changes the user asked for: build U5c (AI runs) first, then U5a (requirements + applicability), then U5b (import);
+  a ready-made synthetic demo document in docs/demo/ for the import (an amendment changing one section and adding one,
+  with the exact batch rows), so the import demo takes two minutes; design choices 1-3 as recommended (manual section
+  rows, "propose not applicable" on requirement detail and coverage cell, no document list endpoint).
+- Estimate: U5c 0.5 day, U5a 1-1.5 days, U5b 1.5 days incl. the demo document = 3-3.5 days, above the ~2 days asked.
+  Cut first from import: creating a NEW regulation (only a new version of an existing one, which the demo needs),
+  the renumbering field (matchRequirementId), the coverage preview (keep the impact preview), the import history
+  dialog. Then from U5a: the separate /applicability list page (keep propose / confirm / reject / withdraw / history
+  on the requirement detail and the coverage cell). With those cuts: about 2-2.5 days.
+- a3bc1ff (2026-10-20): not-allowed buttons (ReasonButton) explain themselves by keyboard and tap, not only hover
+  (found by a real-browser check after the user's U4 manual test); open item: model registry not visible in the app.
+- U4 manual check by the user: self-demotion as the only admin refused with "Last active admin" + the explanation;
+  greyed own-row buttons showed the reason on hover.
 
 ## Done: U4 (772fc4f, db4a117)
 - U4 step 4 done (2026-10-20): npm run e2e (ui/e2e/): throwaway postgres:18 + real backend on 18080; reviewer approves
