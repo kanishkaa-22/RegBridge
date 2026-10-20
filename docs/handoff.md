@@ -7,10 +7,16 @@ Last updated: 2026-10-20
 
 ## State
 - Commits since origin/main (8a20ae2, not pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
-  a3bc1ff not-allowed buttons explain themselves.
+  a3bc1ff not-allowed buttons explain themselves; 53f74aa handoff; 76dd8c5 U5c AI runs.
 - UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
-## Now: U5 approved (2026-10-20), order U5c -> U5a -> U5b; handoff updated after each commit
+## Now: U5a (requirements + applicability) next; U5c done (76dd8c5)
+- U5c: /ai-runs (per model version + runs, filters in the address) and /ai-runs/{id} (counts, skipped by reason,
+  idempotency key, suggestions linked). No Java changed, so mvnw clean test was not run (it would delete the classes
+  of the user's backend running on 8080); run it at the next Java change.
+- Tests now wait up to 3 s (configure asyncUtilTimeout): 1 s failed correct tests on a busy machine.
+
+## U5 approved (2026-10-20), order U5c -> U5a -> U5b; handoff updated after each commit
 - Changes the user asked for: build U5c (AI runs) first, then U5a (requirements + applicability), then U5b (import);
   a ready-made synthetic demo document in docs/demo/ for the import (an amendment changing one section and adding one,
   with the exact batch rows), so the import demo takes two minutes; design choices 1-3 as recommended (manual section
