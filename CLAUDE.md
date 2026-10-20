@@ -572,5 +572,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   (AccessRules), so the full map of the API isn't handed to every user.
 - The UI is built and copied by an npm script (npm run build:backend); a Maven profile (e.g. -Pui with
   frontend-maven-plugin, Node downloaded into target/) would make one command build the jar with the UI. Not done.
+- Cut from the UI to fit U5 into about two days (2026-10-20; the API has them all, usable via Swagger UI):
+  - Regulation import: creating a NEW regulation from an import (the UI does only a new version of an existing one;
+    POST /api/imports with newRegulation works), the renumbering field (matchRequirementId), the coverage preview
+    (the UI shows the impact preview only), and the import's history dialog (GET /api/imports/{id}/history).
+  - Applicability: the full /applicability list with filters (status, kind, active, requirement, product); the UI
+    has only a "Pending applicability proposals" tab in the review queue (pending, no filters) and the actions on the
+    requirement detail and the coverage cell.
 - The UI bundle is one file (about 520 kB, Vite warns above 500 kB); split by page (dynamic import) once there are
   more pages.

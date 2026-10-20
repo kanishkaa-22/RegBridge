@@ -10,6 +10,18 @@ Last updated: 2026-10-20
   a3bc1ff not-allowed buttons explain themselves; 53f74aa handoff; 76dd8c5 U5c AI runs.
 - UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
+## Decisions 2026-10-20 (user)
+- Push after every commit (standing). Cuts accepted: import = new version of an existing regulation only, no
+  renumbering field, impact preview only, no import history dialog. U5a: no full /applicability page; instead a
+  minimal "Pending applicability proposals" tab in the review queue (pending only, no filters, linking to each
+  decision); propose / confirm / reject / withdraw / history on the requirement detail and the coverage cell dialog.
+  All cuts are in CLAUDE.md Open items.
+- Order: U5a, then U5b with docs/demo/ (an amendment changing one section and adding one, with the exact batch rows).
+  If U5b isn't finished within its estimate (1.5 days, less after the cuts), stop and tell the user: the import demo
+  then goes through Swagger UI.
+- Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
+  npm run check, the screen check, npm run e2e.
+
 ## Now: U5a (requirements + applicability) next; U5c done (76dd8c5)
 - U5c: /ai-runs (per model version + runs, filters in the address) and /ai-runs/{id} (counts, skipped by reason,
   idempotency key, suggestions linked). No Java changed, so mvnw clean test was not run (it would delete the classes
