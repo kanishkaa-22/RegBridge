@@ -8,8 +8,31 @@ Last updated: 2026-10-20
 ## State
 - Commits (all pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
   a3bc1ff not-allowed buttons explain themselves; 53f74aa handoff; 76dd8c5 U5c AI runs; 76473bd cuts in Open items;
-  45e2220 U5a. Pushed after every commit (user's standing request).
-- UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
+  45e2220 U5a; 1e22ca3 handoff; 6e9d18e U5b. Pushed after every commit (user's standing request).
+- UI steps U1-U5 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
+
+## Decisions 2026-10-20 (user)
+- Push after every commit (standing). Cuts accepted: import = new version of an existing regulation only, no
+  renumbering field, impact preview only, no import history dialog. U5a: no full /applicability page; instead a
+  minimal "Pending applicability proposals" tab in the review queue (pending only, no filters, linking to each
+  decision); propose / confirm / reject / withdraw / history on the requirement detail and the coverage cell dialog.
+  All cuts are in CLAUDE.md Open items.
+- Order: U5a, then U5b with docs/demo/ (an amendment changing one section and adding one, with the exact batch rows).
+  If U5b isn't finished within its estimate (1.5 days, less after the cuts), stop and tell the user: the import demo
+  then goes through Swagger UI.
+- Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
+  npm run check, the screen check, npm run e2e.
+
+## Now: U5 finished (2026-10-20) - report to the user and wait; next: the full run-through + demo script
+- U5b (6e9d18e): /imports, /imports/new, /imports/{id}; docs/demo/ (amendment of SYN-IRA/REG/2025/03: 14(5) thirty ->
+  twenty-one days, 14(6) new) with exact rows; e2e/import.e2e.ts runs the demo as written. Backend fix: an import
+  item's diff is an empty list, never null (the spec said so; found by the first captured import). Done within its
+  timebox, so the Swagger fallback for the import demo isn't needed.
+- Final U5 run: backend 575 (clean test in the separate copy), pytest 159, UI 184, screen check clean, E2E 4 of 4.
+- The E2E now runs its backend from a copy of core/ (ui/test-results/e2e-backend/). Earlier E2E runs today
+  (before 6e9d18e) ran spring-boot:run in core/ and so recompiled into core/target and copied the newest UI there
+  while the user's backend (8080, pid 10916, started 15:37) was running from it: the user should restart it.
+- Still to do after U5 (user's plan): a full run-through of the whole system, bug fixes, a demo script.
 
 ## Decisions 2026-10-20 (user)
 - Push after every commit (standing). Cuts accepted: import = new version of an existing regulation only, no
