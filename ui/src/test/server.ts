@@ -10,6 +10,7 @@ import coverageSummary from "./fixtures/coverage-summary.json";
 import impacts from "./fixtures/impacts.json";
 import impactsSummary from "./fixtures/impacts-summary.json";
 import mappingsPending from "./fixtures/mappings-pending.json";
+import suggestionRunDetail from "./fixtures/suggestion-run-detail.json";
 import suggestionRuns from "./fixtures/suggestion-runs.json";
 
 export type Me = components["schemas"]["Me"];
@@ -65,6 +66,7 @@ export const defaultHandlers = [
   http.get("/api/impacts/summary", () => HttpResponse.json(impactsSummary)),
   http.get("/api/impacts", () => HttpResponse.json(impacts)),
   http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
+  http.get("/api/suggestion-runs/:id", () => HttpResponse.json(suggestionRunDetail)),
   http.get("/api/mappings", ({ request }) => {
     const query = new URL(request.url).searchParams;
     const empty = { ...mappingsPending, items: [], totalItems: 0, totalPages: 0 };

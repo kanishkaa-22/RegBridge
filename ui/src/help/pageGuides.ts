@@ -13,6 +13,7 @@ type MappingItem = components["schemas"]["MappingQueueItem"];
 type CoverageCell = components["schemas"]["CoverageCell"];
 type ImpactItem = components["schemas"]["ImpactItem"];
 type UserItem = components["schemas"]["UserAdminItem"];
+type RunSummary = components["schemas"]["SuggestionRunSummary"];
 
 export type EntryKind =
   | "column" | "line" | "badge" | "colour" | "icon" | "filter" | "sort" | "button" | "field" | "section" | "metric";
@@ -446,6 +447,85 @@ export const PAGE_GUIDES = {
     ],
     fallbackExample: "Synthetic Reviewer C (reviewer.c@regbridge.local) is an inactive reviewer: deactivated by an admin, so they can't log in, but their decisions and history stay.",
   },
+  aiRuns: {
+    title: "AI runs",
+    answers: "What has the AI suggested, per model version and per run, and how have reviewers decided it so far?",
+    entries: [
+      { term: "Per model version", kind: "section", short: "Every run of the same model version added up, newest version first.", text: "Every run of the same model version added up, newest version first, from each suggestion's status now. Click a version to list its runs." },
+      { term: "Model version", kind: "column", ...MODEL_VERSION },
+      { term: "Synthetic run", kind: "badge", short: "Runs on the seed or other synthetic demo data, not on real regulation. Their counts say nothing about accuracy on real IRDAI text.", text: "Every run of this model version (or this run) was made on synthetic data: the seed (synthetic-mapper 0.1) or later demo runs on it. The counts show how the workflow behaves, not how accurate the AI is on real regulation." },
+      { term: "Runs", kind: "column", short: "How many times the AI service submitted suggestions with this model version.", text: "How many suggestion runs this model version made. One run is one submission of up to 200 suggestions." },
+      { term: "Suggested", kind: "column", short: "Suggestions created as pending mappings (skipped ones not counted).", text: "Suggestions that became pending mappings, over all runs of this version; skipped ones are not counted." },
+      { term: "Pending", kind: "column", short: "Suggestions still waiting for a reviewer.", text: "Suggestions of this version still waiting for a reviewer's decision." },
+      { term: "Approved", kind: "column", short: "Suggestions a reviewer approved.", text: "Suggestions of this version a reviewer approved. " + RULES.approved },
+      { term: "Rejected", kind: "column", short: "Suggestions a reviewer rejected.", text: "Suggestions of this version a reviewer rejected, including those that addressed the requirement but conflicted with it." },
+      { term: "Approved of decided", kind: "column", short: "Approved out of approved plus rejected, as a percentage with its counts. A first look only.", text: "Approved / (approved + rejected), shown with its counts, e.g. 90% (9 of 10). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
+      { term: "Run", kind: "column", short: "When the run was submitted (India time) and by which service account; opens the run.", text: "When the AI service submitted the run (India time) and which service account did. Click it for the run's counts, skipped items and suggestions." },
+      { term: "Submitted", kind: "column", short: "Suggestions the AI sent in this run.", text: "How many suggestions the AI service sent in this run (at most 200)." },
+      { term: "Created", kind: "column", short: "Suggestions that became pending mappings.", text: "How many became pending mappings, each with the AI's rationale and flags." },
+      { term: "Skipped", kind: "column", short: "Suggestions the backend did not create, each with a reason (see the run).", text: "How many the backend did not create because of the data (an existing pair, superseded wording, an expired artifact, ...); the run's page lists them by reason." },
+      { term: "Decisions so far", kind: "column", short: "The run's suggestions by their status now: pending, approved, rejected.", text: "The run's created suggestions by their status now: still pending, approved or rejected." },
+      { term: "Model filter", kind: "filter", short: "Show only runs of one model.", text: "Show only runs of one model name (the version filter then lists that model's versions)." },
+      { term: "Version filter", kind: "filter", short: "Show only runs of one model version.", text: "Show only runs of one model version." },
+      { term: "Newest first / Oldest first", kind: "sort", short: "Runs by the time they were submitted.", text: "Runs by the time they were submitted." },
+    ],
+    todo: [
+      "Use this page for the AI's track record per version; judge accuracy on the AI evidence page (audit sample).",
+      "Open a run to see what it skipped and why, and to reach each suggestion.",
+      "Decide the audit sample first in the review queue: the AI's evaluation relies on it.",
+    ],
+    related: [
+      { to: "/queue?view=audit", label: "Audit sample in the review queue" },
+      { to: "/ai-evidence", label: "AI evidence" },
+      { to: "/", label: "Dashboard" },
+    ],
+    fallbackExample: "Model version synthetic-mapper 0.1 made 1 run with 28 suggestions: 18 still pending, 9 approved and 1 rejected, so 90% (9 of 10) of the decided ones were approved. It ran on synthetic data.",
+  },
+
+  aiRunDetail: {
+    title: "AI run",
+    answers: "What did this run of the AI suggest, what did the backend skip and why, and how have reviewers decided its suggestions?",
+    entries: [
+      { term: "Model version", kind: "line", ...MODEL_VERSION },
+      { term: "Synthetic run", kind: "badge", short: "A run on synthetic demo data, not on real regulation.", text: "The run was made on synthetic data (the seed or a demo run); its results say nothing about accuracy on real IRDAI text." },
+      { term: "Submitted", kind: "metric", short: "Suggestions the AI sent in this run (at most 200).", text: "How many suggestions the AI service sent in this run (at most 200 per run)." },
+      { term: "Created", kind: "metric", short: "Suggestions that became pending mappings.", text: "How many became pending mappings, each with the AI's rationale and flags; listed below." },
+      { term: "Skipped", kind: "metric", short: "Suggestions the backend did not create; see Skipped by reason.", text: "How many the backend did not create because of the data; the reasons are listed under Skipped by reason. Malformed input would have failed the whole run instead." },
+      { term: "Pending", kind: "metric", short: "Suggestions of this run still waiting for a reviewer.", text: "Created suggestions still waiting for a reviewer's decision." },
+      { term: "Approved", kind: "metric", short: "Suggestions of this run a reviewer approved.", text: "Created suggestions a reviewer approved. " + RULES.approved },
+      { term: "Rejected", kind: "metric", short: "Suggestions of this run a reviewer rejected.", text: "Created suggestions a reviewer rejected." },
+      { term: "Skipped by reason", kind: "section", short: "Why the backend did not create some suggestions; the first reason that applies counts.", text: "For each skipped suggestion the first reason that applies, in this order: duplicate_in_batch, requirement_not_found, artifact_not_found, synthetic_real_mix, requirement_superseded, artifact_expired, not_applicable, pair_exists." },
+      { term: "Reason", kind: "column", short: "Why the suggestion was not created.", text: "The skip reason, as the backend reports it." },
+      { term: "Count", kind: "column", short: "How many suggestions of this run were skipped for that reason.", text: "How many suggestions of this run were skipped for that reason." },
+      { term: "duplicate_in_batch", kind: "line", short: "The same requirement and artifact appeared twice in this run; the second was skipped.", text: "The run named the same requirement-artifact pair more than once; only the first was considered." },
+      { term: "requirement_not_found", kind: "line", short: "No requirement with the id the AI sent.", text: "The AI named a requirement id that does not exist." },
+      { term: "artifact_not_found", kind: "line", short: "No artifact with the id the AI sent.", text: "The AI named an artifact id that does not exist." },
+      { term: "synthetic_real_mix", kind: "line", short: "One side is synthetic demo data and the other real; they are never paired.", text: "The requirement and the artifact are of different data kinds (synthetic and real); RegBridge never mixes them." },
+      { term: "requirement_superseded", kind: "line", short: "The requirement's wording has been replaced; suggestions go to the current wording.", text: "The wording the AI used has been replaced by newer wording; suggestions must be about the current one." },
+      { term: "artifact_expired", kind: "line", short: "The artifact version has expired.", text: "The artifact version is no longer in force; suggestions must be about a version that has not expired." },
+      { term: "not_applicable", kind: "line", short: "Confirmed: this requirement does not apply to the artifact's product.", text: "A confirmed not-applicable decision exists for this requirement and the artifact's product, so no mapping is suggested. " + RULES.notApplicable },
+      { term: "pair_exists", kind: "line", short: "A mapping for this requirement and artifact already exists (pending, approved or rejected).", text: "A mapping for this pair already exists in any status; a rejected pair is not suggested again (decisions are final)." },
+      { term: "Idempotency key", kind: "line", short: "A fingerprint of the run's content: sending the same run again returns this one instead of a copy.", text: "The AI service sends a hash of the run's content. If the same run is sent again (e.g. after a network error), the backend returns this run (counts only) instead of creating duplicates. none = the run was sent without one." },
+      { term: "Requirement", kind: "column", short: "The requirement's section; opens the mapping's detail page.", text: "The section of the requirement the suggestion is about; click it for the mapping's detail (both texts, the AI's rationale, the decision, the history). superseded = the wording has since been replaced." },
+      { term: "Superseded wording", kind: "badge", short: "The requirement's wording has been replaced since the run.", text: "The wording this suggestion was about has since been replaced; a decision on it appears among the change impacts." },
+      { term: "Artifact", kind: "column", short: "The artifact as code and version, with its product.", text: ARTIFACT_CODE.text },
+      { term: "Confidence", kind: "column", ...CONFIDENCE },
+      { term: "Status", kind: "column", short: "The suggestion's status now: pending, approved or rejected.", text: "The suggestion's status now: pending (waiting for a reviewer), approved or rejected (final)." },
+      { term: "Status badge", kind: "badge", short: "pending (yellow), approved (green) or rejected (red).", text: "pending (yellow): waiting for a reviewer; approved (green) and rejected (red) are final. " + RULES.approved },
+      { term: "Flags", kind: "column", short: "Warnings from the AI: conflict, audit sample, scope, exploration or a note.", text: FLAGS_TEXT },
+      ...FLAG_ENTRIES,
+    ],
+    todo: [
+      "Open a suggestion to decide it (pending) or to read why it was decided.",
+      "Many skips for pair_exists are normal when the AI runs again over the same data.",
+      "Decide the run's audit-sample suggestions first.",
+    ],
+    related: [
+      { to: "/ai-runs", label: "AI runs" },
+      { to: "/queue?view=audit", label: "Audit sample in the review queue" },
+    ],
+    fallbackExample: "The run of synthetic-mapper 0.1 submitted 28 suggestions, created 28 and skipped none; 18 are still pending, 9 approved and 1 rejected.",
+  },
 } satisfies Record<string, PageGuide>;
 
 export type GuideId = keyof typeof PAGE_GUIDES;
@@ -558,4 +638,29 @@ export function adminExample(user: UserItem | undefined): string {
       : user.mustChangePassword ? "active, still on a temporary password that must be changed at the next login"
         : "active and can log in";
   return `${user.displayName} (${user.email}) is a ${user.role} account, ${state}.`;
+}
+
+/** From the newest model version's totals. */
+export function aiRunsExample(row: { model: string; version: string; runs: number; suggested: number; pending: number;
+  approved: number; rejected: number; synthetic: boolean } | undefined): string {
+  if (!row) {
+    return PAGE_GUIDES.aiRuns.fallbackExample;
+  }
+  return `Model version ${row.model} ${row.version} made ${row.runs} run(s) with ${row.suggested} suggestions: `
+    + `${row.pending} still pending, ${row.approved} approved and ${row.rejected} rejected, so `
+    + `${shareText(row.approved, row.approved + row.rejected)} of the decided ones were approved.`
+    + (row.synthetic ? " It ran on synthetic data." : "");
+}
+
+/** From the run itself. */
+export function aiRunDetailExample(run: RunSummary | null | undefined): string {
+  if (!run) {
+    return PAGE_GUIDES.aiRunDetail.fallbackExample;
+  }
+  const skipped = Object.entries(run.skippedByReason ?? {}).filter(([, n]) => (n ?? 0) > 0)
+    .map(([reason, n]) => `${n} ${reason}`).join(", ");
+  return `The run of ${run.model} ${run.modelVersion} submitted ${run.counts?.submitted ?? 0} suggestions, created `
+    + `${run.counts?.created ?? 0} and skipped ${run.counts?.skipped ?? 0}${skipped ? ` (${skipped})` : ""}; `
+    + `${run.decided?.pending ?? 0} are still pending, ${run.decided?.approved ?? 0} approved and `
+    + `${run.decided?.rejected ?? 0} rejected.`;
 }

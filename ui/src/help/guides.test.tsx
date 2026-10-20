@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PAGE_ROUTES } from "../app/App";
 import coverageCells from "../test/fixtures/coverage-cells.json";
 import impacts from "../test/fixtures/impacts.json";
+import runDetailJson from "../test/fixtures/suggestion-run-detail.json";
 import { conflict, conflictArtifact, conflictHistory, pendingPage } from "../test/mappings";
 import { renderApp } from "../test/render";
 import { ADMIN, backend, resetBackend, REVIEWER, server, type Me } from "../test/server";
@@ -14,6 +15,8 @@ import {
   type GuideEntry, type GuideId,
 } from "./pageGuides";
 
+const runDetail = runDetailJson as { run: { id: string } | null };
+
 /** Where each page is shown in these tests, and what shows it has loaded its data (a table, a card). */
 const VISIT: Record<string, { url: string; loaded: () => Promise<unknown>; as?: Me }> = {
   "/": { url: "/", loaded: () => screen.findByRole("table", { name: "AI suggestions per model version" }) },
@@ -22,6 +25,11 @@ const VISIT: Record<string, { url: string; loaded: () => Promise<unknown>; as?: 
   "/coverage": { url: "/coverage", loaded: () => screen.findByRole("table", { name: "Coverage matrix" }) },
   "/impacts": { url: "/impacts", loaded: () => screen.findAllByText("Decided on the old version:") },
   "/ai-evidence": { url: "/ai-evidence", loaded: () => screen.findAllByText("Every round") },
+  "/ai-runs": { url: "/ai-runs", loaded: () => screen.findByRole("table", { name: "Runs" }) },
+  "/ai-runs/:id": {
+    url: `/ai-runs/${runDetail.run!.id}`,
+    loaded: () => screen.findByRole("table", { name: "Suggestions of this run" }),
+  },
   "/admin": { url: "/admin", loaded: () => screen.findByRole("table", { name: "Users" }), as: ADMIN },
 };
 

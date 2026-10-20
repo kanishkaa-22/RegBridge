@@ -318,6 +318,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   imported into the build; Vite may read only that folder outside ui/), marked synthetic, drawn by src/ai/report.ts:
   a small renderer for exactly the report's Markdown (headings, paragraphs, tables, details, bold, code, italic) that
   produces React elements, never HTML.
+- AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
+  counts, synthetic labelled; from every run via the shared ALL_RUNS_KEY cache entry) and the paged run list (model and
+  version filters and sort in the address; a version link encodes "+", which a raw address would read as a space).
+  Run detail (/ai-runs/{id}): counts, skipped by reason (each reason defined), idempotency key, and the run's
+  suggestions with their status now, linked to the mapping. The champion / challenger registry is not shown (open
+  item).
 - Administration (/admin, admins only; in the menu only for them): Users tab (role and active filters in the address;
   role, active / inactive, locked, wrong passwords, temporary password; create user, change role, deactivate /
   reactivate, reset password, unlock, history) and Service accounts tab (each account with its keys; create account,
@@ -498,6 +504,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U5c: AI runs per model version and per run (/ai-runs, /ai-runs/{id})
 - UI step U4: end-to-end smoke test (npm run e2e, above); administration page (users, service accounts and API keys), change-password polish; backend GET
   /api/admin/users/{id}/history (admins; UserHistoryService wording created / role changed / deactivated /
   reactivated / password reset or changed / wrong password / locked / unlocked, from audit_log, one statement)
@@ -541,8 +548,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   one instance needs shared sessions (e.g. Spring Session JDBC) and a shared limit. The rate limit uses the TCP
   peer address and never X-Forwarded-For (server.forward-headers-strategy: none, pinned); behind a reverse proxy,
   switch to NATIVE with server.tomcat.remoteip.internal-proxies naming exactly that proxy.
-- AI accuracy per model version (approved vs rejected per run, confidence calibration) is not exposed
-  yet; the data is there (mapping.suggestion_run_id -> suggestion_run.model_name / model_version).
+- AI accuracy per model version: the UI shows approved vs rejected per version and run (/ai-runs), a first look
+  that depends on review order; confidence calibration on real decisions is not shown (the audit-sample evaluation
+  runs in the ai-service: regbridge-ai evaluate).
 - The AI's model registry (which model is champion, which are challengers, retired or rejected, and why) is not
   visible in the app: it lives in the ai-service's model directory (REGBRIDGE_AI_MODEL_DIR; regbridge-ai models). The
   app sees only the model name and version each suggestion run reports. Showing it needs the ai-service to report

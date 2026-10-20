@@ -1,6 +1,27 @@
+import { fetchClient } from "../api/client";
 import type { components } from "../api/schema";
 
 export type RunSummary = components["schemas"]["SuggestionRunSummary"];
+
+/** One cache entry for every run, shared by the dashboard and the AI runs page. */
+export const ALL_RUNS_KEY = ["get", "/api/suggestion-runs", "all"] as const;
+
+/** Every run, page by page (100 per request, the API's maximum). */
+export async function allRuns(): Promise<RunSummary[]> {
+  const runs: RunSummary[] = [];
+  for (let page = 0; ; page++) {
+    const { data, error } = await fetchClient.GET("/api/suggestion-runs", {
+      params: { query: { page, size: 100, sort: ["createdAt,desc"] } },
+    });
+    if (error || !data) {
+      throw error ?? new Error("no runs");
+    }
+    runs.push(...data.items);
+    if (!data.hasNext) {
+      return runs;
+    }
+  }
+}
 
 export interface ModelVersionTotals {
   model: string;

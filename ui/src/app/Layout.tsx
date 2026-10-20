@@ -10,6 +10,7 @@ const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/queue", label: "Review queue" },
   { to: "/coverage", label: "Coverage" },
   { to: "/impacts", label: "Change impacts" },
+  { to: "/ai-runs", label: "AI runs" },
   { to: "/ai-evidence", label: "AI evidence" },
   { to: "/admin", label: "Administration", adminOnly: true },
 ];

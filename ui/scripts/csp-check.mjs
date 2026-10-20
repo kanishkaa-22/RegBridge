@@ -220,6 +220,16 @@ await step("AI learning evidence (a section opened)", async () => {
   await page.getByText("Every round").first().click();
   await page.waitForTimeout(200);
 });
+await step("AI runs", async () => {
+  await page.goto(base + "/ai-runs");
+  await page.getByRole("table", { name: "Runs" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+});
+await step("AI run detail", async () => {
+  await page.getByRole("table", { name: "Runs" }).getByRole("link").first().click();
+  await page.getByRole("table", { name: "Suggestions of this run" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+});
 await step("change password page", async () => {
   await page.goto(base + "/change-password");
   await page.getByRole("button", { name: "Change password" }).waitFor();

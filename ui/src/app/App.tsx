@@ -8,6 +8,8 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ChangePasswordPage } from "../pages/ChangePasswordPage";
 import { AdminPage } from "../pages/AdminPage";
 import { AiEvidencePage } from "../pages/AiEvidencePage";
+import { AiRunDetailPage } from "../pages/AiRunDetailPage";
+import { AiRunsPage } from "../pages/AiRunsPage";
 import { CoveragePage } from "../pages/CoveragePage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { ImpactsPage } from "../pages/ImpactsPage";
@@ -35,6 +37,8 @@ export const PAGE_ROUTES: { path: string; guide: GuideId; element: React.ReactNo
   { path: "/mappings/:id", guide: "mappingDetail", element: <MappingDetailPage /> },
   { path: "/coverage", guide: "coverage", element: <CoveragePage /> },
   { path: "/impacts", guide: "impacts", element: <ImpactsPage /> },
+  { path: "/ai-runs", guide: "aiRuns", element: <AiRunsPage /> },
+  { path: "/ai-runs/:id", guide: "aiRunDetail", element: <AiRunDetailPage /> },
   { path: "/ai-evidence", guide: "aiEvidence", element: <AiEvidencePage /> },
   { path: "/admin", guide: "admin", element: <AdminPage /> },
 ];

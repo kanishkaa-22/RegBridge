@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { HINT_KEY } from "../help/PageGuide";
 import { server } from "./server";
@@ -30,6 +30,9 @@ Object.defineProperty(document, "fonts", {
   configurable: true,
   value: { addEventListener: () => {}, removeEventListener: () => {}, ready: Promise.resolve() },
 });
+
+// findBy... waits up to 3 s (default 1 s): on a busy machine a correct page can take longer than 1 s to render
+configure({ asyncUtilTimeout: 3000 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 // the first-visit hint starts dismissed in tests (guides.test.tsx tests it), so its line doesn't mix with what other

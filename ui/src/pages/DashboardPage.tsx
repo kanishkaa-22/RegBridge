@@ -1,28 +1,13 @@
 import { Anchor, Badge, Box, Card, Group, Loader, Progress, Stack, Table, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { $api, fetchClient } from "../api/client";
-import { totalsByModelVersion, type RunSummary } from "../ai/byModel";
+import { $api } from "../api/client";
+import { ALL_RUNS_KEY, allRuns, totalsByModelVersion } from "../ai/byModel";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { dashboardExample, shareText } from "../help/pageGuides";
-
-/** Every run (100 per request), for the AI card. */
-async function allRuns(): Promise<RunSummary[]> {
-  const runs: RunSummary[] = [];
-  for (let page = 0; ; page++) {
-    const { data, error } = await fetchClient.GET("/api/suggestion-runs", { params: { query: { page, size: 100 } } });
-    if (error || !data) {
-      throw error ?? new Error("no runs");
-    }
-    runs.push(...data.items);
-    if (!data.hasNext) {
-      return runs;
-    }
-  }
-}
 
 const percent = (part: number, total: number) => (total > 0 ? (part / total) * 100 : 0);
 
@@ -126,7 +111,7 @@ function ImpactCard() {
 }
 
 function AiCard() {
-  const runs = useQuery({ queryKey: ["get", "/api/suggestion-runs", "all"], queryFn: allRuns });
+  const runs = useQuery({ queryKey: ALL_RUNS_KEY, queryFn: allRuns });
   const totals = runs.data ? totalsByModelVersion(runs.data) : [];
   const pending = totals.reduce((sum, row) => sum + row.pending, 0);
   return (
@@ -173,7 +158,10 @@ function AiCard() {
           <Text size="xs" c="dimmed">
             From the runs' current status. A first look only: the AI is evaluated on the random audit sample.
           </Text>
-          <Anchor component={Link} to="/ai-evidence" size="sm">How we know the learning helps</Anchor>
+          <Group gap="md">
+            <Anchor component={Link} to="/ai-runs" size="sm">Every run, per model version</Anchor>
+            <Anchor component={Link} to="/ai-evidence" size="sm">How we know the learning helps</Anchor>
+          </Group>
         </Stack>
       ) : !runs.error && <Loader size="sm" aria-label="Loading" />}
     </Card>
