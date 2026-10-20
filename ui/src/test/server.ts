@@ -5,11 +5,17 @@ import adminApiKeys from "./fixtures/admin-api-keys.json";
 import adminServiceAccounts from "./fixtures/admin-service-accounts.json";
 import adminUserHistory from "./fixtures/admin-user-history.json";
 import adminUsers from "./fixtures/admin-users.json";
+import applicability from "./fixtures/applicability.json";
+import applicabilityHistory from "./fixtures/applicability-history.json";
 import coverageCells from "./fixtures/coverage-cells.json";
 import coverageSummary from "./fixtures/coverage-summary.json";
 import impacts from "./fixtures/impacts.json";
 import impactsSummary from "./fixtures/impacts-summary.json";
 import mappingsPending from "./fixtures/mappings-pending.json";
+import products from "./fixtures/products.json";
+import regulations from "./fixtures/regulations.json";
+import requirementReworded from "./fixtures/requirement-reworded.json";
+import requirements from "./fixtures/requirements.json";
 import suggestionRunDetail from "./fixtures/suggestion-run-detail.json";
 import suggestionRuns from "./fixtures/suggestion-runs.json";
 
@@ -65,6 +71,20 @@ export const defaultHandlers = [
   http.get("/api/coverage", () => HttpResponse.json(coverageCells)),
   http.get("/api/impacts/summary", () => HttpResponse.json(impactsSummary)),
   http.get("/api/impacts", () => HttpResponse.json(impacts)),
+  http.get("/api/products", () => HttpResponse.json(products)),
+  http.get("/api/regulations", () => HttpResponse.json(regulations)),
+  http.get("/api/requirements", () => HttpResponse.json(requirements)),
+  http.get("/api/requirements/:id", () => HttpResponse.json(requirementReworded)),
+  // the applicability list filtered like the server does (requirement, product, status)
+  http.get("/api/applicability", ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const items = applicability.items.filter((d) =>
+      (!query.get("requirementId") || d.requirement.id === query.get("requirementId"))
+      && (!query.get("productId") || d.product.id === query.get("productId"))
+      && (!query.get("status") || d.status === query.get("status")));
+    return HttpResponse.json({ ...applicability, items, totalItems: items.length, totalPages: items.length ? 1 : 0 });
+  }),
+  http.get("/api/applicability/:id/history", () => HttpResponse.json(applicabilityHistory)),
   http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
   http.get("/api/suggestion-runs/:id", () => HttpResponse.json(suggestionRunDetail)),
   http.get("/api/mappings", ({ request }) => {

@@ -1,0 +1,142 @@
+{
+  "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+  "section": "Regulation 11(3)",
+  "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+  "source": "SYN-IRA (Protection of Policyholders' Interests) Regulations, 2025 [FICTITIOUS]",
+  "url": "https://regulator.example.invalid/regulations/2025/ppi-regulations.pdf#page=7",
+  "retrievalDate": "2026-02-03T04:10:00Z",
+  "current": true,
+  "supersedesId": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+  "synthetic": true,
+  "regulation": {
+    "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+    "citation": "SYN-IRA/REG/2025/03",
+    "title": "SYN-IRA (Protection of Policyholders' Interests) Regulations, 2025 [FICTITIOUS]",
+    "docType": "regulations",
+    "regulatorCode": "SYN-IRA",
+    "synthetic": true
+  },
+  "versions": [
+    {
+      "id": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+      "section": "Regulation 11(3)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+      "current": false,
+      "supersedesId": null,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "synthetic": true,
+      "changesFromPrevious": []
+    },
+    {
+      "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+      "section": "Regulation 11(3)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+      "current": true,
+      "supersedesId": "02f774cc-fed7-5e96-9552-46fbef0c9a68",
+      "retrievalDate": "2026-02-03T04:10:00Z",
+      "synthetic": true,
+      "changesFromPrevious": [
+        {
+          "op": "equal",
+          "text": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within "
+        },
+        {
+          "op": "delete",
+          "text": "fifteen"
+        },
+        {
+          "op": "insert",
+          "text": "fourteen"
+        },
+        {
+          "op": "equal",
+          "text": " days of its receipt"
+        },
+        {
+          "op": "insert",
+          "text": " and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available"
+        },
+        {
+          "op": "equal",
+          "text": "."
+        }
+      ]
+    }
+  ],
+  "mappings": [
+    {
+      "id": "e4607df3-09a2-53a1-b6f1-cc499ef9c094",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.83,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 11(3)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "current": true
+      },
+      "artifact": {
+        "id": "3e67b74d-deef-53f5-acab-a6800aa094cb",
+        "productCode": "SYN-CVP",
+        "type": "guideline",
+        "code": "CVP-G02",
+        "version": 1,
+        "title": "Grievance Redressal Procedure - Motor"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CVP-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": [],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    },
+    {
+      "id": "1c81ca74-bc64-520e-98ef-88edd82af1c1",
+      "status": "pending",
+      "origin": "ai_suggested",
+      "confidence": 0.72,
+      "reviewerName": null,
+      "reviewedAt": null,
+      "comment": null,
+      "requirement": {
+        "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+        "regulationCitation": "SYN-IRA/REG/2025/03",
+        "section": "Regulation 11(3)",
+        "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "current": true
+      },
+      "artifact": {
+        "id": "48d3758e-658d-5bbb-a593-1fddc99e5b19",
+        "productCode": "SYN-CGL",
+        "type": "guideline",
+        "code": "CGL-G02",
+        "version": 1,
+        "title": "Grievance Redressal Procedure - Liability"
+      },
+      "synthetic": true,
+      "createdByName": "Synthetic AI service",
+      "createdById": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
+      "note": null,
+      "carriedForwardFrom": null,
+      "rationale": "[FICTITIOUS RATIONALE] CGL-G02 v1 appears to address the grievance resolve requirement.",
+      "flags": [
+        "number_mismatch: 15 days vs 14 days"
+      ],
+      "suggestion": {
+        "runId": "1c963ffd-35d6-5461-98de-c637a4eaa5c2",
+        "model": "synthetic-mapper",
+        "modelVersion": "0.1"
+      }
+    }
+  ]
+}

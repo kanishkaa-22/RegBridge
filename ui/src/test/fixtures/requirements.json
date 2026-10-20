@@ -1,0 +1,124 @@
+{
+  "items": [
+    {
+      "id": "8735a6c7-4209-5dba-b05d-273f8edc82b1",
+      "regulationId": "14484661-f3ed-5fc6-ac35-702544baea0e",
+      "regulationCitation": "SYN-IRA/NL/CIR/MOT/2025/77",
+      "section": "Para 3.2",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every insurer issuing a motor insurance policy shall issue a certificate of insurance in the specified form stating the registration details of the vehicle, the period of cover and the third-party liability cover required by law, and no policy shall be issued that excludes such third-party liability cover.",
+      "current": true,
+      "retrievalDate": "2025-08-04T05:50:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "da5aa3fc-29d6-5188-891a-96807b182978",
+      "regulationId": "088757cf-ba79-547e-8377-52f2e3356bd5",
+      "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
+      "section": "Para 4.1",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+      "current": true,
+      "retrievalDate": "2025-06-12T08:35:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "fb93a3dc-7252-5569-815c-43b75697dee7",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 11(1)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall acknowledge every grievance within three days of its receipt, stating the name and designation of the officer who will deal with it.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "87f86f8d-d329-5507-b51e-403e6c048810",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 11(3)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+      "current": true,
+      "retrievalDate": "2026-02-03T04:10:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "05eb9a43-33da-5fde-887f-4e29250ef4f8",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 14(2)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim, and the surveyor shall submit the report within fifteen days of appointment.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "68c002f9-0a06-5b08-a0fe-585e47fbfd1e",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 14(5)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within thirty days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "8471a2af-fd04-5410-b3c7-c9e2caa6eb00",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 17(1)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "6b756b94-7706-5f27-9b46-9e6b8c872547",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 6(1)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every policyholder of a general insurance policy with a term of one year or more, other than a motor insurance policy, shall have a free-look period of fifteen days from the date of receipt of the policy document to review its terms and conditions and to return it if they are not acceptable. On such return, the insurer shall refund the premium within seven days, after deducting only the proportionate risk premium for the period on cover and the stamp duty charges.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "c8bf5f6f-13e5-5ea9-90be-0d294a933f10",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 8(2)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    },
+    {
+      "id": "82ce36e3-586f-5f7f-9df5-4ddc80ed37f3",
+      "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "regulationCitation": "SYN-IRA/REG/2025/03",
+      "section": "Regulation 8(4)",
+      "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The policy schedule shall state the premium payable separately for each section of cover, and shall show separately the goods and services tax and the stamp duty, if any, charged on the policy.",
+      "current": true,
+      "retrievalDate": "2025-04-02T04:45:00Z",
+      "rank": null,
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 10,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "citation,asc",
+    "section,asc",
+    "id,asc"
+  ]
+}

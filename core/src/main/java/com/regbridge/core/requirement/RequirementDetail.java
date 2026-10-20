@@ -4,12 +4,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.regbridge.core.impact.WordDiff;
 import com.regbridge.core.mapping.MappingQueueItem;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * GET /api/requirements/{id}: the full verbatim text, its regulation, the version history
- * (supersedes chain, oldest first, including this version) and the mappings pointing to it.
+ * (supersedes chain, oldest first, including this version, each with its word diff from the previous one) and the
+ * mappings pointing to it.
  */
 public record RequirementDetail(
 		UUID id,
@@ -30,9 +32,20 @@ public record RequirementDetail(
 			boolean synthetic) {
 	}
 
-	/** One version in the supersedes chain; each keeps its own verbatim text. */
+	/**
+	 * One version in the supersedes chain; each keeps its own verbatim text.
+	 *
+	 * @param changesFromPrevious the word diff from the previous version's text to this one (the same segments as a
+	 *                            change impact's wording diff); empty for the first version, which has no previous
+	 *                            one (a new version exists only when the wording changed)
+	 */
 	@Schema(name = "RequirementDetailVersion")
 	public record Version(UUID id, String section, String verbatimText, boolean current, UUID supersedesId,
-			Instant retrievalDate, boolean synthetic) {
+			Instant retrievalDate, boolean synthetic, List<WordDiff.Segment> changesFromPrevious) {
+
+		Version withChangesFrom(Version previous) {
+			return new Version(id, section, verbatimText, current, supersedesId, retrievalDate, synthetic,
+					WordDiff.diff(previous.verbatimText(), verbatimText));
+		}
 	}
 }

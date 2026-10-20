@@ -1990,6 +1990,7 @@ export interface components {
             title: string | null;
         };
         RequirementDetailVersion: {
+            changesFromPrevious: components["schemas"]["Segment"][];
             current: boolean;
             /** Format: uuid */
             id: string;

@@ -21,8 +21,9 @@ export function invalidateAdmin(queryClient: ReturnType<typeof useQueryClient>) 
 }
 
 /**
- * Every admin action goes through one of these: it says what will happen, and nothing happens until the confirm
- * button is pressed. Errors (last active admin, yourself, ...) stay in the dialog, explained by ProblemAlert.
+ * Every administration and applicability action goes through one of these: it says what will happen, and nothing
+ * happens until the confirm button is pressed. Errors (last active admin, yourself, maker-checker, ...) stay in the
+ * dialog, explained by ProblemAlert.
  * The request runs here, not through a cached mutation, so an answer that carries a secret is never kept in a cache.
  */
 export function ConfirmDialog({ opened, title, children, confirmLabel, color = "blue", disabled = false, onConfirm, onClose }: {

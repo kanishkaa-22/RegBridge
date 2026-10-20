@@ -16,6 +16,8 @@ import { ImpactsPage } from "../pages/ImpactsPage";
 import { LoginPage } from "../pages/LoginPage";
 import { MappingDetailPage } from "../pages/MappingDetailPage";
 import { QueuePage } from "../pages/QueuePage";
+import { RequirementDetailPage } from "../pages/RequirementDetailPage";
+import { RequirementsPage } from "../pages/RequirementsPage";
 import { Layout } from "./Layout";
 import { theme } from "./theme";
 import type { GuideId } from "../help/pageGuides";
@@ -35,6 +37,8 @@ export const PAGE_ROUTES: { path: string; guide: GuideId; element: React.ReactNo
   { path: "/", guide: "dashboard", element: <DashboardPage /> },
   { path: "/queue", guide: "queue", element: <QueuePage /> },
   { path: "/mappings/:id", guide: "mappingDetail", element: <MappingDetailPage /> },
+  { path: "/requirements", guide: "requirements", element: <RequirementsPage /> },
+  { path: "/requirements/:id", guide: "requirementDetail", element: <RequirementDetailPage /> },
   { path: "/coverage", guide: "coverage", element: <CoveragePage /> },
   { path: "/impacts", guide: "impacts", element: <ImpactsPage /> },
   { path: "/ai-runs", guide: "aiRuns", element: <AiRunsPage /> },

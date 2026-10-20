@@ -14,6 +14,8 @@ type CoverageCell = components["schemas"]["CoverageCell"];
 type ImpactItem = components["schemas"]["ImpactItem"];
 type UserItem = components["schemas"]["UserAdminItem"];
 type RunSummary = components["schemas"]["SuggestionRunSummary"];
+type RequirementItem = components["schemas"]["RequirementListItem"];
+type RequirementDetail = components["schemas"]["RequirementDetail"];
 
 export type EntryKind =
   | "column" | "line" | "badge" | "colour" | "icon" | "filter" | "sort" | "button" | "field" | "section" | "metric";
@@ -192,6 +194,26 @@ const DECISION_BADGE: GuideEntry = {
   text: "The reviewer's decision: approved (green) or rejected (red). " + RULES.approved + " Decisions are final; to change one, a new version must be decided.",
 };
 
+/** The applicability panel: the requirement detail and the coverage cell dialog show it (ApplicabilityPanel). */
+const APPLICABILITY_ENTRIES: GuideEntry[] = [
+  { term: "Product", kind: "column", short: "The product the decision is about. SYN- marks a fictitious demo product.", text: "The product this requirement is or isn't applicable to. " + PRODUCT },
+  { term: "Applicability", kind: "column", short: "Whether this requirement applies to the product: assumed, proposal pending, or confirmed not applicable.", text: "Every requirement is assumed to apply to every product until two reviewers decide otherwise. " + RULES.notApplicable + " A decision belongs to one wording: new wording is assumed to apply until reassessed." },
+  { term: "Applicability badge", kind: "badge", short: "applies (assumed), proposal pending, or not applicable (confirmed).", text: "applies (assumed, blue): nobody has decided otherwise. proposal pending (yellow): a reviewer proposed not applicable; a second reviewer must confirm it. not applicable (grey): confirmed by a second reviewer; it wins over any mapping status in coverage." },
+  { term: "Withdrawal pending", kind: "badge", short: "Someone proposed to withdraw the confirmed decision; it still counts until a second reviewer confirms the withdrawal.", text: "A confirmed not-applicable decision can't be changed (decisions are final); withdrawing it is a new record with its own maker-checker. Until a different reviewer confirms the withdrawal, the decision still counts." },
+  { term: "Applicability actions", kind: "column", short: "Propose not applicable, confirm or reject a pending record, or withdraw a confirmed decision.", text: "Reviewers only. Propose not applicable (reason required; current wording only). Confirm or reject a pending proposal or withdrawal (never your own: maker-checker; a rejection needs a reason). Withdraw a confirmed decision (reason required; a second reviewer confirms)." },
+  { term: "Propose not applicable", kind: "button", short: "Start a not-applicable decision; a second reviewer must confirm it.", text: "Proposes that this wording of the requirement does not apply to the product, with a reason. Nothing changes until a different reviewer confirms it. " + RULES.notApplicable },
+  { term: "Confirm", kind: "button", short: "As the second reviewer, make the proposal (or withdrawal) final.", text: "Confirms a pending proposal or withdrawal: never your own (maker-checker), comment optional. A confirmed not-applicable decision makes the coverage cell not applicable." },
+  { term: "Reject", kind: "button", short: "As the second reviewer, turn the proposal (or withdrawal) down, with a reason.", text: "Rejects a pending proposal or withdrawal, with a reason (required). The pair can be proposed again later." },
+  { term: "Withdraw", kind: "button", short: "Propose to end a confirmed not-applicable decision; a second reviewer must confirm.", text: "Creates a pending withdrawal record (reason required); the decision keeps counting until a different reviewer confirms the withdrawal." },
+  { term: "Record", kind: "column", short: "One decision record: a not-applicable proposal or a withdrawal, for one product.", text: "Every applicability record of this requirement, oldest first: not-applicable proposals and withdrawals, whatever became of them. Records are never changed after their decision; a later record (a withdrawal, a new proposal) takes over." },
+  { term: "Record status", kind: "column", short: "pending, confirmed or rejected.", text: "pending: waits for a second reviewer. confirmed / rejected: decided, final." },
+  { term: "Record status badge", kind: "badge", short: "pending (yellow), confirmed (green) or rejected (red).", text: "pending (yellow), confirmed (green) or rejected (red); decided records are final." },
+  { term: "Reason", kind: "column", short: "Why the proposer thinks the requirement does not apply (or why to withdraw).", text: "The proposer's reason, required for every proposal and withdrawal; it goes into the audit trail." },
+  { term: "Proposed", kind: "column", short: "Who proposed it and when.", text: "The reviewer who proposed the record and the date (India time)." },
+  { term: "Reviewed", kind: "column", short: "Who confirmed or rejected it and when, with their comment.", text: "The second reviewer who confirmed or rejected the record, the date and their comment; - while pending." },
+  { term: "History", kind: "button", short: "Every change to this record from the audit log.", text: "Every change to the decision record from the audit log, oldest first, with who and when." },
+];
+
 // ---------------- the pages ----------------
 
 export const PAGE_GUIDES = {
@@ -252,6 +274,12 @@ export const PAGE_GUIDES = {
       DECISION_BADGE,
       { term: "Audit sample", kind: "filter", short: "Pending AI suggestions in the random audit sample. Decide all of them first.", text: "Pending AI suggestions in the random 20% audit sample. Decide all of them, whatever they look like: the AI is evaluated on exactly these, so skipping hard ones would bias its evaluation. The queue opens here when it has items." },
       { term: "All pending", kind: "filter", short: "Every mapping waiting for a decision.", text: "Every mapping waiting for a decision." },
+      { term: "Pending applicability proposals", kind: "filter", short: "Not-applicable proposals and withdrawals waiting for a second reviewer.", text: "Every pending applicability record (a not-applicable proposal or a withdrawal), oldest first. " + RULES.notApplicable + " Confirm or reject here, or open the requirement (the record is marked there)." },
+      { term: "Proposal", kind: "column", short: "What is proposed: not applicable, or withdrawing a confirmed not-applicable decision.", text: "not applicable: this requirement wording does not apply to the product. withdrawal: end a confirmed not-applicable decision." },
+      { term: "Proposal badge", kind: "badge", short: "not applicable (grey) or withdrawal (orange).", text: "not applicable (grey): a proposal that the requirement does not apply. withdrawal (orange): a proposal to end a confirmed not-applicable decision." },
+      { term: "Product", kind: "column", short: "The product the proposal is about.", text: "The product the proposal is about. " + PRODUCT },
+      { term: "Reason", kind: "column", short: "The proposer's reason.", text: "Why the proposer thinks the requirement does not apply (or why the decision should be withdrawn)." },
+      { term: "Proposed", kind: "column", short: "Who proposed it and when.", text: "The reviewer who proposed it and the date (India time). You can't decide your own proposals (maker-checker)." },
       { term: "Approved / Rejected", kind: "filter", short: "Decided mappings. Decisions are final.", text: "Decided mappings (decisions are final)." },
       { term: "Counts on the tabs", kind: "badge", short: "How many mappings each tab holds.", text: "How many mappings each tab holds." },
       { term: "Oldest first", kind: "sort", short: "In the order they were proposed.", text: "In the order they were proposed." },
@@ -313,6 +341,7 @@ export const PAGE_GUIDES = {
       { term: "Warning icon", kind: "icon", short: "Confirmed not applicable, yet approved mappings exist. One of the two decisions needs another look.", text: "An orange triangle on a not-applicable cell: approved mappings exist although the pair was confirmed not applicable. One of the two decisions needs another look." },
       { term: "As of", kind: "filter", short: "The date the matrix is computed for; default today in India.", text: "The date the matrix is computed for (default: today in India). It selects which artifact versions and regulations are in force; applicability decisions always reflect current knowledge." },
       { term: "Summary badges", kind: "badge", short: "How many cells have each status, out of all requirement x product cells.", text: "How many cells have each status, out of all requirement x product cells (the total is shown next to them)." },
+      ...APPLICABILITY_ENTRIES,
       { term: "Cell panel", kind: "section", short: "Click a cell for its status, reason, mappings by status and covering artifacts.", text: "Click a cell for its details: the status and reason, for not-applicable cells the confirmed reason and what the cell would be if it applied, the number of mappings by status, the artifacts that cover it, and the last rejection with its comment." },
     ],
     todo: [
@@ -526,6 +555,61 @@ export const PAGE_GUIDES = {
     ],
     fallbackExample: "The run of synthetic-mapper 0.1 submitted 28 suggestions, created 28 and skipped none; 18 are still pending, 9 approved and 1 rejected.",
   },
+  requirements: {
+    title: "Requirements",
+    answers: "Which regulatory requirements does RegBridge hold, and what exactly do they say?",
+    entries: [
+      { term: "Section", kind: "column", short: "The section of the regulation; opens the requirement.", text: SECTION + " Click it for the full text, every earlier wording, the applicability per product and the mappings." },
+      { term: "Superseded badge", kind: "badge", short: "This wording has been replaced by newer wording.", text: "This is an older wording of the section, kept unchanged for the record (requirement text is never altered; new wording is a new row). Shown when superseded wording is included." },
+      { term: "Regulation", kind: "column", short: "The regulation or circular the requirement belongs to, by citation.", text: "The regulation or circular, by its citation. " + CITATION.text },
+      { term: "Citation", kind: "line", ...CITATION },
+      { term: "Verbatim text", kind: "column", short: "The start of the requirement exactly as published, never edited.", text: "The requirement's text exactly as the regulator published it (the English version for bilingual IRDAI documents); the detail page has all of it." },
+      { term: "Retrieved", kind: "column", short: "When this wording was retrieved from its source.", text: "When this wording was retrieved from the regulator's source (India time)." },
+      { term: "Search the verbatim text", kind: "filter", short: "Keyword search in the requirements' text, best matches first.", text: "Searches the verbatim text for the words you type (stemmed, so 'claims' finds 'claim'), best matches first." },
+      { term: "Regulation filter", kind: "filter", short: "Only the requirements of one regulation.", text: "Show only the requirements of one regulation." },
+      { term: "Include superseded wording", kind: "filter", short: "Also list older wordings that have been replaced.", text: "Off (default): current wording only. On: older wordings too, marked superseded." },
+    ],
+    todo: [
+      "Search for a topic (e.g. grievance, cancellation) to find the requirements on it.",
+      "Open a requirement to see what changed between its wordings and whether it applies to each product.",
+    ],
+    related: [
+      { to: "/coverage", label: "Coverage matrix" },
+      { to: "/impacts", label: "Change impacts" },
+      { to: "/queue?view=applicability", label: "Pending applicability proposals" },
+    ],
+    fallbackExample: "Regulation 11(3) of SYN-IRA/REG/2025/03 requires grievances to be resolved within fourteen days; an older wording said fifteen.",
+  },
+
+  requirementDetail: {
+    title: "Requirement",
+    answers: "What exactly does this requirement say, how did its wording change, does it apply to each product, and which artifacts are mapped to it?",
+    entries: [
+      { term: "Superseded badge", kind: "badge", short: "This wording has been replaced by newer wording.", text: "This wording has been replaced; it is kept unchanged for the record. Decisions on it (approved mappings, not-applicable decisions) appear among the change impacts." },
+      { term: "Citation", kind: "line", ...CITATION },
+      { term: "Verbatim text", kind: "section", short: "The requirement exactly as published, never edited.", text: "The requirement's text exactly as the regulator published it (the English version of a bilingual IRDAI document). It is never edited: changed wording is stored as a new version." },
+      { term: "Source", kind: "line", short: "Where the text was retrieved from, and when.", text: "The source document and its address, and the date the text was retrieved." },
+      { term: "Version history", kind: "section", short: "Every wording of this section, oldest first, with what changed each time.", text: "Every wording of this section, oldest first: the first in full, each later one as a word diff from the one before (struck through in red = removed, underlined in green = added). Opening an older wording shows its own applicability and mappings." },
+      { term: "Current badge", kind: "badge", short: "The wording in force now.", text: "The newest wording, the one decisions and suggestions are about now." },
+      ...APPLICABILITY_ENTRIES,
+      { term: "Artifact", kind: "column", short: "The artifact mapped to this wording; opens the mapping.", text: ARTIFACT_CODE.text + " Click it for the mapping's detail." },
+      { term: "Mapping status", kind: "column", short: "pending, approved or rejected.", text: "The mapping's status: pending (waiting for a reviewer), approved or rejected (final). " + RULES.approved },
+      { term: "Mapping status badge", kind: "badge", short: "pending (yellow), approved (green) or rejected (red).", text: "pending (yellow), approved (green) or rejected (red). " + RULES.approved },
+      { term: "Flags", kind: "column", short: "Warnings from the AI: conflict, audit sample, scope, exploration or a note.", text: FLAGS_TEXT },
+      ...FLAG_ENTRIES,
+    ],
+    todo: [
+      "Read the version history before carrying a decision forward: did the obligation change?",
+      RULES.notApplicable,
+      "A pending proposal you didn't make: confirm or reject it (a rejection needs a reason).",
+    ],
+    related: [
+      { to: "/requirements", label: "Requirements" },
+      { to: "/coverage", label: "Coverage matrix" },
+      { to: "/queue?view=applicability", label: "Pending applicability proposals" },
+    ],
+    fallbackExample: "Regulation 11(3) was reworded once (fifteen days became fourteen); it is confirmed not applicable to no product, and two artifacts are mapped to the current wording.",
+  },
 } satisfies Record<string, PageGuide>;
 
 export type GuideId = keyof typeof PAGE_GUIDES;
@@ -663,4 +747,25 @@ export function aiRunDetailExample(run: RunSummary | null | undefined): string {
     + `${run.counts?.created ?? 0} and skipped ${run.counts?.skipped ?? 0}${skipped ? ` (${skipped})` : ""}; `
     + `${run.decided?.pending ?? 0} are still pending, ${run.decided?.approved ?? 0} approved and `
     + `${run.decided?.rejected ?? 0} rejected.`;
+}
+
+/** From the first requirement listed (and the search, if any). */
+export function requirementsExample(item: RequirementItem | undefined, q: string): string {
+  if (!item) {
+    return PAGE_GUIDES.requirements.fallbackExample;
+  }
+  const text = (item.verbatimText ?? "").slice(0, 120);
+  return `${q ? `Searching for "${q}", the best match is ` : "The first requirement is "}${item.section} of `
+    + `${item.regulationCitation}${item.current ? "" : " (an older, superseded wording)"}: "${text}${text.length === 120 ? "..." : ""}"`;
+}
+
+/** From the requirement itself. */
+export function requirementDetailExample(requirement: RequirementDetail | undefined): string {
+  if (!requirement) {
+    return PAGE_GUIDES.requirementDetail.fallbackExample;
+  }
+  const versions = requirement.versions.length;
+  return `${requirement.section} of ${requirement.regulation?.citation ?? "its regulation"} has `
+    + `${versions === 1 ? "one wording" : `${versions} wordings; this is ${requirement.current ? "the current one" : "an older one"}`}`
+    + `, and ${requirement.mappings.length} mapping(s) point to this wording.`;
 }

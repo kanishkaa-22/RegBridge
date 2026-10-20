@@ -85,7 +85,8 @@ describe("coverage matrix", () => {
       .not.toHaveLength(0);
     await userEvent.setup().click(button);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(notApplicable.applicabilityDecision!.reason!)).toBeInTheDocument();
+    // the reason in the cell's summary, and again in the pair's decision records (applicability panel)
+    expect(await within(dialog).findAllByText(notApplicable.applicabilityDecision!.reason!)).toHaveLength(2);
     expect(within(dialog).getByText(/If it applied, it would be: Uncovered/)).toBeInTheDocument();
   });
 

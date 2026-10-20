@@ -8,6 +8,7 @@ import { FirstVisitHint, GuideProvider } from "../help/PageGuide";
 const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/", label: "Dashboard" },
   { to: "/queue", label: "Review queue" },
+  { to: "/requirements", label: "Requirements" },
   { to: "/coverage", label: "Coverage" },
   { to: "/impacts", label: "Change impacts" },
   { to: "/ai-runs", label: "AI runs" },

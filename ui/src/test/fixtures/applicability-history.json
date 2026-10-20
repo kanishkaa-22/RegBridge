@@ -1,0 +1,79 @@
+{
+  "decisionId": "4515fe95-b980-597d-92d4-667d65deb5e4",
+  "events": [
+    {
+      "auditId": 3446,
+      "action": "INSERT",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
+        "name": "Synthetic Reviewer A"
+      },
+      "summary": "Proposed as not applicable by Synthetic Reviewer A: “Regulation 6(1) excludes motor insurance policies from the free-look period; SYN-CVP is a motor policy.”",
+      "changes": [
+        {
+          "field": "created_by",
+          "old": null,
+          "new": "17708d35-ebe2-5b24-afac-8dc575a1db47"
+        },
+        {
+          "field": "is_synthetic",
+          "old": null,
+          "new": true
+        },
+        {
+          "field": "kind",
+          "old": null,
+          "new": "not_applicable"
+        },
+        {
+          "field": "product_id",
+          "old": null,
+          "new": "4e59ccc7-63de-5332-8a01-9a0502c10f2d"
+        },
+        {
+          "field": "reason",
+          "old": null,
+          "new": "Regulation 6(1) excludes motor insurance policies from the free-look period; SYN-CVP is a motor policy."
+        },
+        {
+          "field": "requirement_id",
+          "old": null,
+          "new": "6b756b94-7706-5f27-9b46-9e6b8c872547"
+        },
+        {
+          "field": "status",
+          "old": null,
+          "new": "pending"
+        }
+      ]
+    },
+    {
+      "auditId": 3447,
+      "action": "UPDATE",
+      "at": "2026-10-17T17:15:07.178603Z",
+      "actor": {
+        "id": "62437ca3-149a-5837-bfa8-6b09250b5cd8",
+        "name": "Synthetic Reviewer B"
+      },
+      "summary": "Confirmed by Synthetic Reviewer B without a comment.",
+      "changes": [
+        {
+          "field": "reviewed_at",
+          "old": null,
+          "new": "2026-09-22T11:00:00+05:30"
+        },
+        {
+          "field": "reviewer_id",
+          "old": null,
+          "new": "62437ca3-149a-5837-bfa8-6b09250b5cd8"
+        },
+        {
+          "field": "status",
+          "old": "pending",
+          "new": "confirmed"
+        }
+      ]
+    }
+  ]
+}

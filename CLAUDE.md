@@ -318,6 +318,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   imported into the build; Vite may read only that folder outside ui/), marked synthetic, drawn by src/ai/report.ts:
   a small renderer for exactly the report's Markdown (headings, paragraphs, tables, details, bold, code, italic) that
   produces React elements, never HTML.
+- Requirements (/requirements): browse (current wording by default, "include superseded"), regulation filter, keyword
+  search (ranked); all in the address. Requirement detail (/requirements/{id}): verbatim text with source and
+  retrieval, the version history (oldest first; each later wording as a word diff from the one before, from
+  RequirementDetail.Version.changesFromPrevious, computed by the backend's WordDiff), the applicability panel, and the
+  mappings to this wording. ?decision= marks a decision record.
+- Applicability panel (ApplicabilityPanel; on the requirement detail for every product and in the coverage cell
+  dialog for its pair): per product applies (assumed) / proposal pending / not applicable (confirmed) and a pending
+  withdrawal; propose (reason required; current wording only), confirm or reject a pending record (never one's own:
+  ReasonButton; a rejection needs a reason), withdraw a confirmed decision (a new record, its own maker-checker), and
+  every decision record with its history. The review queue has a "Pending applicability proposals" tab (pending only,
+  oldest first, no filters; links to the requirement with ?decision=). Shared dialogs: src/components/dialogs.tsx.
 - AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
   counts, synthetic labelled; from every run via the shared ALL_RUNS_KEY cache entry) and the paged run list (model and
   version filters and sort in the address; a version link encodes "+", which a raw address would read as a space).
@@ -504,6 +515,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- UI step U5a: requirements browse / search and detail with version history (word diffs from the backend:
+  RequirementDetail.Version.changesFromPrevious), applicability panel (requirement detail, coverage cell) and the
+  queue's "Pending applicability proposals" tab
 - UI step U5c: AI runs per model version and per run (/ai-runs, /ai-runs/{id})
 - UI step U4: end-to-end smoke test (npm run e2e, above); administration page (users, service accounts and API keys), change-password polish; backend GET
   /api/admin/users/{id}/history (admins; UserHistoryService wording created / role changed / deactivated /

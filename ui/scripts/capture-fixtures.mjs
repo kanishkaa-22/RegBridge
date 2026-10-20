@@ -72,6 +72,20 @@ if (runs.items[0]) {
   save("suggestion-run-detail", await call("GET", `/api/suggestion-runs/${runs.items[0].id}`));
 }
 save("products", await call("GET", "/api/products?size=100"));
+// requirements and applicability: the list, a reworded requirement (two wordings: the seed's 11(3)), regulations
+const requirements = await call("GET", "/api/requirements?size=100&sort=citation,asc&sort=section,asc");
+save("requirements", requirements);
+const allWordings = await call("GET", "/api/requirements?current=false&size=100");
+const reworded = allWordings.items.find((r) => !r.current);
+const newest = requirements.items.find((r) => r.regulationId === reworded?.regulationId && r.section === reworded?.section)
+  ?? requirements.items[0];
+save("requirement-reworded", await call("GET", `/api/requirements/${newest.id}`));
+save("regulations", await call("GET", "/api/regulations?size=100&sort=citation,asc"));
+const applicability = await call("GET", "/api/applicability?size=100&sort=createdAt,asc");
+save("applicability", applicability);
+if (applicability.items[0]) {
+  save("applicability-history", await call("GET", `/api/applicability/${applicability.items[0].id}/history`));
+}
 await call("POST", "/api/auth/logout");
 
 // administration: the seed's users (incl. inactive Reviewer C and the AI service account), the keys, a history

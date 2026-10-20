@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "14484661-f3ed-5fc6-ac35-702544baea0e",
+      "citation": "SYN-IRA/NL/CIR/MOT/2025/77",
+      "title": "Master Circular on Motor Insurance [FICTITIOUS]",
+      "docType": "master_circular",
+      "publishedDate": "2025-08-01",
+      "effectiveDate": "2025-09-01",
+      "repealedDate": null,
+      "regulatorCode": "SYN-IRA",
+      "currentRequirementCount": 1,
+      "synthetic": true
+    },
+    {
+      "id": "088757cf-ba79-547e-8377-52f2e3356bd5",
+      "citation": "SYN-IRA/PFD/CIR/2025/41",
+      "title": "Master Circular on Product Filing for General Insurance Products [FICTITIOUS]",
+      "docType": "master_circular",
+      "publishedDate": "2025-06-10",
+      "effectiveDate": "2025-07-01",
+      "repealedDate": null,
+      "regulatorCode": "SYN-IRA",
+      "currentRequirementCount": 1,
+      "synthetic": true
+    },
+    {
+      "id": "43c93915-b842-5a47-9e3d-bba5be953471",
+      "citation": "SYN-IRA/REG/2025/03",
+      "title": "SYN-IRA (Protection of Policyholders' Interests) Regulations, 2025 [FICTITIOUS]",
+      "docType": "regulations",
+      "publishedDate": "2025-03-15",
+      "effectiveDate": "2025-04-01",
+      "repealedDate": null,
+      "regulatorCode": "SYN-IRA",
+      "currentRequirementCount": 8,
+      "synthetic": true
+    }
+  ],
+  "page": 0,
+  "size": 100,
+  "totalItems": 3,
+  "totalPages": 1,
+  "hasNext": false,
+  "sort": [
+    "citation,asc",
+    "id,asc"
+  ]
+}

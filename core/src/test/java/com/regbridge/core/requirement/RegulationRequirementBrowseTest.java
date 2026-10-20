@@ -6,9 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
+import com.regbridge.core.impact.WordDiff;
 import com.regbridge.core.testsupport.WithPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -146,6 +148,18 @@ class RegulationRequirementBrowseTest {
 		assertThat(fromOlder.versions()).extracting(RequirementDetail.Version::id).containsExactly(older, current);
 		assertThat(fromCurrent.versions().get(0).verbatimText())
 				.isNotEqualTo(fromCurrent.versions().get(1).verbatimText());
+
+		// each version carries its word diff from the previous one; the first has none
+		assertThat(fromCurrent.versions().get(0).changesFromPrevious()).isEmpty();
+		List<WordDiff.Segment> changes = fromCurrent.versions().get(1).changesFromPrevious();
+		assertThat(changes).extracting(WordDiff.Segment::op).contains(WordDiff.Op.delete, WordDiff.Op.insert);
+		String oldText = changes.stream().filter(c -> c.op() != WordDiff.Op.insert).map(WordDiff.Segment::text)
+				.collect(Collectors.joining());
+		String newText = changes.stream().filter(c -> c.op() != WordDiff.Op.delete).map(WordDiff.Segment::text)
+				.collect(Collectors.joining());
+		assertThat(oldText).isEqualTo(fromCurrent.versions().get(0).verbatimText());
+		assertThat(newText).isEqualTo(fromCurrent.versions().get(1).verbatimText());
+		assertThat(fromOlder.versions().get(1).changesFromPrevious()).isEqualTo(changes);
 	}
 
 	@Test

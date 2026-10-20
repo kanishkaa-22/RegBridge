@@ -12,7 +12,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { ReasonButton } from "../components/ReasonButton";
 import { HelpHeader, Term } from "../help/PageGuide";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
-import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "./dialogs";
+import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "../components/dialogs";
 
 export type UserItem = components["schemas"]["UserAdminItem"];
 type Role = NonNullable<UserItem["role"]>;

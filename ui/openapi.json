@@ -6189,6 +6189,12 @@
       "RequirementDetailVersion" : {
         "type" : "object",
         "properties" : {
+          "changesFromPrevious" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Segment"
+            }
+          },
           "current" : {
             "type" : "boolean"
           },
@@ -6214,7 +6220,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "current", "id", "retrievalDate", "section", "supersedesId", "synthetic", "verbatimText" ]
+        "required" : [ "changesFromPrevious", "current", "id", "retrievalDate", "section", "supersedesId", "synthetic", "verbatimText" ]
       },
       "RequirementListItem" : {
         "type" : "object",

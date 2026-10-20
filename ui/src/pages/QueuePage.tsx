@@ -7,6 +7,7 @@ import { $api } from "../api/client";
 import { formatDateTime } from "../app/format";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
+import { PendingApplicability } from "../applicability/PendingApplicability";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReasonButton } from "../components/ReasonButton";
 import { decisionBlock, type MappingItem } from "../mapping/decision";
@@ -25,6 +26,9 @@ const VIEWS = {
   rejected: { label: "Rejected", status: "rejected", flag: undefined },
 } as const;
 type View = keyof typeof VIEWS;
+/** The tabs: the four mapping views, then the pending applicability proposals (a second reviewer decides them). */
+type Tab = View | "applicability";
+const APPLICABILITY_LABEL = "Pending applicability proposals";
 
 const SORTS = {
   "createdAt,asc": "Oldest first",
@@ -35,7 +39,7 @@ const SORTS = {
 type SortKey = keyof typeof SORTS;
 
 /** How many mappings each view holds (one small request per view: size 1, only totalItems is used). */
-function useViewCounts(): Partial<Record<View, number>> & { failed: boolean } {
+function useViewCounts(): Partial<Record<Tab, number>> & { failed: boolean } {
   const useCount = (view: View) => {
     const { status, flag } = VIEWS[view];
     return $api.useQuery("get", "/api/mappings", { params: { query: { status, flag, page: 0, size: 1 } } });
@@ -44,7 +48,11 @@ function useViewCounts(): Partial<Record<View, number>> & { failed: boolean } {
   const pending = useCount("pending");
   const approved = useCount("approved");
   const rejected = useCount("rejected");
+  const applicability = $api.useQuery("get", "/api/applicability", {
+    params: { query: { status: "pending", page: 0, size: 1 } },
+  });
   return {
+    applicability: applicability.data?.totalItems,
     audit: audit.data?.totalItems,
     pending: pending.data?.totalItems,
     approved: approved.data?.totalItems,
@@ -71,9 +79,12 @@ export function QueuePage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const counts = useViewCounts();
-  const asked = params.get("view") as View | null;
+  const asked = params.get("view") as Tab | null;
   // no view in the address: the audit sample if it has items (it must be decided first), else everything pending
-  const view: View = asked && asked in VIEWS ? asked : (counts.audit ?? 0) > 0 ? "audit" : "pending";
+  const tab: Tab = asked && (asked in VIEWS || asked === "applicability") ? asked
+    : (counts.audit ?? 0) > 0 ? "audit" : "pending";
+  const onApplicability = tab === "applicability";
+  const view: View = onApplicability ? "pending" : (tab as View);
   const sort: SortKey = (params.get("sort") as SortKey) in SORTS ? (params.get("sort") as SortKey)
     : view === "approved" || view === "rejected" ? "reviewedAt,desc" : "createdAt,asc";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
@@ -84,9 +95,9 @@ export function QueuePage() {
     params: {
       query: { status: selected.status, flag: selected.flag, page: page - 1, size: PAGE_SIZE, sort: [sort] },
     },
-  });
+  }, { enabled: !onApplicability });
 
-  const go = (next: { view?: View; sort?: SortKey; page?: number }) => {
+  const go = (next: { view?: Tab; sort?: SortKey; page?: number }) => {
     const merged = new URLSearchParams(params);
     if (next.view) {
       merged.set("view", next.view);
@@ -116,7 +127,7 @@ export function QueuePage() {
           <Title order={2}>Review queue</Title>
           <GuideButton id="queue" example={queueExample(list.data?.items[0])} />
         </Group>
-        <Select
+        {!onApplicability && <Select
           aria-label="Sort"
           w={240}
           data={Object.entries(SORTS)
@@ -126,15 +137,15 @@ export function QueuePage() {
           onChange={(value) => value && go({ sort: value as SortKey })}
           allowDeselect={false}
           comboboxProps={{ withinPortal: true }}
-        />
+        />}
       </Group>
-      {view === "audit" && (
+      {tab === "audit" && (
         <Alert color="blue" variant="light">
           Decide these first: they are a random sample the AI is evaluated on, so they must all be decided, whatever
           they look like.
         </Alert>
       )}
-      <Tabs value={view} onChange={(value) => value && go({ view: value as View })}>
+      <Tabs value={tab} onChange={(value) => value && go({ view: value as Tab })}>
         <Tabs.List>
           {(Object.keys(VIEWS) as View[]).map((key) => (
             <Tabs.Tab key={key} value={key}>
@@ -148,9 +159,20 @@ export function QueuePage() {
               )}
             </Tabs.Tab>
           ))}
+          <Tabs.Tab value="applicability">
+            {APPLICABILITY_LABEL}
+            {counts.applicability !== undefined && (
+              <Badge ml={6} size="sm" color={counts.applicability > 0 ? "yellow" : "gray"}
+                data-guide-entry="Counts on the tabs" aria-label={`${counts.applicability} pending applicability proposals`}>
+                {counts.applicability}
+              </Badge>
+            )}
+          </Tabs.Tab>
         </Tabs.List>
       </Tabs>
 
+      {onApplicability && <PendingApplicability page={page} onPage={(next) => go({ page: next })} />}
+      {!onApplicability && <>
       <ProblemAlert error={list.error} />
       {list.isPending && <Loader aria-label="Loading" />}
       {list.data && list.data.items.length === 0 && (
@@ -241,6 +263,7 @@ export function QueuePage() {
       {list.data && list.data.totalPages > 1 && (
         <Pagination total={list.data.totalPages} value={page} onChange={(next) => go({ page: next })} />
       )}
+      </>}
       {deciding && (
         <DecisionDialog mapping={deciding.mapping} decision={deciding.decision} onClose={() => setDeciding(null)} />
       )}

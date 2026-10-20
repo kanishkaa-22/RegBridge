@@ -1,5 +1,6 @@
 package com.regbridge.core.requirement;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,7 +63,10 @@ public class RequirementService {
 		return PageResponse.of(queries.search(query, regulationId, currentOnly, sort, pageable), sort.applied());
 	}
 
-	/** Full text, regulation, version history and mappings (3 statements, whatever the data). */
+	/**
+	 * Full text, regulation, version history and mappings (3 statements, whatever the data). Each version's word diff
+	 * from the previous one is computed here, in memory (no extra statement).
+	 */
 	public RequirementDetail detail(UUID id) {
 		RequirementDetailRow row = queries.findDetail(id)
 				.orElseThrow(() -> new ResourceNotFoundException("requirement", id));
@@ -70,7 +74,16 @@ public class RequirementService {
 				row.retrievalDate(), row.current(), row.supersedesId(), row.synthetic(),
 				new RequirementDetail.RegulationRef(row.regulationId(), row.regulationCitation(),
 						row.regulationTitle(), row.regulationDocType(), row.regulatorCode(), row.regulationSynthetic()),
-				queries.history(id),
+				withChanges(queries.history(id)),
 				mappingQueueService.listForRequirement(id));
+	}
+
+	/** The chain, oldest first, each version with its word diff from the one before (the first has none). */
+	static List<RequirementDetail.Version> withChanges(List<RequirementDetail.Version> chain) {
+		List<RequirementDetail.Version> result = new ArrayList<>(chain.size());
+		for (int i = 0; i < chain.size(); i++) {
+			result.add(i == 0 ? chain.get(i) : chain.get(i).withChangesFrom(chain.get(i - 1)));
+		}
+		return result;
 	}
 }

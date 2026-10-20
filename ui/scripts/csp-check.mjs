@@ -181,6 +181,41 @@ await step("dashboard (all cards loaded)", async () => {
   await page.getByRole("table", { name: "AI suggestions per model version" }).waitFor({ timeout: 15000 });
   await page.waitForLoadState("networkidle");
 });
+await step("queue: pending applicability proposals", async () => {
+  await page.goto(`${base}/queue?view=applicability`);
+  await page.getByRole("tab", { name: /Pending applicability proposals/ }).waitFor();
+  await page.waitForLoadState("networkidle");
+});
+await step("requirements", async () => {
+  await page.goto(base + "/requirements");
+  await page.getByRole("table", { name: "Requirements" }).waitFor({ timeout: 15000 });
+});
+await step("requirements: search", async () => {
+  await page.getByLabel("Search the verbatim text").fill("grievance");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForLoadState("networkidle");
+});
+await step("requirement detail (a reworded one: version history with a word diff)", async () => {
+  await page.goto(base + "/requirements?all=true");
+  await page.getByRole("table", { name: "Requirements" }).waitFor({ timeout: 15000 });
+  const superseded = page.locator("tbody tr", { hasText: "superseded" }).first();
+  await superseded.locator("a").first().click();
+  await page.getByRole("table", { name: "Applicability" }).waitFor({ timeout: 15000 });
+  await page.waitForLoadState("networkidle");
+  visited.push(`  (word diff parts: ${await page.locator("del, ins").count()})`);
+});
+// a current wording (an older one can't get a new proposal: its button explains why instead)
+await page.goto(base + "/requirements");
+await page.getByRole("table", { name: "Requirements" }).locator("tbody a").first().click();
+await page.getByRole("table", { name: "Applicability" }).waitFor({ timeout: 15000 });
+const propose = page.getByRole("button", { name: "Propose not applicable", disabled: false }).first();
+if (await propose.count()) {
+  await step("propose not applicable dialog (cancelled)", async () => {
+    await propose.click();
+    await modal().waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+}
 await step("coverage matrix", async () => {
   await page.goto(base + "/coverage");
   await page.getByRole("table", { name: "Coverage matrix" }).waitFor({ timeout: 15000 });

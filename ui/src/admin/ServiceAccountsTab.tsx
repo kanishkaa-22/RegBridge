@@ -7,7 +7,7 @@ import { formatDate } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReasonButton } from "../components/ReasonButton";
 import { HelpHeader, Term } from "../help/PageGuide";
-import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "./dialogs";
+import { ConfirmDialog, invalidateAdmin, must, SecretDialog, type Secret } from "../components/dialogs";
 import type { UserItem } from "./UsersTab";
 
 export type ApiKey = components["schemas"]["ApiKeyItem"];

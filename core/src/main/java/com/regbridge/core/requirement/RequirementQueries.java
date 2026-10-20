@@ -160,7 +160,7 @@ public class RequirementQueries {
 		return query.getResultList().stream()
 				.map(row -> (Object[]) row)
 				.map(row -> new RequirementDetail.Version((UUID) row[0], (String) row[1], (String) row[2],
-						(Boolean) row[3], (UUID) row[4], (Instant) row[5], (Boolean) row[6]))
+						(Boolean) row[3], (UUID) row[4], (Instant) row[5], (Boolean) row[6], List.of()))
 				.toList();
 	}
 }

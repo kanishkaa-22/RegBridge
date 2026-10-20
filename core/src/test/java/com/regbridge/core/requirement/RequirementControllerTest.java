@@ -18,6 +18,7 @@ import java.util.UUID;
 import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
+import com.regbridge.core.impact.WordDiff;
 import com.regbridge.core.testsupport.WithAuthenticatedUser;
 import com.regbridge.core.testsupport.WithWebSecurity;
 import org.junit.jupiter.api.Test;
@@ -103,9 +104,9 @@ class RequirementControllerTest {
 				new RequirementDetail.RegulationRef(UUID.randomUUID(), "SYN-IRA/REG/2025/03", "Regulations",
 						"regulations", "SYN-IRA", true),
 				List.of(new RequirementDetail.Version(OLDER, "Regulation 11(3)", "old wording", false, null,
-								Instant.parse("2025-03-01T10:00:00Z"), true),
+								Instant.parse("2025-03-01T10:00:00Z"), true, List.of()),
 						new RequirementDetail.Version(ID, "Regulation 11(3)", "current wording", true, OLDER,
-								Instant.parse("2025-03-20T10:00:00Z"), true)),
+								Instant.parse("2025-03-20T10:00:00Z"), true, WordDiff.diff("old wording", "current wording"))),
 				List.of()));
 
 		mvc.perform(get("/api/requirements/" + ID))
@@ -116,6 +117,10 @@ class RequirementControllerTest {
 				.andExpect(jsonPath("$.versions[0].verbatimText").value("old wording"))
 				.andExpect(jsonPath("$.versions[0].supersedesId").doesNotExist())
 				.andExpect(jsonPath("$.versions[1].supersedesId").value(OLDER.toString()))
+				// the word diff from the previous version: none for the first, segments {op, text} for the next
+				.andExpect(jsonPath("$.versions[0].changesFromPrevious").isEmpty())
+				.andExpect(jsonPath("$.versions[1].changesFromPrevious[0].op").value("delete"))
+				.andExpect(jsonPath("$.versions[1].changesFromPrevious[0].text").value("old"))
 				.andExpect(jsonPath("$.mappings").isArray());
 	}
 

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Alert, Badge, Box, Group, List, Loader, Modal, Stack, Table, Text, TextInput, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { Alert, Anchor, Badge, Box, Group, List, Loader, Modal, Stack, Table, Text, TextInput, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { $api, fetchClient } from "../api/client";
 import { formatDate } from "../app/format";
+import { ApplicabilityPanel } from "../applicability/ApplicabilityPanel";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { buildMatrix, REASON_TEXT, STATUS_LOOK, STATUS_TERM, type Cell } from "../coverage/matrix";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
@@ -101,6 +102,14 @@ function CellDetails({ cell }: { cell: Cell }) {
         <Text size="sm" c="dimmed">
           Last rejection: {cell.lastRejection.artifact}, {formatDate(cell.lastRejection.reviewedAt)}: "{cell.lastRejection.comment}"
         </Text>
+      )}
+      {cell.requirementId && cell.productId && (
+        <>
+          <Text size="sm" fw={500} mt="xs">Applicability of this pair</Text>
+          {/* the matrix shows current wording only, so a proposal is always possible here */}
+          <ApplicabilityPanel page="coverage" requirementId={cell.requirementId} productId={cell.productId} requirementCurrent />
+          <Anchor component={Link} to={`/requirements/${cell.requirementId}`} size="sm">Open the requirement</Anchor>
+        </>
       )}
     </Stack>
   );

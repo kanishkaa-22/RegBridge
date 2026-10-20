@@ -19,6 +19,7 @@ import com.regbridge.core.common.web.InvalidInputException;
 import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.common.web.SortOptions;
+import com.regbridge.core.impact.WordDiff;
 import com.regbridge.core.mapping.MappingQueueItem;
 import com.regbridge.core.mapping.MappingQueueService;
 import org.junit.jupiter.api.Test;
@@ -109,8 +110,10 @@ class RequirementServiceTest {
 				Instant.EPOCH, true, older, true, UUID.randomUUID(), "SYN-IRA/REG/2025/03", "Regulations",
 				"regulations", "SYN-IRA", true);
 		List<RequirementDetail.Version> history = List.of(
-				new RequirementDetail.Version(older, "Regulation 11(3)", "old wording", false, null, Instant.EPOCH, true),
-				new RequirementDetail.Version(id, "Regulation 11(3)", VERBATIM, true, older, Instant.EPOCH, true));
+				new RequirementDetail.Version(older, "Regulation 11(3)", "old wording", false, null, Instant.EPOCH, true,
+						List.of()),
+				new RequirementDetail.Version(id, "Regulation 11(3)", VERBATIM, true, older, Instant.EPOCH, true,
+						List.of()));
 		List<MappingQueueItem> mappings = List.of();
 		when(queries.findDetail(id)).thenReturn(Optional.of(row));
 		when(queries.history(id)).thenReturn(history);
@@ -122,7 +125,11 @@ class RequirementServiceTest {
 		assertThat(detail.supersedesId()).isEqualTo(older);
 		assertThat(detail.regulation().citation()).isEqualTo("SYN-IRA/REG/2025/03");
 		assertThat(detail.regulation().regulatorCode()).isEqualTo("SYN-IRA");
-		assertThat(detail.versions()).isSameAs(history);
+		// the same versions, in order, texts untouched; each but the first with its diff from the one before
+		assertThat(detail.versions()).extracting(RequirementDetail.Version::id).containsExactly(older, id);
+		assertThat(detail.versions().get(1).verbatimText()).isSameAs(VERBATIM);
+		assertThat(detail.versions().get(0).changesFromPrevious()).isEmpty();
+		assertThat(detail.versions().get(1).changesFromPrevious()).isEqualTo(WordDiff.diff("old wording", VERBATIM));
 		assertThat(detail.mappings()).isSameAs(mappings);
 		assertThat(detail.synthetic()).isTrue();
 	}

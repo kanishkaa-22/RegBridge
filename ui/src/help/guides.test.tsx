@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PAGE_ROUTES } from "../app/App";
 import coverageCells from "../test/fixtures/coverage-cells.json";
 import impacts from "../test/fixtures/impacts.json";
+import reworded from "../test/fixtures/requirement-reworded.json";
 import runDetailJson from "../test/fixtures/suggestion-run-detail.json";
 import { conflict, conflictArtifact, conflictHistory, pendingPage } from "../test/mappings";
 import { renderApp } from "../test/render";
@@ -25,6 +26,11 @@ const VISIT: Record<string, { url: string; loaded: () => Promise<unknown>; as?: 
   "/coverage": { url: "/coverage", loaded: () => screen.findByRole("table", { name: "Coverage matrix" }) },
   "/impacts": { url: "/impacts", loaded: () => screen.findAllByText("Decided on the old version:") },
   "/ai-evidence": { url: "/ai-evidence", loaded: () => screen.findAllByText("Every round") },
+  "/requirements": { url: "/requirements", loaded: () => screen.findByRole("table", { name: "Requirements" }) },
+  "/requirements/:id": {
+    url: `/requirements/${reworded.id}`,
+    loaded: () => screen.findByRole("table", { name: "Applicability" }),
+  },
   "/ai-runs": { url: "/ai-runs", loaded: () => screen.findByRole("table", { name: "Runs" }) },
   "/ai-runs/:id": {
     url: `/ai-runs/${runDetail.run!.id}`,
