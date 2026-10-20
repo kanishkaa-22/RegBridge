@@ -15,7 +15,8 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
-    "build:backend": "npm run build && node scripts/copy-to-backend.mjs"
+    "build:backend": "npm run build && node scripts/copy-to-backend.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@mantine/core": "9.6.3",

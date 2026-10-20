@@ -345,6 +345,14 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Built UI in the backend: npm run build:backend (builds and copies dist/ into core/src/main/resources/static/,
   git-ignored), then start or restart the backend -> http://localhost:8080. Hashed files under /assets/ are cached
   for a year, index.html is revalidated (SpaWebConfig).
+- End-to-end smoke test: npm run e2e in ui/ (Playwright, installed Edge; ui/e2e/, playwright.config.ts). Needs Docker
+  Desktop and the UI built into the backend (npm run build:backend); no backend may be running on its port (18080,
+  REGBRIDGE_E2E_PORT). global-setup.ts starts a throwaway postgres:18 container (random passwords), sets it up like the
+  backend's database tests (Flyway as the superuser, regbridge_app, docs/db/runtime-role.sql, the seed), runs the real
+  backend against it (mvnw spring-boot:run, -Duser.timezone=UTC: the Windows default zone name is refused by
+  postgres:18) and removes both afterwards; never touches regbridge_dev. The test: a reviewer logs in, approves a
+  pending AI suggestion and finds the approval in the mapping's history; Swagger UI loads and calls the API under its
+  CSP; no CSP violation or page error anywhere. About 35 s.
 - Checks before a commit that touches ui/: npm run check (typecheck, lint, tests) besides mvnw clean test and pytest.
   src/test/hygiene.test.ts is the SourceHygieneTest counterpart; the coding rules below apply to TypeScript too.
 
@@ -487,7 +495,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
-- UI step U4: administration page (users, service accounts and API keys), change-password polish; backend GET
+- UI step U4: end-to-end smoke test (npm run e2e, above); administration page (users, service accounts and API keys), change-password polish; backend GET
   /api/admin/users/{id}/history (admins; UserHistoryService wording created / role changed / deactivated /
   reactivated / password reset or changed / wrong password / locked / unlocked, from audit_log, one statement)
 - UI step U3: dashboard, coverage matrix, change impacts with word diff and carry forward, AI learning evidence

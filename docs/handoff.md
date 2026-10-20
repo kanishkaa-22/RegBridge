@@ -6,15 +6,14 @@ Tracked in Git (project planning only; nothing private).
 Last updated: 2026-10-20
 
 ## State
-- Commits: ad0573a guide redesign; next commit = U4 steps 1-3 (administration, change-password polish, user history
-  endpoint, handoff moved here). Not pushed (origin/main is at 8a20ae2).
-- UI steps U1-U3 + guide redesign + U4 steps 1-3 done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
+- Commits: ad0573a guide redesign; 772fc4f U4 steps 1-3 (administration, change-password polish, user history
+  endpoint, handoff moved here); then the U4 E2E commit. Not pushed (origin/main is at 8a20ae2).
+- UI steps U1-U4 + guide redesign done; backend Spring Security steps 1-4, V1-V9; AI service steps 2-4.
 
-## Now: U4 step 4 - end-to-end smoke test (timeboxed to half a day)
-- Playwright against the real app: log in -> approve a pending suggestion -> see it in the mapping's history; Swagger
-  UI under the CSP.
-- If it isn't working within the timebox: a written manual demo checklist instead (docs/).
-- Then stop and report U4.
+## Now: U4 finished - report to the user, then wait for approval of U5
+- U4 step 4 done (2026-10-20): npm run e2e (ui/e2e/): throwaway postgres:18 + real backend on 18080; reviewer approves
+  a pending AI suggestion and sees it in the history; Swagger UI under its CSP. Passed twice (about 35 s each), well
+  within the half-day timebox, so no manual checklist was needed.
 
 ## Done: U4 steps 1-3 (2026-10-20)
 - /admin: Users tab (filters, create, change role, deactivate / reactivate, reset password, unlock, history) and
