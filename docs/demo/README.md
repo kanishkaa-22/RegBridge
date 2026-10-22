@@ -50,7 +50,7 @@ the same bytes is refused with 409, naming the stored document). To run the demo
 (about 2 minutes; stop your backend first, the script refuses while anything is connected):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File docs\demoeset-demo.ps1
+powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1
 ```
 
 It rebuilds `regbridge_dev` (never the real-data `regbridge`), migrates it, loads the seed, runs the AI service once
