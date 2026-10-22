@@ -6,7 +6,7 @@ import { ALL_RUNS_KEY, allRuns, totalsByModelVersion } from "../ai/byModel";
 import { formatDateTime } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
-import { aiRunsExample, firstLook, shareText } from "../help/pageGuides";
+import { aiRunsExample, firstLook, reviewTimeText, shareText } from "../help/pageGuides";
 
 const PAGE_SIZE = 20;
 const SORTS = { "createdAt,desc": "Newest first", "createdAt,asc": "Oldest first" } as const;
@@ -84,6 +84,7 @@ export function AiRunsPage() {
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Rejected" /></Table.Th>
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Approved of decided" /></Table.Th>
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Audit precision" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="aiRuns" term="Median review time" /></Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -106,6 +107,12 @@ export function AiRunsPage() {
                       {(() => {
                         const a = audit(row.model, row.version);
                         return a ? firstLook(a.auditApproved, a.auditApproved + a.auditRejected, minimum) : "-";
+                      })()}
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      {(() => {
+                        const time = audit(row.model, row.version)?.reviewTime;
+                        return time ? reviewTimeText(time.medianSeconds, time.timedDecisions, minimum) : "-";
                       })()}
                     </Table.Td>
                   </Table.Tr>

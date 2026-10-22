@@ -23,7 +23,7 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: last features before code freeze (approved 2026-10-22 with changes); step 2 next: time saved
+## Now: last features before code freeze (approved 2026-10-22 with changes); step 3 next: limitations sections
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and
   imported excluded, limit labelled; review time counts only visible time (Page Visibility API), timed only on the
   mapping detail page; the limitations note the duration is browser-reported (indicative, not tamper-proof); minimum
@@ -33,6 +33,10 @@ Last updated: 2026-10-22
 - Step 1 (accuracy) done: GET /api/ai-metrics (2 statements, people only), audit precision column and miss rate on
   /ai-runs, firstLook(); after the user's reset both read "Not enough decisions yet" (n = 0 / n = 6). Checks:
   backend 578, pytest 159, UI 188, screen check, E2E 4/4.
+- Step 2 (time saved) done: V10 review_seconds (+ safety nets), optional reviewSeconds on approve / reject (old clients
+  unchanged, implausible = unknown), visible-time hook on the detail page, median with count on the dashboard and per
+  model version. V10 is applied on the user's regbridge_dev (by the copy's backend, to capture the fixture). Checks:
+  backend 586, pytest 159, UI 191, screen check, E2E 4/4.
 - The user ran reset-demo.ps1 on their regbridge_dev: 23 pending, 1 audit item, coverage 2/20/5/3, 6 impacts (the
   starting state the reset must keep producing).
 - In order, commit + push after each, all checks passing: (1) mapping accuracy on the AI runs page (audit-sample

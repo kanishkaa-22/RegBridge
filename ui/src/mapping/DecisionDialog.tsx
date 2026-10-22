@@ -23,10 +23,15 @@ export function invalidateMappings(queryClient: ReturnType<typeof useQueryClient
  * data). Errors stay in the dialog: e.g. another reviewer decided first (409, with who and when) or maker-checker
  * (403). Scroll locking is off: Mantine's would insert a style element, which the CSP blocks.
  */
-export function DecisionDialog({ mapping, decision, onClose }: {
+export function DecisionDialog({ mapping, decision, onClose, reviewSeconds }: {
   mapping: MappingItem;
   decision: Decision | null;
   onClose: () => void;
+  /**
+   * How long the reviewer has looked at the mapping (visible seconds), sent with the decision. Only the detail page
+   * passes it; decisions from the queue list are not timed. The server keeps plausible values only.
+   */
+  reviewSeconds?: () => number;
 }) {
   const queryClient = useQueryClient();
   const [comment, setComment] = useState("");
@@ -50,7 +55,7 @@ export function DecisionDialog({ mapping, decision, onClose }: {
     try {
       await mutation.mutateAsync({
         params: { path: { id: mapping.id } },
-        body: { comment: comment.trim() === "" ? null : comment.trim() },
+        body: { comment: comment.trim() === "" ? null : comment.trim(), reviewSeconds: reviewSeconds ? reviewSeconds() : null },
       });
       notifications.show({
         color: decision === "approve" ? "green" : "orange",

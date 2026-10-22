@@ -240,6 +240,7 @@ export const PAGE_GUIDES = {
       { term: "Approved", kind: "column", short: "Suggestions of this version a reviewer approved.", text: "Suggestions of this version a reviewer approved. " + RULES.approved },
       { term: "Rejected", kind: "column", short: "Suggestions of this version a reviewer rejected.", text: "Suggestions of this version a reviewer rejected." },
       { term: "Approved of decided", kind: "column", short: "Approved out of approved plus rejected, shown as a percentage with its counts. A first look only.", text: "Approved / (approved + rejected), shown with its counts, e.g. 90% (9 of 10). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
+      { term: "Median review time", kind: "metric", short: "The typical time a reviewer looked at a mapping before deciding, with how many decisions were timed. Indicative.", text: "The median of the review times: the visible time between opening a mapping's detail page and approving or rejecting it, measured by the reviewer's browser (paused while the tab is hidden). Only decisions made on the detail page are timed (not those from the queue list), and times over an hour are left out. Shown from 10 timed decisions, with their count. Indicative, not tamper-proof: the browser reports it. Compare it with a manual baseline (minutes per requirement without AI) to estimate time saved (docs/limitations-and-next-steps.md)." },
     ],
     todo: [
       "Start with the review queue, audit sample first.",
@@ -492,6 +493,7 @@ export const PAGE_GUIDES = {
       { term: "Rejected", kind: "column", short: "Suggestions a reviewer rejected.", text: "Suggestions of this version a reviewer rejected, including those that addressed the requirement but conflicted with it." },
       { term: "Approved of decided", kind: "column", short: "Approved out of approved plus rejected, as a percentage with its counts. A first look only.", text: "Approved / (approved + rejected), shown with its counts, e.g. 90% (9 of 10). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
       { term: "Audit precision", kind: "column", short: "Of the decided suggestions in the audit sample, the share approved. A first look, not evaluation evidence.", text: "Approved / (approved + rejected) among this version's suggestions in the audit sample (flag \"audit: ...\", a random 20% of each run, decided whatever they look like), so the share isn't shaped by which suggestions reviewers chose first. Shown from 10 decisions; below that \"Not enough decisions yet (n = ...)\". A first look, not evaluation evidence: the AI service's own promotion rule needs at least 30 audit decisions (regbridge-ai evaluate)." },
+      { term: "Median review time", kind: "column", short: "The typical time a reviewer looked at this version's suggestions before deciding, with the count. Indicative.", text: "The median of the review times: the visible time between opening a mapping's detail page and approving or rejecting it, measured by the reviewer's browser (paused while the tab is hidden). Only decisions made on the detail page are timed (not those from the queue list), and times over an hour are left out. Shown from 10 timed decisions, with their count. Indicative, not tamper-proof: the browser reports it. Compare it with a manual baseline (minutes per requirement without AI) to estimate time saved (docs/limitations-and-next-steps.md). Per model version: decisions on that version's suggestions." },
       { term: "Miss rate", kind: "metric", short: "Of the approved mappings that are either manual or AI-suggested, the share a reviewer added by hand: pairs the AI didn't suggest.", text: "Approved manual mappings / (approved manual + approved AI-suggested mappings), on current requirements, all model versions together; carried-forward and imported mappings are left out of both sides. Limit: a manual mapping counts as a miss even if the AI never had a chance to suggest that pair (e.g. it was added before the AI ran, or the artifact didn't exist yet). Shown from 10 approved mappings. A first look, not evaluation evidence." },
       { term: "Not enough decisions yet", kind: "metric", short: "Fewer than 10 decisions back this figure, so no percentage is shown.", text: "A share of a handful of decisions looks precise but says little, so RegBridge shows a figure only from 10 decisions on, with n, the number of decisions so far. Decisions are never invented to fill it." },
       { term: "Run", kind: "column", short: "When the run was submitted (India time) and by which service account; opens the run.", text: "When the AI service submitted the run (India time) and which service account did. Click it for the run's counts, skipped items and suggestions." },
@@ -699,6 +701,21 @@ export function guideEntry(page: GuideId, term: string): GuideEntry | undefined 
 /** A share with the counts it comes from: "90% (9 of 10)"; "-" when nothing is counted. */
 export function shareText(part: number, total: number): string {
   return total > 0 ? `${Math.round((part / total) * 100)}% (${part} of ${total})` : "-";
+}
+
+/** A duration in words: "45 s", "1 min 40 s", "12 min". */
+export function formatDuration(seconds: number): string {
+  const whole = Math.round(seconds);
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60;
+  return minutes === 0 ? `${rest} s` : rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+
+/** The median review time with its count, from the minimum number of timed decisions; otherwise how many there are. */
+export function reviewTimeText(medianSeconds: number | null, timed: number, minimum: number): string {
+  return timed >= minimum && medianSeconds != null
+    ? `${formatDuration(medianSeconds)} (${timed} timed decisions)`
+    : `Not enough timed decisions yet (n = ${timed})`;
 }
 
 /**

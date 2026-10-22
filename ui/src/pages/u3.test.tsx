@@ -43,6 +43,8 @@ describe("dashboard", () => {
     ]);
     expect(run.synthetic).toBe(true);
     expect(screen.getByRole("link", { name: "How we know the learning helps" })).toHaveAttribute("href", "/ai-evidence");
+    // right after a reset nothing is timed yet: no median that looks meaningful
+    expect(await screen.findByTestId("median-review-time")).toHaveTextContent("Not enough timed decisions yet (n = 0)");
   });
 });
 

@@ -3305,9 +3305,16 @@
             "items" : {
               "$ref" : "#/components/schemas/AiMetricsModelVersion"
             }
+          },
+          "reviewTime" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiMetricsReviewTime"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "minimumDecisions", "missRate", "perModelVersion" ]
+        "required" : [ "minimumDecisions", "missRate", "perModelVersion", "reviewTime" ]
       },
       "AiMetricsMissRate" : {
         "type" : "object",
@@ -3344,11 +3351,32 @@
           "modelVersion" : {
             "type" : [ "string", "null" ]
           },
+          "reviewTime" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiMetricsReviewTime"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "synthetic" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "auditApproved", "auditPending", "auditRejected", "model", "modelVersion", "synthetic" ]
+        "required" : [ "auditApproved", "auditPending", "auditRejected", "model", "modelVersion", "reviewTime", "synthetic" ]
+      },
+      "AiMetricsReviewTime" : {
+        "type" : "object",
+        "properties" : {
+          "medianSeconds" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "timedDecisions" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "medianSeconds", "timedDecisions" ]
       },
       "ApiKeyItem" : {
         "type" : "object",
@@ -4226,9 +4254,13 @@
         "properties" : {
           "comment" : {
             "type" : [ "string", "null" ]
+          },
+          "reviewSeconds" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "comment" ]
+        "required" : [ "comment", "reviewSeconds" ]
       },
       "DocumentItem" : {
         "type" : "object",

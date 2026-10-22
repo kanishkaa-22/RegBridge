@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
-import { dashboardExample, shareText } from "../help/pageGuides";
+import { dashboardExample, reviewTimeText, shareText } from "../help/pageGuides";
 
 const percent = (part: number, total: number) => (total > 0 ? (part / total) * 100 : 0);
 
@@ -112,6 +112,8 @@ function ImpactCard() {
 
 function AiCard() {
   const runs = useQuery({ queryKey: ALL_RUNS_KEY, queryFn: allRuns });
+  const metrics = $api.useQuery("get", "/api/ai-metrics", {});
+  const reviewTime = metrics.data?.reviewTime;
   const totals = runs.data ? totalsByModelVersion(runs.data) : [];
   const pending = totals.reduce((sum, row) => sum + row.pending, 0);
   return (
@@ -124,6 +126,12 @@ function AiCard() {
           <Text size="sm">
             <b>{pending}</b> AI suggestions waiting for a reviewer.
           </Text>
+          {reviewTime && (
+            <Text size="sm" data-testid="median-review-time">
+              <Term page="dashboard" term="Median review time">Median review time</Term>:{" "}
+              {reviewTimeText(reviewTime.medianSeconds, reviewTime.timedDecisions, metrics.data?.minimumDecisions ?? 10)}
+            </Text>
+          )}
           <Box style={{ overflowX: "auto" }}>
             <Table fz="sm" aria-label="AI suggestions per model version">
               <Table.Thead>

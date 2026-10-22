@@ -99,7 +99,7 @@ describe("the review queue", () => {
     await user.click(within(rowOf(plain.id)).getByRole("button", { name: "Approve" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(decisions).toEqual([{ path: `${plain.id}/approve`, body: { comment: null } }]));
+    await waitFor(() => expect(decisions).toEqual([{ path: `${plain.id}/approve`, body: { comment: null, reviewSeconds: null } }])); // from the queue list: not timed
     expect(await screen.findByText(`${plain.requirement!.section} - ${plain.artifact!.code} v${plain.artifact!.version}`))
       .toBeInTheDocument(); // the notification
   });
@@ -117,7 +117,7 @@ describe("the review queue", () => {
     await user.click(reject);
     await waitFor(() =>
       expect(decisions).toEqual([
-        { path: `${conflict.id}/reject`, body: { comment: "Conflicts: 15 days where 14 are required." } },
+        { path: `${conflict.id}/reject`, body: { comment: "Conflicts: 15 days where 14 are required.", reviewSeconds: null } },
       ]),
     );
   });

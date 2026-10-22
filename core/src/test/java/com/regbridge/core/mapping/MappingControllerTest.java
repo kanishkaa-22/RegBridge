@@ -84,7 +84,7 @@ class MappingControllerTest {
 
 	@Test
 	void approveReturnsTheUpdatedMappingInTheQueueShape() throws Exception {
-		when(decisionService.approve(MAPPING, USER, "CIS covers all listed items.")).thenReturn(approvedItem());
+		when(decisionService.approve(MAPPING, USER, "CIS covers all listed items.", null)).thenReturn(approvedItem());
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
@@ -101,8 +101,23 @@ class MappingControllerTest {
 	}
 
 	@Test
+	void theReviewTimeIsPassedOnWhenTheClientSendsIt() throws Exception {
+		when(decisionService.approve(MAPPING, USER, null, 95)).thenReturn(approvedItem());
+		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf())
+						.contentType(MediaType.APPLICATION_JSON).content("{\"reviewSeconds\":95}"))
+				.andExpect(status().isOk());
+		verify(decisionService).approve(MAPPING, USER, null, 95);
+
+		when(decisionService.reject(MAPPING, USER, "Conflicts.", 40)).thenReturn(approvedItem());
+		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf())
+						.contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Conflicts.\",\"reviewSeconds\":40}"))
+				.andExpect(status().isOk());
+		verify(decisionService).reject(MAPPING, USER, "Conflicts.", 40);
+	}
+
+	@Test
 	void approveWithoutBodyPassesNullComment() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null)).thenReturn(approvedItem());
+		when(decisionService.approve(MAPPING, USER, null, null)).thenReturn(approvedItem());
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk());
@@ -110,7 +125,7 @@ class MappingControllerTest {
 
 	@Test
 	void rejectWithoutCommentIs400ProblemDetails() throws Exception {
-		when(decisionService.reject(MAPPING, USER, null)).thenThrow(new CommentRequiredException());
+		when(decisionService.reject(MAPPING, USER, null, null)).thenThrow(new CommentRequiredException());
 
 		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isBadRequest())
@@ -125,7 +140,7 @@ class MappingControllerTest {
 	@Test
 	void viewerIs403() throws Exception {
 		var viewer = user("Synthetic Viewer", UserRole.viewer, true, true);
-		when(decisionService.approve(MAPPING, USER, null)).thenThrow(NotAllowedToReviewException.wrongRole(viewer));
+		when(decisionService.approve(MAPPING, USER, null, null)).thenThrow(NotAllowedToReviewException.wrongRole(viewer));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isForbidden())
@@ -137,7 +152,7 @@ class MappingControllerTest {
 
 	@Test
 	void unknownMappingIs404() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new MappingNotFoundException(MAPPING));
+		when(decisionService.approve(MAPPING, USER, null, null)).thenThrow(new MappingNotFoundException(MAPPING));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isNotFound())
@@ -147,7 +162,7 @@ class MappingControllerTest {
 
 	@Test
 	void unknownUserIs404() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new UserNotFoundException(USER));
+		when(decisionService.approve(MAPPING, USER, null, null)).thenThrow(new UserNotFoundException(USER));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isNotFound())
@@ -158,7 +173,7 @@ class MappingControllerTest {
 	@Test
 	void alreadyDecidedIs409WithDetails() throws Exception {
 		Instant decidedAt = Instant.parse("2026-09-27T10:15:02.123456Z");
-		when(decisionService.reject(MAPPING, USER, "late")).thenThrow(new MappingAlreadyDecidedException(
+		when(decisionService.reject(MAPPING, USER, "late", null)).thenThrow(new MappingAlreadyDecidedException(
 				MAPPING, MappingStatus.approved, "Synthetic Reviewer A", decidedAt));
 
 		mvc.perform(post(REJECT).with(as(USER, UserRole.reviewer)).with(csrf())
@@ -333,7 +348,7 @@ class MappingControllerTest {
 
 	@Test
 	void makerCheckerIs403() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null))
+		when(decisionService.approve(MAPPING, USER, null, null))
 				.thenThrow(new MakerCheckerException(MAPPING, "Synthetic Reviewer A"));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
@@ -410,7 +425,7 @@ class MappingControllerTest {
 
 	@Test
 	void lockTimeoutIs409ResourceBusy() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null)).thenThrow(new CannotAcquireLockException("lock timeout"));
+		when(decisionService.approve(MAPPING, USER, null, null)).thenThrow(new CannotAcquireLockException("lock timeout"));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isConflict())
@@ -419,7 +434,7 @@ class MappingControllerTest {
 
 	@Test
 	void databaseRuleViolationIs500WithoutLeakingSql() throws Exception {
-		when(decisionService.approve(MAPPING, USER, null))
+		when(decisionService.approve(MAPPING, USER, null, null))
 				.thenThrow(new DataIntegrityViolationException("violates check constraint \"mapping_check\""));
 
 		mvc.perform(post(APPROVE).with(as(USER, UserRole.reviewer)).with(csrf()))

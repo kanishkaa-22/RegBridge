@@ -122,6 +122,25 @@ class AiMetricsDatabaseTest {
 	}
 
 	@Test
+	void medianReviewTimePerModelVersionAndOverallCountsOnlyTimedDecisions() {
+		AiMetrics.ReviewTime before = metrics.metrics().reviewTime();
+		List<UUID> created = intake.submit(aiService, new SubmitSuggestionsRequest(MODEL, null,
+				freePairs(5).stream().map(p -> item(p, null)).toList()))
+				.items().stream().map(SuggestionRunResult.ItemResult::mappingId).toList();
+		decisions.approve(created.get(0), reviewerB, null, 30);
+		decisions.reject(created.get(1), reviewerB, "Does not comply.", 90);
+		decisions.approve(created.get(2), reviewerB, null, 60);
+		decisions.approve(created.get(3), reviewerB, null);          // decided from the queue: not timed
+		decisions.approve(created.get(4), reviewerB, null, 7200);    // implausible: not timed
+
+		AiMetrics after = metrics.metrics();
+		AiMetrics.ModelVersion version = after.perModelVersion().getFirst();
+		assertThat(version.model()).isEqualTo(MODEL.name());
+		assertThat(version.reviewTime()).isEqualTo(new AiMetrics.ReviewTime(60.0, 3));
+		assertThat(after.reviewTime().timedDecisions()).isEqualTo(before.timedDecisions() + 3);
+	}
+
+	@Test
 	void twoStatementsWhateverTheData() {
 		StatementCounter counter = new StatementCounter(entityManagerFactory);
 		Counted<AiMetrics> few = counter.count(() -> metrics.metrics());

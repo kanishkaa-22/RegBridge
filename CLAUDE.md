@@ -52,7 +52,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   V9__authentication.sql = BCrypt password_hash (cost >= 10, CHECK), must_change_password, failed_login_count,
   locked_until; no password for service accounts; service_api_key (key_id + SHA-256 key_hash, expiry, revocation
   once by an admin); synthetic credentials refused where regbridge.data_kind = 'real'; the last active admin (per
-  data kind) can't be demoted or deactivated; audit_trigger also drops password_hash and key_hash), applied by Flyway
+  data kind) can't be demoted or deactivated; audit_trigger also drops password_hash and key_hash;
+  V10__mapping_review_seconds.sql = mapping.review_seconds, nullable, 1 to 3600, only on a decided mapping and set
+  only by the update that decides it), applied by Flyway
   when the app starts. Never edit an applied migration; schema changes go in new
   migrations (V2__..., V3__...).
 - Database roles: regbridge_owner owns the schema and runs the Flyway migrations (FLYWAY_USER, default
@@ -106,7 +108,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   need a right the app lacks (DELETE) use OwnerSql explicitly: owner.update(...) runs as the owner inside the test's
   own transaction (savepoint + SET LOCAL ROLE, rolled back with the test). Using it: ApplicabilityDatabaseTest,
   ImportDatabaseTest, ManualMappingDatabaseTest, MappingDecisionDatabaseTest, SuggestionDatabaseTest (safety nets),
-  MappingHistoryDatabaseTest (deletes), AuthenticationSchemaTest (V9 safety nets). RuntimeRoleTest logs in directly
+  MappingHistoryDatabaseTest (deletes), AuthenticationSchemaTest (V9 safety nets), ReviewSecondsDatabaseTest (V10). RuntimeRoleTest logs in directly
   as regbridge_app and proves what it may not do.
 - SecurityMatrixTest: every endpoint x every caller (allowed = the request reaches the controller; otherwise 401 /
   403 from the security layer). A new endpoint needs a rule in AccessRules and an entry in the test's EXPECTED table.
@@ -303,6 +305,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   address it opens on the audit sample if that has items, else on all pending; view, sort and page live in the address.
   Approve (comment optional) and reject (reason required) in a dialog; 409 already decided and maker-checker shown
   from the Problem Detail. Approve/reject are disabled on one's own mapping (createdById) with the reason.
+- Review time: the mapping detail page counts the visible time since it opened (useVisibleSeconds, Page Visibility
+  API: paused while the tab is hidden) and sends it with approve / reject as reviewSeconds; decisions from the queue
+  list send null (not timed). The server keeps 1 to 3600 s, anything else is unknown, never affecting the decision;
+  old clients without the field decide as before. Median with its count (from 10 timed decisions, else "Not enough
+  timed decisions yet (n = ...)") on the dashboard's AI card and per model version on /ai-runs (GET /api/ai-metrics
+  reviewTime). Browser-reported: indicative, not tamper-proof.
 - Mapping detail (/mappings/{id}): requirement (verbatim) and artifact text side by side, conflicting figures from
   the AI's flags marked in both (artifact's value first in the flag; exact text, else the number, else the number in
   words, whole words only; "not found" said plainly), the AI's rationale and flags, the decision, and the history
@@ -488,7 +496,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   REVOKE UPDATE ON <table> FROM regbridge_app; END IF; END $$;
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V9
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V10
 - regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V9 applied by Flyway; the app connects as
   regbridge_app
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
@@ -553,6 +561,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- Time saved: V10 mapping.review_seconds, optional reviewSeconds on approve / reject, the median review time
+  (dashboard, /ai-runs)
 - Mapping accuracy: GET /api/ai-metrics and the AI runs page's audit precision and miss rate (first look, from 10
   decisions)
 - UI step U5b: regulation import (upload, batch rows, preview with word diffs and impact, confirm / reject / cancel),

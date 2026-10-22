@@ -95,21 +95,23 @@ public class MappingController {
 				.body(created);
 	}
 
-	/** POST /api/mappings/{id}/approve, optional body {"comment": "..."}. */
+	/** POST /api/mappings/{id}/approve, optional body {"comment": "...", "reviewSeconds": n}. */
 	@PostMapping("/{id}/approve")
 	public MappingQueueItem approve(@PathVariable UUID id,
 			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) DecisionRequest body) {
 		UUID userId = user.id();
-		return mappingDecisionService.approve(id, userId, body == null ? null : body.comment());
+		return mappingDecisionService.approve(id, userId, body == null ? null : body.comment(),
+				body == null ? null : body.reviewSeconds());
 	}
 
-	/** POST /api/mappings/{id}/reject, body {"comment": "..."} (required). */
+	/** POST /api/mappings/{id}/reject, body {"comment": "..." (required), "reviewSeconds": n (optional)}. */
 	@PostMapping("/{id}/reject")
 	public MappingQueueItem reject(@PathVariable UUID id,
 			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestBody(required = false) DecisionRequest body) {
 		UUID userId = user.id();
-		return mappingDecisionService.reject(id, userId, body == null ? null : body.comment());
+		return mappingDecisionService.reject(id, userId, body == null ? null : body.comment(),
+				body == null ? null : body.reviewSeconds());
 	}
 }

@@ -11,6 +11,7 @@ import { ReasonButton } from "../components/ReasonButton";
 import { findValue, parseConflict, type Conflict, type Range } from "../mapping/conflicts";
 import { decisionBlock } from "../mapping/decision";
 import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
+import { useVisibleSeconds } from "../mapping/visibleTime";
 import { FlagBadges, flagLook } from "../mapping/flags";
 import { HighlightedText } from "../mapping/HighlightedText";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
@@ -41,6 +42,8 @@ function whereFound(result: { ranges: Range[]; exact: boolean }) {
  * AI's flags marked in both, the AI's rationale, the decision (or the buttons to make it) and the full history.
  */
 export function MappingDetailPage() {
+  // the visible time since this mapping was opened, sent with the decision (a hook: before any early return)
+  const visibleSeconds = useVisibleSeconds();
   const { id = "" } = useParams();
   const { user } = useAuth();
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -192,7 +195,7 @@ export function MappingDetailPage() {
         <ProblemAlert error={history.error} />
         {history.data && <HistoryTimeline events={history.data.events} />}
       </Card>
-      <DecisionDialog mapping={item} decision={decision} onClose={() => setDecision(null)} />
+      <DecisionDialog mapping={item} decision={decision} onClose={() => setDecision(null)} reviewSeconds={visibleSeconds} />
     </Stack>
   );
 }

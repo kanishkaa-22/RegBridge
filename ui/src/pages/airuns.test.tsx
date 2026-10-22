@@ -7,7 +7,7 @@ import metricsJson from "../test/fixtures/ai-metrics.json";
 import detailJson from "../test/fixtures/suggestion-run-detail.json";
 import runsJson from "../test/fixtures/suggestion-runs.json";
 import { renderApp } from "../test/render";
-import { firstLook } from "../help/pageGuides";
+import { firstLook, formatDuration, reviewTimeText } from "../help/pageGuides";
 import { backend, resetBackend, REVIEWER, server } from "../test/server";
 
 type Runs = components["schemas"]["PageResponseSuggestionRunSummary"];
@@ -41,6 +41,7 @@ describe("AI runs", () => {
       String(decided.pending), String(decided.approved), String(decided.rejected),
       `${Math.round((decided.approved / (decided.approved + decided.rejected)) * 100)}% (${decided.approved} of ${decided.approved + decided.rejected})`,
       "Not enough decisions yet (n = 0)", // the seed's run has no audit sample
+      "Not enough timed decisions yet (n = 0)", // and no decision on the detail page yet
     ]);
     expect(within(row).getByRole("link")).toHaveAttribute("href",
       `/ai-runs?model=${seedRun.model}&version=${seedRun.modelVersion}`);
@@ -79,6 +80,16 @@ describe("audit precision and miss rate (a first look)", () => {
     expect(firstLook(0, 0, 10)).toBe("Not enough decisions yet (n = 0)");
   });
 
+  it("review time in words, only from 10 timed decisions", () => {
+    expect(formatDuration(45)).toBe("45 s");
+    expect(formatDuration(100)).toBe("1 min 40 s");
+    expect(formatDuration(720)).toBe("12 min");
+    expect(formatDuration(59.6)).toBe("1 min");
+    expect(reviewTimeText(100, 12, 10)).toBe("1 min 40 s (12 timed decisions)");
+    expect(reviewTimeText(100, 9, 10)).toBe("Not enough timed decisions yet (n = 9)");
+    expect(reviewTimeText(null, 0, 10)).toBe("Not enough timed decisions yet (n = 0)");
+  });
+
   it("right after a reset (the real captured state): not enough decisions for either figure", async () => {
     renderApp("/ai-runs");
     const table = await screen.findByRole("table", { name: "Per model version" });
@@ -86,6 +97,7 @@ describe("audit precision and miss rate (a first look)", () => {
     const seed = metrics.perModelVersion.find((v) => v.model === seedRun.model && v.modelVersion === seedRun.modelVersion)!;
     const row = within(table).getByRole("link", { name: `${seed.model} ${seed.modelVersion}` }).closest("tr")!;
     expect(row).toHaveTextContent(`Not enough decisions yet (n = ${seed.auditApproved + seed.auditRejected})`);
+    expect(row).toHaveTextContent(`Not enough timed decisions yet (n = ${seed.reviewTime!.timedDecisions})`);
     const missTotal = metrics.missRate!.manualApproved + metrics.missRate!.aiSuggestedApproved;
     expect(await screen.findByTestId("miss-rate")).toHaveTextContent(`Not enough decisions yet (n = ${missTotal})`);
   });
@@ -95,7 +107,8 @@ describe("audit precision and miss rate (a first look)", () => {
     server.use(
       http.get("/api/ai-metrics", () => HttpResponse.json({
         ...metrics,
-        perModelVersion: [{ ...first, auditApproved: 9, auditRejected: 3 }, ...metrics.perModelVersion.slice(1)],
+        perModelVersion: [{ ...first, auditApproved: 9, auditRejected: 3, reviewTime: { medianSeconds: 100, timedDecisions: 12 } },
+          ...metrics.perModelVersion.slice(1)],
         missRate: { manualApproved: 2, aiSuggestedApproved: 10 },
       })),
       http.get("/api/suggestion-runs", () =>
@@ -104,6 +117,7 @@ describe("audit precision and miss rate (a first look)", () => {
     renderApp("/ai-runs");
     const table = await screen.findByRole("table", { name: "Per model version" });
     expect(await within(table).findByText("75% (9 of 12)")).toBeInTheDocument();
+    expect(within(table).getByText("1 min 40 s (12 timed decisions)")).toBeInTheDocument();
     expect(await screen.findByTestId("miss-rate")).toHaveTextContent("17% (2 of 12)");
   });
 });

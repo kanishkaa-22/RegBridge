@@ -1,6 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { VisibleTimer } from "../mapping/visibleTime";
 import { renderApp } from "../test/render";
 import { backend, resetBackend, REVIEWER, server } from "../test/server";
 import {
@@ -68,5 +70,43 @@ describe("mapping detail", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/You created this mapping, so another reviewer must decide it/);
     expect(screen.getByRole("button", { name: "Approve" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/Note from Synthetic Reviewer A:/)).toBeInTheDocument();
+  });
+});
+
+describe("the review time sent with a decision", () => {
+  beforeEach(() => {
+    resetBackend();
+    backend.user = REVIEWER;
+  });
+
+  it("counts only the time the page was visible", () => {
+    let now = 0;
+    const timer = new VisibleTimer(() => now, true);
+    now = 10_000;
+    timer.visibilityChanged(false); // another tab for 20 s: not counted
+    now = 30_000;
+    timer.visibilityChanged(true);
+    now = 35_400;
+    expect(timer.seconds()).toBe(15);
+    const hiddenAtStart = new VisibleTimer(() => now, false);
+    now = 99_000;
+    expect(hiddenAtStart.seconds()).toBe(0);
+  });
+
+  it("is sent from the detail page with approve", async () => {
+    let clock = 1_000;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    let sent: unknown = null;
+    serveDetail(conflict);
+    server.use(http.post("/api/mappings/:id/approve", async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json({ ...conflict, status: "approved" });
+    }));
+    renderApp(`/mappings/${conflict.id}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+    clock += 95_000; // 95 s of reading the two texts
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(sent).toEqual({ comment: null, reviewSeconds: 95 }));
   });
 });

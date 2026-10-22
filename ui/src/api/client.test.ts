@@ -29,7 +29,7 @@ describe("the API client", () => {
       }),
     );
     await fetchClient.GET("/api/products", { params: { query: {} } });
-    await fetchClient.POST("/api/mappings/{id}/approve", { params: { path: { id: MAPPING } }, body: { comment: null } });
+    await fetchClient.POST("/api/mappings/{id}/approve", { params: { path: { id: MAPPING } }, body: { comment: null, reviewSeconds: null } });
     expect(headers).toEqual({ get: null, post: "token-1" });
   });
 
@@ -41,7 +41,7 @@ describe("the API client", () => {
       http.post(`/api/mappings/${MAPPING}/approve`, async ({ request }) => {
         tokens.push(request.headers.get("X-XSRF-TOKEN"));
         const body = await request.json();
-        expect(body).toEqual({ comment: "fine" });
+        expect(body).toEqual({ comment: "fine", reviewSeconds: null });
         return tokens.length === 1
           ? problem(403, "csrf-invalid", "CSRF token missing or invalid", "Send the token.")
           : HttpResponse.json({ id: MAPPING });
@@ -49,7 +49,7 @@ describe("the API client", () => {
     );
     const { data, error } = await fetchClient.POST("/api/mappings/{id}/approve", {
       params: { path: { id: MAPPING } },
-      body: { comment: "fine" },
+      body: { comment: "fine", reviewSeconds: null },
     });
     expect(error).toBeUndefined();
     expect(data).toEqual({ id: MAPPING });
@@ -67,7 +67,7 @@ describe("the API client", () => {
     );
     const { error } = await fetchClient.POST("/api/mappings/{id}/approve", {
       params: { path: { id: MAPPING } },
-      body: { comment: null },
+      body: { comment: null, reviewSeconds: null },
     });
     expect(calls).toBe(2);
     expect(error).toMatchObject({ type: "urn:regbridge:problem:csrf-invalid" });

@@ -7,7 +7,11 @@
       "synthetic": true,
       "auditApproved": 0,
       "auditRejected": 0,
-      "auditPending": 1
+      "auditPending": 1,
+      "reviewTime": {
+        "medianSeconds": null,
+        "timedDecisions": 0
+      }
     },
     {
       "model": "synthetic-mapper",
@@ -15,11 +19,19 @@
       "synthetic": true,
       "auditApproved": 0,
       "auditRejected": 0,
-      "auditPending": 0
+      "auditPending": 0,
+      "reviewTime": {
+        "medianSeconds": null,
+        "timedDecisions": 0
+      }
     }
   ],
   "missRate": {
     "manualApproved": 0,
     "aiSuggestedApproved": 6
+  },
+  "reviewTime": {
+    "medianSeconds": null,
+    "timedDecisions": 0
   }
 }

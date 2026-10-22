@@ -68,6 +68,10 @@ public class Mapping {
 	@Column(name = "comment")
 	private String comment;
 
+	/** Visible seconds between opening the detail page and deciding (browser-reported; null if not timed). V10. */
+	@Column(name = "review_seconds")
+	private Integer reviewSeconds;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "created_by", updatable = false)
 	private AppUser createdBy;
@@ -108,7 +112,7 @@ public class Mapping {
 	 * Records a human decision. The service checks all rules first and reports them as
 	 * friendly errors; these checks are the last line in Java before the database's own.
 	 */
-	void decide(MappingStatus decision, AppUser reviewer, Instant reviewedAt, String comment) {
+	void decide(MappingStatus decision, AppUser reviewer, Instant reviewedAt, String comment, Integer reviewSeconds) {
 		if (decision == MappingStatus.pending) {
 			throw new IllegalArgumentException("A decision must be approved or rejected");
 		}
@@ -119,6 +123,7 @@ public class Mapping {
 		this.reviewer = reviewer;
 		this.reviewedAt = reviewedAt;
 		this.comment = comment;
+		this.reviewSeconds = reviewSeconds;
 	}
 
 	public UUID getId() { return id; }
@@ -130,6 +135,7 @@ public class Mapping {
 	public AppUser getReviewer() { return reviewer; }
 	public Instant getReviewedAt() { return reviewedAt; }
 	public String getComment() { return comment; }
+	public Integer getReviewSeconds() { return reviewSeconds; }
 	public AppUser getCreatedBy() { return createdBy; }
 	public String getNote() { return note; }
 	public UUID getCarriedForwardFrom() { return carriedForwardFrom; }

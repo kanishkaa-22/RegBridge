@@ -970,6 +970,7 @@ export interface components {
             minimumDecisions: number;
             missRate: components["schemas"]["AiMetricsMissRate"] | null;
             perModelVersion: components["schemas"]["AiMetricsModelVersion"][];
+            reviewTime: components["schemas"]["AiMetricsReviewTime"] | null;
         };
         AiMetricsMissRate: {
             /** Format: int64 */
@@ -986,7 +987,14 @@ export interface components {
             auditRejected: number;
             model: string | null;
             modelVersion: string | null;
+            reviewTime: components["schemas"]["AiMetricsReviewTime"] | null;
             synthetic: boolean;
+        };
+        AiMetricsReviewTime: {
+            /** Format: double */
+            medianSeconds: number | null;
+            /** Format: int64 */
+            timedDecisions: number;
         };
         ApiKeyItem: {
             /** Format: date-time */
@@ -1306,6 +1314,8 @@ export interface components {
         };
         DecisionRequest: {
             comment: string | null;
+            /** Format: int32 */
+            reviewSeconds: number | null;
         };
         DocumentItem: {
             batches: components["schemas"]["BatchRef"][];

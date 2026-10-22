@@ -36,23 +36,44 @@ public class MappingDecisionService {
 		this.clock = clock;
 	}
 
+	/** The longest review time stored: anything longer (a tab left open) says nothing about the review. */
+	static final int MAX_REVIEW_SECONDS = 3600;
+
 	/** Approves a pending mapping. The comment is optional. */
 	@Transactional
 	public MappingQueueItem approve(UUID mappingId, UUID userId, String comment) {
-		return decide(mappingId, userId, MappingStatus.approved, normalize(comment));
+		return approve(mappingId, userId, comment, null);
+	}
+
+	/** Approves a pending mapping, with the review time the browser measured (optional; implausible = unknown). */
+	@Transactional
+	public MappingQueueItem approve(UUID mappingId, UUID userId, String comment, Integer reviewSeconds) {
+		return decide(mappingId, userId, MappingStatus.approved, normalize(comment), plausible(reviewSeconds));
 	}
 
 	/** Rejects a pending mapping. The comment (the reason) is required. */
 	@Transactional
 	public MappingQueueItem reject(UUID mappingId, UUID userId, String comment) {
+		return reject(mappingId, userId, comment, null);
+	}
+
+	/** Rejects a pending mapping, with the review time the browser measured (optional; implausible = unknown). */
+	@Transactional
+	public MappingQueueItem reject(UUID mappingId, UUID userId, String comment, Integer reviewSeconds) {
 		String reason = normalize(comment);
 		if (reason == null) {
 			throw new CommentRequiredException();
 		}
-		return decide(mappingId, userId, MappingStatus.rejected, reason);
+		return decide(mappingId, userId, MappingStatus.rejected, reason, plausible(reviewSeconds));
 	}
 
-	private MappingQueueItem decide(UUID mappingId, UUID userId, MappingStatus decision, String comment) {
+	/** A review time worth keeping: 1 second to 1 hour; anything else (missing, 0, negative, longer) is unknown. */
+	static Integer plausible(Integer reviewSeconds) {
+		return reviewSeconds != null && reviewSeconds >= 1 && reviewSeconds <= MAX_REVIEW_SECONDS ? reviewSeconds : null;
+	}
+
+	private MappingQueueItem decide(UUID mappingId, UUID userId, MappingStatus decision, String comment,
+			Integer reviewSeconds) {
 		AppUser reviewer = reviewerAccess.requireReviewer(userId);
 
 		// Before any write: the audit trigger records this user, and a lock wait can't hang forever.
@@ -77,7 +98,7 @@ public class MappingDecisionService {
 		}
 
 		// PostgreSQL stores microseconds; truncate so the returned value equals the stored one.
-		mapping.decide(decision, reviewer, clock.instant().truncatedTo(ChronoUnit.MICROS), comment);
+		mapping.decide(decision, reviewer, clock.instant().truncatedTo(ChronoUnit.MICROS), comment, reviewSeconds);
 
 		// The JPQL query flushes the UPDATE first, so this reads the decided row back.
 		return mappingRepository.findQueueRowById(mappingId)
