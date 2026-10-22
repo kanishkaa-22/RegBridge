@@ -349,7 +349,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   or on a command line). About 95 s.
 - Import demo: docs/demo/ (a fictitious amendment of SYN-IRA/REG/2025/03 changing Regulation 14(5) and adding 14(6),
   and the exact rows in its README). The 15-minute demo: docs/demo/demo-script.md (story order, what to click, see
-  and say; recording a backup video). e2e/demo-story.e2e.ts runs the demo script step by step with two browser
+  and say; recording a backup video); the manual run-through role by role: docs/demo/checklist.md. e2e/demo-story.e2e.ts runs the demo script step by step with two browser
   contexts (Reviewer A and B), incl. the import exactly as the README writes it, and checks the README's rows are in
   the document verbatim.
 - AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
