@@ -264,7 +264,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Component tests answer with real data: src/test/fixtures/*.json are responses captured from regbridge_dev (synthetic
   only) by node scripts/capture-fixtures.mjs [baseUrl] (backend running; logs in as the demo viewer, then the demo
   admin for the administration page, only reads), and the MSW handlers serve them. Import answers can't be captured
-  from regbridge_dev without changing it: REGBRIDGE_CAPTURE_FIXTURES=1 npm run e2e saves them (imports, import-pending,
+  from regbridge_dev without changing it: REGBRIDGE_CAPTURE_FIXTURES=1 npm run e2e saves them (e2e/demo-story.e2e.ts: imports, import-pending,
   import-confirmed, import-history) from the E2E's throwaway database, same seed. The capture script also refreshes
   the older fixtures, which drift daily (dates, days until a change): keep only what a step needs (variants such as an audit item are copies of a real item with one field changed).
   fixtures.test.ts checks every fixture against its schema in openapi.json (types, null, required, undeclared fields,
@@ -348,7 +348,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   demo logins. Passwords from PGPASSWORD_SUPERUSER / FLYWAY_PASSWORD / DB_PASSWORD or hidden prompts (never in a file
   or on a command line). About 95 s.
 - Import demo: docs/demo/ (a fictitious amendment of SYN-IRA/REG/2025/03 changing Regulation 14(5) and adding 14(6),
-  and the exact rows in its README). e2e/import.e2e.ts runs it exactly as written and checks the README's rows are in
+  and the exact rows in its README). The 15-minute demo: docs/demo/demo-script.md (story order, what to click, see
+  and say; recording a backup video). e2e/demo-story.e2e.ts runs the demo script step by step with two browser
+  contexts (Reviewer A and B), incl. the import exactly as the README writes it, and checks the README's rows are in
   the document verbatim.
 - AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
   counts, synthetic labelled; from every run via the shared ALL_RUNS_KEY cache entry) and the paged run list (model and
@@ -394,8 +396,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   running from core/target is never touched; mvnw spring-boot:run, -Duser.timezone=UTC: the Windows default zone name
   is refused by postgres:18) and removes both afterwards; never touches regbridge_dev. The tests: a reviewer logs in,
   approves a pending AI suggestion and finds the approval in the mapping's history; Swagger UI loads and calls the API
-  under its CSP; the import demo of docs/demo/ end to end (upload, preview, maker-checker, confirmation by a second
-  reviewer, the new wording current); no CSP violation or page error anywhere (e2e/watch.ts). About a minute.
+  under its CSP; the demo script of docs/demo/ step by step (incl. the import: upload, preview, maker-checker,
+  confirmation by a second reviewer, change impact, carry forward, the new coverage gap); no CSP violation or page
+  error anywhere (e2e/watch.ts). About a minute.
 - Checks before a commit that touches ui/: npm run check (typecheck, lint, tests) besides mvnw clean test and pytest.
   src/test/hygiene.test.ts is the SourceHygieneTest counterpart; the coding rules below apply to TypeScript too.
 

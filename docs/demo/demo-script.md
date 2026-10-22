@@ -1,0 +1,140 @@
+# RegBridge demo script (15 minutes)
+
+A live demo in story order, on synthetic data only. The end-to-end test `ui/e2e/demo-story.e2e.ts` runs these steps
+(on a throwaway database) and checks every *what you see*, so this script stays true. **What to click** is in bold, *what you see* in italics, and
+"> Say:" lines are suggested words (adapt them freely). Times are a budget, not a stopwatch.
+
+**The story:** an AI suggests which insurer documents meet which regulatory requirements; humans decide, and nobody
+approves their own work; the coverage report shows the gaps; then the regulator amends a rule, RegBridge shows which
+earlier approvals no longer hold, and a reviewer finds that a guideline has stopped complying.
+
+## Before the audience arrives (10 minutes)
+
+1. Stop your development backend if it runs, then reset the demo database (about 2 minutes):
+   `powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1`
+   It ends with *the demo logins* and *audit sample: 1 pending suggestion(s)*.
+2. Build the UI into the backend if you changed anything (`cd ui; npm run build:backend`), then start it:
+   `cd core; .\mvnw.cmd spring-boot:run`. Open <http://localhost:8080>.
+3. Use **two browser profiles** (or a normal and a private window) side by side: left = **Reviewer A**
+   (`reviewer.a@regbridge.local`), right = **Reviewer B** (`reviewer.b@regbridge.local`); password
+   `RegBridge-Demo-2026` for both. Log both in now. (One browser shares one session across its tabs, so two people
+   need two profiles.)
+4. Keep `docs/demo/SYN-IRA-REG-2025-03-amendment-2026.txt` and `docs/demo/README.md` (the two rows to paste) open.
+5. Zoom the browser to 110-125 %, close other tabs, turn on Windows "Do not disturb".
+
+## 1. The AI suggests (2.5 min) - Reviewer A
+
+1. **Dashboard** (home). *Review: mappings waiting, the audit sample count; coverage bar; change impacts; AI
+   suggestions per model version, both labelled synthetic.*
+   > Say: Everything here is fictitious: a made-up regulator, SYN-IRA, standing in for IRDAI, and three made-up
+   > products. The AI service runs locally on CPU; no regulation or document text leaves the machine.
+2. **Review queue**. *It opens on the "Audit sample" tab: one suggestion, marked "Audit sample".*
+   > Say: Every AI run marks a random 20 % of its suggestions as the audit sample. Reviewers decide these first, all
+   > of them, so the AI can be evaluated without our choices biasing it.
+3. **All pending** tab, then hover the **Conflict** badge on **Regulation 11(3)** with **CGL-G02 v1**. *"Figures
+   differ ... 15 days vs 14 days".*
+4. Click **Regulation 11(3)** on that row (the mapping detail). *The requirement and the guideline side by side;
+   "fourteen" and "15 days" marked in yellow; the AI's rationale; the history.*
+   > Say: The AI found the right document but the wrong number. In RegBridge, approved means the artifact addresses
+   > the requirement and complies with it, so this one gets rejected, and coverage will show the gap.
+5. **How to read this page** (top) for a second, then close it.
+   > Say: Every page explains itself: every column, badge and colour has a definition on hover.
+
+## 2. A human decides, never their own work (2.5 min) - Reviewer B (right window)
+
+1. **Review queue**, **All pending**. On **Regulation 11(3) / CGL-G02 v1**: **Reject**, reason
+   `Addresses grievances but promises 15 days; the requirement says 14.` **Reject**. *A note "Rejected" (top right).*
+2. On **Regulation 14(5) / CVP-G01 v1** (SYN-CVP, the motor claims survey and settlement guideline, 85 %): click
+   **Regulation 14(5)** to open it. *The requirement: settle or reject within thirty days; the guideline: "Settle or
+   reject within 30 days".*
+3. **Approve**, comment `Settles within 30 days, as required.` **Approve**. *"approved by Synthetic Reviewer B"; the
+   history adds "Approved by Synthetic Reviewer B with comment ...".*
+   > Say: The history comes from an audit log the database writes itself, on every change. The application can't
+   > skip it, and it can't delete anything: its database role has no DELETE right.
+4. Left window (Reviewer A): **Administration** isn't in A's menu either.
+   > Say: Roles are enforced on the server. Maker-checker (nobody approves their own work) is enforced three times:
+   > the button explains it, the service refuses it, and a database constraint refuses it. We'll see it in a minute.
+
+## 3. The coverage report shows the gaps (2 min) - Reviewer B
+
+1. **Coverage**. *A matrix: every current requirement x every product; green covered, yellow pending, red uncovered,
+   grey hatched not applicable. **Regulation 14(5) x SYN-CVP** is green now.*
+   > Say: Covered means an approved mapping to an artifact in force on the date shown. Change the date and you see
+   > coverage as it will be when new versions take effect.
+2. Click a **red** cell (e.g. **Regulation 17(1) x SYN-CGL**). *The reason (e.g. no mapping at all), the counts,
+   the applicability of this pair, with "Propose not applicable".*
+   > Say: A gap is either missing work or a requirement that doesn't apply. "Not applicable" also needs two people:
+   > one proposes with a reason, a different reviewer confirms.
+3. Click a **grey hatched** cell (e.g. **Para 3.2 x SYN-CGL**). *Not applicable, confirmed, with the reason and who
+   proposed and confirmed it.* Close.
+
+## 4. The regulator amends a rule (3 min) - Reviewer A, then Reviewer B
+
+1. Left (Reviewer A): **Imports**, **New import**. **File:** the amendment
+   (`SYN-IRA-REG-2025-03-amendment-2026.txt`), **Source URL**
+   `https://regulator.example.invalid/regulations/2026/ppi-amendment.txt`, **Retrieved on** today, **Upload**.
+   *"Stored: ... SHA-256 ...".*
+2. **Regulation it amends:** `SYN-IRA/REG/2025/03`. **Section 1** `Regulation 14(5)` with its text, **Add a section**,
+   **Section 2** `Regulation 14(6)` with its text (copy both from docs/demo/README.md, step 4). **Create import**.
+3. *The preview: "1 changed", "1 new"; in 14(5) "thirty" struck through and "twenty-one" added; "1 approved mapping(s)
+   ... to reassess" (the one Reviewer B just approved); the six other sections stay current.*
+   > Say: The text is stored verbatim, never edited; changed wording becomes a new version, and nothing changes until
+   > a second reviewer confirms.
+4. Hover **Confirm**. *Greyed out: "You created this import: a different reviewer must confirm or reject it".*
+5. Right (Reviewer B): **Imports**, the pending import, **Confirm**, **Confirm import**. *Status confirmed.*
+
+## 5. Change impacts and carry forward (3 min) - Reviewer A, then Reviewer B
+
+1. Left (Reviewer A): **Change impacts**. *Open items by urgency, among them an **Overdue** item: Regulation 14(5)
+   with CVP-G01 v1, "Decided on the old version: approved by Synthetic Reviewer B", and the word diff thirty ->
+   twenty-one.*
+   > Say: Every approval on wording that has been replaced needs another look. Nobody has to remember which ones:
+   > RegBridge computes them from the history.
+2. **Carry forward**, note `Wording changed to 21 days: check the guideline.` **Carry forward**. *"Created: the new
+   pending mapping".* Click that link.
+   > Say: Carry forward never approves anything: it proposes the old decision again on the new wording, as a pending
+   > mapping that another reviewer must decide.
+3. Hover **Approve** (Reviewer A). *Greyed out: Reviewer A created it (maker-checker).*
+4. Right (Reviewer B): **Review queue**, **All pending**, open **Regulation 14(5) / CVP-G01 v1** (origin "carried
+   forward"). *The requirement now says twenty-one days; the guideline still says 30.* **Reject**, reason
+   `The guideline still allows 30 days; the amendment requires 21.` **Reject**.
+5. **Coverage**. *Regulation 14(5) x SYN-CVP is red now: the amendment created a compliance gap, and it is visible.*
+   > Say: That's the point of RegBridge: a regulation changed, and within minutes we know which product document no
+   > longer complies, who decided what, and why.
+
+## 6. Does the AI learn, and how do we know? (2 min) - either reviewer
+
+1. **AI runs**. *Per model version: suggestions pending, approved, rejected, and "approved of decided" with its counts
+   (e.g. "90% (9 of 10)"); synthetic runs labelled. Click a run: what it suggested and what it skipped, and why.*
+2. **AI evidence**. *The simulation report: a made-up world with known answers.*
+   > Say: Reviewers' decisions train the next model, and a new model replaces the old one only if it beats it on the
+   > random audit sample. The simulation shows why: judging on decisions chosen by uncertainty promoted a worse model
+   > (run 1); the audit sample fixed it (run 3), and conflicts always reach reviewers (run 4). It's evidence about the
+   > method, not accuracy on real IRDAI text.
+3. Close: what's next (docs/limitations-and-next-steps.md): real IRDAI data after the copyright check, deployment
+   hardening, the model registry in the app.
+
+## If something goes wrong
+
+- **Login fails for everyone**: the reset didn't finish, or the backend points at another database. Re-run the reset.
+- **The audit sample is empty**: the reset ran without the AI service (`-SkipAi`, or no `ai-service/.venv`). Start in
+  "All pending" instead.
+- **"Import pending" on Create import**: an earlier import waits. Open it from Imports and cancel it (as its creator).
+- **"Document already exists" on Upload**: the amendment was uploaded before; click **Use the stored document**.
+- **Anything else**: switch to the backup video.
+
+## Recording a backup video
+
+Record the full demo once, after a fresh reset, so a live failure costs nothing.
+
+1. **Tool**: OBS Studio (free, obsproject.com) or the Windows Snipping Tool's screen recording. Record one browser
+   window (or a 1920 x 1080 display region) at 30 fps, with your microphone; test the sound level first.
+2. **Prepare**: run the reset script; start the backend; two browser profiles side by side (or one at a time,
+   switching with the profile picker); zoom 110-125 %; notifications off; nothing personal on screen (the demo
+   passwords are synthetic and documented, so showing them is fine).
+3. **Record in six clips**, one per step above, each starting from the page the step starts on. A mistake costs one
+   clip, not the whole video. The steps change data in order: a retake of step 4 or later needs a reset first (or
+   accept the extra import and impacts).
+4. **Check**: watch it through once at normal speed; the text must be readable at 100 % playback on a projector.
+5. **Keep**: export MP4 (H.264), about 15 minutes; keep a copy on the laptop *and* a USB stick; don't depend on the
+   network during the demo.

@@ -14,7 +14,7 @@ import { indiaMidnight, retireList } from "./NewImportPage";
 
 type Batch = components["schemas"]["ImportBatchDetail"];
 
-// real answers from the import demo on a throwaway database (e2e/import.e2e.ts captures them)
+// real answers from the import demo on a throwaway database (e2e/demo-story.e2e.ts captures them)
 const pending = pendingJson as unknown as Batch;
 const confirmed = confirmedJson as unknown as Batch;
 const REVIEWER_B = { ...REVIEWER, id: "0b4b4b5e-bbbb-4c4c-8d8d-00000000000b", email: "reviewer.b@regbridge.local",
@@ -132,7 +132,7 @@ describe("a new import", () => {
       http.post("/api/documents", async ({ request }) => {
         uploadQuery = new URL(request.url).searchParams;
         // the body is not read here: in jsdom, reading a multipart body with a jsdom File never finishes; the real
-        // upload is covered end to end (e2e/import.e2e.ts uploads the demo document through the browser)
+        // upload is covered end to end (e2e/demo-story.e2e.ts uploads the demo document through the browser)
         uploadType = request.headers.get("content-type");
         return HttpResponse.json(uploaded, { status: 201 });
       }),

@@ -225,7 +225,7 @@ await step("new import (nothing uploaded)", async () => {
   await page.goto(base + "/imports/new");
   await page.getByText("1. The regulation document").waitFor();
 });
-// an import's preview is checked under the CSP by the end-to-end import demo (e2e/import.e2e.ts): regbridge_dev
+// an import's preview is checked under the CSP by the end-to-end import demo (e2e/demo-story.e2e.ts): regbridge_dev
 // has no import, and creating one would change it
 await step("coverage matrix", async () => {
   await page.goto(base + "/coverage");
