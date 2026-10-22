@@ -23,7 +23,7 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: final phase (approved 2026-10-21), item 4 next: docs/limitations-and-next-steps.md
+## Now: final phase (approved 2026-10-21), item 5 next: hygiene (gitleaks first), report in docs/hygiene-report.md
 - Order (user): (1) reset script - done; (2) demo script (15-minute story + a short section on recording a backup video);
   (3) checklist (role by role, every page, expected results); (4) limitations-and-next-steps doc for mentors (from
   Open items); (5) hygiene: gitleaks first (working tree + full history, allowlist only the documented synthetic
@@ -43,6 +43,8 @@ Last updated: 2026-10-22
   after it, rejected by Reviewer B (21 days now required) -> 14(5) x SYN-CVP becomes a coverage gap.
 - Item 3: docs/demo/checklist.md (66 checks: viewer, Reviewer A, Reviewer B, Reviewer A again as the second
   reviewer, admin, wrong ways in; in data order, starting with the reset). For the user to do by hand (1.5-2 h).
+- Item 4: docs/limitations-and-next-steps.md for mentors (from Open items: before deployment, real data, review
+  workflow, AI, cut from the UI, housekeeping, and "what is solid"). New there: no manual-mapping form in the UI.
 - Watch out: Python string escapes in edit scripts turned "
 " into a carriage return once (38bb752 fixed it); scan
   edited files for control characters.
