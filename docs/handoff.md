@@ -23,7 +23,7 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: last features before code freeze (approved 2026-10-22 with changes); step 3 next: limitations sections
+## Now: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done, waiting for the freeze word
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and
   imported excluded, limit labelled; review time counts only visible time (Page Visibility API), timed only on the
   mapping detail page; the limitations note the duration is browser-reported (indicative, not tamper-proof); minimum
@@ -37,6 +37,14 @@ Last updated: 2026-10-22
   unchanged, implausible = unknown), visible-time hook on the detail page, median with count on the dashboard and per
   model version. V10 is applied on the user's regbridge_dev (by the copy's backend, to capture the fixture). Checks:
   backend 586, pytest 159, UI 191, screen check, E2E 4/4.
+- Step 3 (limitations doc) done (bf9dccd): "Real data" and "Measuring time saved" (baseline table to fill in).
+- Step 4 (demo script and checklist) done: step 1 / 2 / 6 of the demo script with the median, audit precision, miss
+  rate and what to say about small numbers; 72 checks in the checklist; e2e/test-data-figures.e2e.ts (TEST DATA,
+  throwaway database) and its screenshots in docs/demo/screens/; demo-story checks "not enough decisions yet". The
+  reset script, run from a copy against a throwaway postgres:18, still gives 23 pending, 1 audit item, coverage
+  2/20/5/3 and 6 open impacts (V10 applied, no timed decisions). Checks: UI check, E2E 5/5.
+- Next: code freeze on the user's word (evening of 2026-10-23); after that only fixes for anything that breaks the
+  demo; anything unfinished goes into docs/limitations-and-next-steps.md.
 - The user ran reset-demo.ps1 on their regbridge_dev: 23 pending, 1 audit item, coverage 2/20/5/3, 6 impacts (the
   starting state the reset must keep producing).
 - In order, commit + push after each, all checks passing: (1) mapping accuracy on the AI runs page (audit-sample

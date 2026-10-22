@@ -22,10 +22,11 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
 4. Keep `docs/demo/SYN-IRA-REG-2025-03-amendment-2026.txt` and `docs/demo/README.md` (the two rows to paste) open.
 5. Zoom the browser to 110-125 %, close other tabs, turn on Windows "Do not disturb".
 
-## 1. The AI suggests (2.5 min) - Reviewer A
+## 1. The AI suggests (2 min) - Reviewer A
 
 1. **Dashboard** (home). *Review: mappings waiting, the audit sample count; coverage bar; change impacts; AI
-   suggestions per model version, both labelled synthetic.*
+   suggestions per model version, both labelled synthetic; "Median review time: Not enough timed decisions yet
+   (n = 0)".*
    > Say: Everything here is fictitious: a made-up regulator, SYN-IRA, standing in for IRDAI, and three made-up
    > products. The AI service runs locally on CPU; no regulation or document text leaves the machine.
 2. **Review queue**. *It opens on the "Audit sample" tab: one suggestion, marked "Audit sample".*
@@ -49,6 +50,9 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
    reject within 30 days".*
 3. **Approve**, comment `Settles within 30 days, as required.` **Approve**. *"approved by Synthetic Reviewer B"; the
    history adds "Approved by Synthetic Reviewer B with comment ...".*
+   > Say: Decided on this page, so RegBridge also kept how long I looked at it: the visible time since the page
+   > opened (it pauses when the tab is hidden). That's how we'll measure time saved. The decision from the queue list a
+   > moment ago isn't timed.
    > Say: The history comes from an audit log the database writes itself, on every change. The application can't
    > skip it, and it can't delete anything: its database role has no DELETE right.
 4. Left window (Reviewer A): **Administration** isn't in A's menu either.
@@ -102,16 +106,29 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
    > Say: That's the point of RegBridge: a regulation changed, and within minutes we know which product document no
    > longer complies, who decided what, and why.
 
-## 6. Does the AI learn, and how do we know? (2 min) - either reviewer
+## 6. Does the AI learn, and how do we know? (2.5 min) - either reviewer
 
-1. **AI runs**. *Per model version: suggestions pending, approved, rejected, and "approved of decided" with its counts
-   (e.g. "90% (9 of 10)"); synthetic runs labelled. Click a run: what it suggested and what it skipped, and why.*
-2. **AI evidence**. *The simulation report: a made-up world with known answers.*
+1. **AI runs**. *Per model version: suggestions pending, approved, rejected, "approved of decided" with its counts
+   (synthetic-mapper 0.1: "83% (10 of 12)" after step 2); **Audit precision** and **Median review time** "Not enough
+   decisions yet (n = ...)"; **Miss rate** "Not enough decisions yet (n = ...)".*
+   > Say: "Approved of decided" looks good, but it only counts what reviewers chose to decide. The honest figure is
+   > the audit precision: approved out of the random audit sample. And the miss rate: how often a reviewer had to add
+   > by hand what the AI didn't suggest. With a handful of decisions any percentage would look precise and mean
+   > nothing, so RegBridge shows a figure only from 10 decisions, and we never invent decisions to fill it.
+2. Show **what it looks like with enough decisions**: [docs/demo/screens/ai-runs-test-data.png](screens/ai-runs-test-data.png)
+   and [docs/demo/screens/dashboard-test-data.png](screens/dashboard-test-data.png) (open them before the demo).
+   *Marked TEST DATA: an automated test made the decisions on a throwaway database.*
+   > Say: This is test data, not a measurement: it shows the shape of the figures, each with its count. With real
+   > reviewers, the median review time compared with a manual baseline gives an estimate of time saved; on one
+   > person and synthetic data it would only be indicative.
+3. Click a run on **AI runs**: what it suggested and what it skipped, and why.
+4. **AI evidence**. *The simulation report: a made-up world with known answers.*
    > Say: Reviewers' decisions train the next model, and a new model replaces the old one only if it beats it on the
    > random audit sample. The simulation shows why: judging on decisions chosen by uncertainty promoted a worse model
    > (run 1); the audit sample fixed it (run 3), and conflicts always reach reviewers (run 4). It's evidence about the
    > method, not accuracy on real IRDAI text.
-3. Close: what's next (docs/limitations-and-next-steps.md): real IRDAI data after the copyright check, deployment
+5. Close: what's next (docs/limitations-and-next-steps.md): real IRDAI data (a daily watcher, AI section splitting,
+   reviewer-confirmed imports) after the copyright check, a time-saved measurement with real reviewers, deployment
    hardening, the model registry in the app.
 
 ## If something goes wrong

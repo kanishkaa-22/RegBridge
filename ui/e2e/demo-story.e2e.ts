@@ -82,6 +82,7 @@ test("the demo script, step by step", async ({ browser }) => {
 
   await test.step("1. The AI suggests (Reviewer A)", async () => {
     await expect(a.page.getByRole("table", { name: "AI suggestions per model version" })).toBeVisible();
+    await expect(a.page.getByTestId("median-review-time")).toContainText("Not enough timed decisions yet (n = 0)");
     await a.page.goto("/queue?view=pending");
     const conflict = queueRow(a.page, "Regulation 11(3)", "CGL-G02 v1");
     await conflict.getByText("Conflict", { exact: true }).hover();
@@ -202,7 +203,12 @@ test("the demo script, step by step", async ({ browser }) => {
 
   await test.step("6. Does the AI learn? (either reviewer)", async () => {
     await b.page.goto("/ai-runs");
-    await expect(b.page.getByRole("table", { name: "Per model version" })).toContainText("% (");
+    const versions = b.page.getByRole("table", { name: "Per model version" });
+    await expect(versions).toContainText("% (");
+    // the first-look figures: with a handful of decisions, no percentage that looks meaningful
+    await expect(versions).toContainText("Not enough decisions yet (n = 0)");
+    await expect(versions).toContainText("Not enough timed decisions yet");
+    await expect(b.page.getByTestId("miss-rate")).toContainText("Not enough decisions yet");
     await b.page.getByRole("table", { name: "Runs" }).getByRole("link").first().click();
     await expect(b.page.getByRole("table", { name: "Suggestions of this run" })).toBeVisible();
     await b.page.goto("/ai-evidence");

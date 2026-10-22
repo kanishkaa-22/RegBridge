@@ -411,8 +411,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   is refused by postgres:18) and removes both afterwards; never touches regbridge_dev. The tests: a reviewer logs in,
   approves a pending AI suggestion and finds the approval in the mapping's history; Swagger UI loads and calls the API
   under its CSP; the demo script of docs/demo/ step by step (incl. the import: upload, preview, maker-checker,
-  confirmation by a second reviewer, change impact, carry forward, the new coverage gap); no CSP violation or page
-  error anywhere (e2e/watch.ts). About a minute.
+  confirmation by a second reviewer, change impact, carry forward, the new coverage gap, the accuracy and time figures
+  saying "not enough decisions yet"); last, e2e/test-data-figures.e2e.ts makes enough decisions through the API (TEST
+  DATA, throwaway database only: an audit-flagged run, three manual mappings, decisions with review times) and checks
+  the figures become shares and medians; with REGBRIDGE_CAPTURE_SCREENS=1 it saves docs/demo/screens/ai-runs-test-data.png
+  and dashboard-test-data.png under a red TEST DATA banner (the demo script's "what it looks like with enough
+  decisions"). No CSP violation or page error anywhere (e2e/watch.ts). About two minutes.
 - Checks before a commit that touches ui/: npm run check (typecheck, lint, tests) besides mvnw clean test and pytest.
   src/test/hygiene.test.ts is the SourceHygieneTest counterpart; the coding rules below apply to TypeScript too.
 

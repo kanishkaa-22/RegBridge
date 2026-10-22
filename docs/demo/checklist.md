@@ -23,7 +23,7 @@ two browser profiles (or a normal and a private window).
   **Expected:** no **Administration**.
 - [ ] **Dashboard.** **Expected:** four cards (Review, Coverage, Change impacts, AI suggestions); the coverage badges
   add up to "of N requirement x product cells"; "Approved of decided" shows a share with counts, e.g. "90% (9 of 10)";
-  each model version labelled **synthetic**.
+  each model version labelled **synthetic**; "Median review time: Not enough timed decisions yet (n = 0)".
 - [ ] Click **How to read this page**. **Expected:** a drawer from the right with the page's guide; it closes with
   Escape and never opens by itself.
 - [ ] Hover a column header's (i), then click **More...** in its popup. **Expected:** the drawer opens at that entry,
@@ -52,6 +52,10 @@ two browser profiles (or a normal and a private window).
 - [ ] **AI runs.** **Expected:** two model versions (synthetic-mapper 0.1 from the seed and regbridge-ranker
   0+cold.bge-small.f1 from the reset), both synthetic. Click the newest run. **Expected:** counts, "Nothing skipped",
   an idempotency key, five suggestions with their status.
+- [ ] On **AI runs**, the first-look figures. **Expected:** **Audit precision** "Not enough decisions yet (n = 0)" for
+  both versions; **Median review time** "Not enough timed decisions yet (n = 0)" for both; **Miss rate** "Not enough
+  decisions yet (n = 6)"; the note that these are a first look, shown from 10 decisions. Hover each header's (i):
+  what it measures and its limit.
 - [ ] **AI evidence.** **Expected:** the simulation report, marked synthetic; open an **Every round** section.
 - [ ] Open `/admin` by address. **Expected:** "Only admins manage users, service accounts and API keys."
 - [ ] Footer link **Swagger UI**. **Expected:** the API docs; open `GET /api/auth/me`, **Try it out**, **Execute**:
@@ -63,6 +67,8 @@ two browser profiles (or a normal and a private window).
 - [ ] Log in. **Expected:** "You can review AI suggestions and decide mappings."
 - [ ] **Review queue**, **Audit sample**: **Approve** the audit item (comment optional). **Expected:** a note
   "Approved"; the audit tab is empty; the item is under **Approved** with your name.
+- [ ] **AI runs.** **Expected:** regbridge-ranker's audit precision "Not enough decisions yet (n = 1)"; its median
+  review time still "(n = 0)": a decision from the queue list isn't timed.
 - [ ] **Requirements**, open **Regulation 17(1)**. In Applicability, on **SYN-CGL**: **Propose not applicable**; try
   without a reason. **Expected:** the button stays disabled. Reason `Test: no short-period refunds in this product.`,
   **Propose**. **Expected:** "proposal pending"; **Confirm** and **Reject** are greyed out; hover or Tab to them:
@@ -91,6 +97,8 @@ two browser profiles (or a normal and a private window).
   it moves to **Rejected**.
 - [ ] Open Regulation 14(5) / CVP-G01 v1, **Approve** (comment `Settles within 30 days.`). **Expected:** "approved by
   Synthetic Reviewer B"; the history adds the approval with your comment; **Coverage**: 14(5) x SYN-CVP green.
+- [ ] **Dashboard.** **Expected:** "Median review time: Not enough timed decisions yet (n = 1)": the approval on the
+  detail page was timed (the rejection from the queue list wasn't).
 - [ ] **Imports**, the pending import. **Expected:** "1 approved mapping(s) ... to reassess" on 14(5). **Cancel
   import** is greyed out (only its creator may cancel). **Confirm**, **Confirm import**. **Expected:** status
   **confirmed**; each section links to its new requirement.
@@ -108,6 +116,9 @@ two browser profiles (or a normal and a private window).
 - [ ] **All pending**: the carried-forward 14(5) / CVP-G01 mapping. Open it. **Expected:** the requirement says
   twenty-one days, the guideline 30. **Reject**, reason `Still 30 days; 21 required now.` **Expected:** **Coverage**:
   14(5) x SYN-CVP is red (uncovered: every mapping rejected). **Change impacts**, **Resolved**: the 14(5) item.
+- [ ] **Dashboard.** **Expected:** "Median review time: Not enough timed decisions yet (n = 2)".
+- [ ] Optional, timing: open a pending mapping, switch to another tab for a minute, come back and decide it.
+  **Expected:** the time away isn't counted (the timer pauses while the tab is hidden); only the visible time is.
 - [ ] Log out.
 
 ## 5. Admin (`seed-bot@regbridge.local`)
@@ -156,6 +167,13 @@ two browser profiles (or a normal and a private window).
 - [ ] Optional (API): `curl -s -H "X-API-Key: rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc"
   localhost:8080/api/auth/me` **Expected:** the AI service, `"authenticatedBy":"api-key"`; the same key on
   `/api/coverage/summary` **Expected:** 403 (service accounts read only what they match against).
+
+## What it looks like with enough decisions
+
+- [ ] Open `docs/demo/screens/ai-runs-test-data.png` and `dashboard-test-data.png`. **Expected:** a red TEST DATA
+  banner; audit precision, miss rate and median review time as "x% (a of b)" / "1 min 58 s (20 timed decisions)".
+  They come from an automated test on a throwaway database (`ui/e2e/test-data-figures.e2e.ts`), never from
+  regbridge_dev.
 
 ## Afterwards
 
