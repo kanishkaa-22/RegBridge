@@ -340,6 +340,13 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   decision: a different reviewer confirms or rejects (reason required), the creator may cancel (ReasonButton says
   why otherwise). Import refusals (stale, pending exists, already imported, ...) are explained by ProblemAlert. Cut
   (Open items): a new regulation, the renumbering field, the coverage preview, the history dialog.
+- Demo reset: docs/demo/reset-demo.ps1 rebuilds regbridge_dev (hard-coded; refuses regbridge and any database with
+  data_kind 'real'; refuses while anything is connected, never ends other sessions; refuses a busy port): drop and
+  create (owner regbridge_owner, data_kind synthetic), roles only if missing, runtime-role.sql before and after the
+  migration (its own backend on 8090 runs Flyway), the seed as the owner, one AI run with a fresh temporary model
+  directory (cold start: the same demo each time; ai-service/models untouched), stops only its own backend, prints the
+  demo logins. Passwords from PGPASSWORD_SUPERUSER / FLYWAY_PASSWORD / DB_PASSWORD or hidden prompts (never in a file
+  or on a command line). About 95 s.
 - Import demo: docs/demo/ (a fictitious amendment of SYN-IRA/REG/2025/03 changing Regulation 14(5) and adding 14(6),
   and the exact rows in its README). e2e/import.e2e.ts runs it exactly as written and checks the README's rows are in
   the document verbatim.

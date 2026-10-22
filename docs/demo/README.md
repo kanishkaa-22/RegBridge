@@ -46,9 +46,17 @@ accepts PDF, HTML or text up to 20 MB).
 ## Repeating the demo
 
 The import is real: once confirmed, the new wording is current and the document can't be imported again (uploading
-the same bytes is refused with 409, naming the stored document). To run the demo again, rebuild `regbridge_dev` and
-reload the seed (`docs/synthetic-data/seed-data.sql`), or reject or cancel the batch instead of confirming it (a
-rejected or cancelled batch leaves the document free for a new batch).
+the same bytes is refused with 409, naming the stored document). To run the demo again, reset the demo database
+(about 2 minutes; stop your backend first, the script refuses while anything is connected):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs\demoeset-demo.ps1
+```
+
+It rebuilds `regbridge_dev` (never the real-data `regbridge`), migrates it, loads the seed, runs the AI service once
+(so the audit sample has items) and prints the demo logins. Passwords come from `PGPASSWORD_SUPERUSER`,
+`FLYWAY_PASSWORD` and `DB_PASSWORD`, or are asked for. Without a reset, reject or cancel the batch instead of
+confirming it (a rejected or cancelled batch leaves the document free for a new batch).
 
 Never upload this file into the real-data database `regbridge`: it is synthetic, and the database refuses it anyway
 (the data-kind guard).
