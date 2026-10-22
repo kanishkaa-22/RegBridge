@@ -23,7 +23,7 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: final phase (approved 2026-10-21), item 2 next: docs/demo/demo-script.md
+## Now: final phase (approved 2026-10-21), item 3 next: docs/demo/checklist.md
 - Order (user): (1) reset script - done; (2) demo script (15-minute story + a short section on recording a backup video);
   (3) checklist (role by role, every page, expected results); (4) limitations-and-next-steps doc for mentors (from
   Open items); (5) hygiene: gitleaks first (working tree + full history, allowlist only the documented synthetic
@@ -37,7 +37,12 @@ Last updated: 2026-10-22
 - Item 1 (77741c9, 38bb752): docs/demo/reset-demo.ps1, tested from a copy of the repo against a throwaway postgres:18
   (two runs, about 95 s each: 5 AI suggestions incl. 14(5) SYN-CGL CGL-G01 v1, 1 audit item; both refusals). Not yet
   run against the real regbridge_dev on this machine (needs the user's backend stopped: ask first).
-- Watch out: Python string escapes in edit scripts turned "" into a carriage return once (38bb752 fixed it); scan
+- Item 2 (19e0e9b): docs/demo/demo-script.md (15 minutes, six steps, what to click / see / say, backup video).
+  e2e/demo-story.e2e.ts (replaces import.e2e.ts) runs it step by step with two browser contexts; passes. The story
+  uses the seed's 14(5) x CVP-G01 suggestion (guideline: 30 days): approved before the import, carried forward
+  after it, rejected by Reviewer B (21 days now required) -> 14(5) x SYN-CVP becomes a coverage gap.
+- Watch out: Python string escapes in edit scripts turned "
+" into a carriage return once (38bb752 fixed it); scan
   edited files for control characters.
 
 ## Done: U5 (2026-10-20)
