@@ -46,7 +46,7 @@ involved.
 
 | Limitation | Why it matters | Next step | Size |
 |---|---|---|---|
-| Accuracy is shown per model version only as approved-of-decided. | That share depends on which suggestions reviewers chose to decide. The real evaluation (on the random audit sample) and confidence calibration run in the AI service (`regbridge-ai evaluate`) but aren't shown in the app. | Report the AI service's evaluation to the backend and show it per model version. | M |
+| The app shows a first look at accuracy: audit precision per model version and the miss rate, each only from 10 decisions. | They are counts, not evaluation evidence: the miss rate counts a manual mapping as a miss even if the AI never had a chance to suggest that pair, and with today's handful of decisions they read "not enough decisions yet". The real evaluation (held-out families, calibration, bootstrap) runs in the AI service (`regbridge-ai evaluate`) and isn't shown in the app. | Report the AI service's evaluation to the backend and show it per model version; record whether a manual pair existed when the AI last ran. | M |
 | The model registry (which model is in use, which were rejected, and why) isn't visible in the app. | It lives in the AI service's model folder; the app sees only the model name and version each run reports. | The AI service reports its registry with each run, or through a small endpoint. | S-M |
 | The evidence that learning helps comes from a simulation on synthetic data. | It shows how the method behaves (including a failure that was found and fixed), not accuracy on real IRDAI text. | Repeat the evaluation on real decisions once real data is reviewed. | L (needs data) |
 
@@ -67,6 +67,51 @@ Each is **S-M** in the UI; the backend, the rules and their tests are done.
   pages (**S**).
 - Dependency and secret scans were part of the final checks (docs/hygiene-report.md); keep running them before each
   release.
+
+## 7. Real data: how it would get in
+
+RegBridge runs on synthetic data today. This is how real IRDAI regulation and real product documents would get in,
+and what blocks each step.
+
+1. **Watch IRDAI's circulars list daily.** No official feed or API was found, so a small watcher would read IRDAI's
+   published list of circulars and regulations once a day and note new entries (title, date, link). Polite: once a
+   day, identified, respecting the site's terms.
+2. **Download each new PDF and fingerprint it.** The file is stored as uploaded with its SHA-256 (already how
+   RegBridge stores documents); the same file again is recognised, never imported twice.
+3. **AI splits the document into sections.** The AI service proposes the import's rows (section number and verbatim
+   text) from the PDF's text, marked as AI-suggested (the import model already has an origin for this).
+4. **A reviewer confirms the import.** As today: nothing changes until a second reviewer has checked each section
+   against the document and confirmed; changed wording becomes change impacts.
+5. **Product artifacts from the insurer's systems.** Forms, rules, rates and guidelines would come from where they
+   live, e.g. a Guidewire product-model export (PolicyCenter product definitions, forms and rating), mapped onto
+   RegBridge's artifacts with their versions and effective dates, instead of the synthetic generator.
+
+**Blockers**
+
+| Blocker | Why | What it takes |
+|---|---|---|
+| IRDAI's terms of use and copyright | RegBridge stores copies of documents and quotes verbatim text. | Get the position confirmed before importing; until then regulations, circulars and guidelines only. |
+| PDF text extraction | IRDAI documents are PDFs, some scanned; tables and numbered clauses break easily. | A robust extractor (with OCR for scans) and the check that every section's text really is in the document. |
+| Bilingual documents | Many IRDAI documents are in Hindi and English; the English version is the verbatim source. | Detect and keep only the English text, reliably. |
+| Real users | Every figure so far comes from one developer on synthetic data. | Reviewers from compliance working on real documents, with their own accounts (the admin pages are ready). |
+
+## 8. Measuring time saved
+
+RegBridge now records how long a reviewer looks at a suggestion before deciding it: the visible time on the mapping's
+detail page (paused while the tab is hidden), shown as a median with its count on the dashboard and per model
+version on the AI runs page, from 10 timed decisions. It is **reported by the browser**, so it is indicative, not
+tamper-proof; decisions made straight from the queue list aren't timed, and times over an hour are left out.
+
+To estimate the time saved, compare it with how long the same work takes without the AI:
+
+| | Value | How it was measured |
+|---|---|---|
+| **Baseline without AI** (minutes per requirement x product: finding the right document and checking it by hand) | _to be filled in: ___ minutes_ | _by hand: a stopwatch over a few requirements, searching the product documents without RegBridge_ |
+| **With RegBridge** (median review time per decision) | _from the dashboard after the run-through: ___ (n = ___ timed decisions)_ | the app (browser-measured visible time on the detail page) |
+
+Read the comparison as **indicative only**: one person, synthetic data, a handful of decisions, and the two numbers
+don't measure exactly the same task (the baseline includes finding the candidate document, which the AI does). A
+real measurement needs several reviewers, real documents and enough decisions on both sides.
 
 ## What is solid
 
