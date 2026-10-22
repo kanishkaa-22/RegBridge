@@ -1,0 +1,26 @@
+# Secret scan configuration (gitleaks 8.x): the default rules, plus an allowlist of exactly the synthetic values that
+# are documented on purpose. Each entry matches one whole value (anchored), so any other key or password is reported.
+#   gitleaks git .      the full Git history
+#   gitleaks dir <dir>  files on disk
+# Results of the last run: docs/hygiene-report.md.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented synthetic credentials (CLAUDE.md, Database: Demo credentials; docs/demo)"
+regexTarget = "secret"
+regexes = [
+  # the synthetic AI service's demo API key: works only on synthetic data (refused where data_kind = 'real')
+  '''^rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc$''',
+]
+
+[[allowlists]]
+description = "Test-only placeholder temporary passwords in UI tests (never accepted by any server; CLAUDE.md, UI)"
+regexTarget = "secret"
+regexes = [
+  # ui/src/test/admin.ts: the fake temporary password a mocked "create user" answer carries
+  '''^Tmp-7fQx2LmN9pRs4vWc$''',
+  # ui/src/auth/auth.test.tsx: a temporary password typed into the forced change-password form
+  '''^Temp-abcdefghij23$''',
+]

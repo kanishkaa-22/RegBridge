@@ -423,6 +423,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 
 ## Security
 - Never hardcode passwords or secrets; read them from environment variables (e.g. DB_PASSWORD)
+- Secret scan: gitleaks with .gitleaks.toml (default rules; an allowlist of exactly the documented synthetic values:
+  the demo API key and two test-only placeholder passwords, Tmp-7fQx2LmN9pRs4vWc in ui/src/test/admin.ts and
+  Temp-abcdefghij23 in ui/src/auth/auth.test.tsx). Dependency scans: OSV-Scanner (pom.xml, package-lock.json),
+  npm audit, pip-audit (ai-service venv). Last results and how to repeat: docs/hygiene-report.md. core/pom.xml
+  overrides tomcat.version, jackson-bom.version and jackson-2-bom.version with patched versions until Spring Boot
+  manages them.
 - Keep local config files and .env in .gitignore
 - Authentication (Spring Security, package security): people log in with email + password (POST /api/auth/login)
   and get a server-side session (in memory; cookie REGBRIDGE_SESSION: HttpOnly, Secure, SameSite=Lax; 30 minutes
