@@ -23,7 +23,18 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: final phase done (2026-10-22) - report to the user; then the user runs docs/demo/checklist.md by hand
+## Now: last features before code freeze (requested 2026-10-22), plan proposed, waiting for approval
+- The user ran reset-demo.ps1 on their regbridge_dev: 23 pending, 1 audit item, coverage 2/20/5/3, 6 impacts (the
+  starting state the reset must keep producing).
+- In order, commit + push after each, all checks passing: (1) mapping accuracy on the AI runs page (audit-sample
+  precision per model version, miss rate = approved manual / all approved for current requirements; "Not enough
+  decisions yet (n = ...)"; never fake decisions; guide entries; half a day, read-only); (2) time saved (UI sends the
+  review duration with approve / reject, optional; new nullable column; implausible values ignored; median per
+  decision with its count on the dashboard and per model version; old clients still work; half a day); (3)
+  limitations doc: "Real data" and "Measuring time saved" (a place for the user's manual baseline; indicative);
+  (4) demo script and checklist updated for the new figures; E2E still passes. Then code freeze: only demo fixes.
+
+## Before: final phase done (2026-10-22)
 - Order (user): (1) reset script - done; (2) demo script (15-minute story + a short section on recording a backup video);
   (3) checklist (role by role, every page, expected results); (4) limitations-and-next-steps doc for mentors (from
   Open items); (5) hygiene: gitleaks first (working tree + full history, allowlist only the documented synthetic
