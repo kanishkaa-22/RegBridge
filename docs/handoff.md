@@ -3,7 +3,7 @@
 Every session reads this file first and updates it before ending (what was done, what is next).
 Tracked in Git (project planning only; nothing private).
 
-Last updated: 2026-10-20
+Last updated: 2026-10-22
 
 ## State
 - Commits (all pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
@@ -23,7 +23,24 @@ Last updated: 2026-10-20
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: U5 finished (2026-10-20) - report to the user and wait; next: the full run-through + demo script
+## Now: final phase (approved 2026-10-21), item 2 next: docs/demo/demo-script.md
+- Order (user): (1) reset script - done; (2) demo script (15-minute story + a short section on recording a backup video);
+  (3) checklist (role by role, every page, expected results); (4) limitations-and-next-steps doc for mentors (from
+  Open items); (5) hygiene: gitleaks first (working tree + full history, allowlist only the documented synthetic
+  credentials), then OSV-Scanner, pip-audit, Maven updates: report, fix only trivial safe ones (downloads approved
+  from official sources); (6) top-level README, verified lightly (fresh clone in the scratch folder: build, all tests,
+  the reset script from that clone; about 3 hours; note in the README what wasn't verified).
+- Demo story (user): AI suggests -> review (Reviewer B approves a Regulation 14(5) suggestion; maker-checker shown) ->
+  coverage gap -> import changes 14(5) -> change impacts and carry forward -> AI evidence.
+- Commit and push after each item, update this file. Ask the user before any reset-script run that needs their
+  backend stopped (their backend runs on 8080 against regbridge_dev).
+- Item 1 (77741c9, 38bb752): docs/demo/reset-demo.ps1, tested from a copy of the repo against a throwaway postgres:18
+  (two runs, about 95 s each: 5 AI suggestions incl. 14(5) SYN-CGL CGL-G01 v1, 1 audit item; both refusals). Not yet
+  run against the real regbridge_dev on this machine (needs the user's backend stopped: ask first).
+- Watch out: Python string escapes in edit scripts turned "" into a carriage return once (38bb752 fixed it); scan
+  edited files for control characters.
+
+## Done: U5 (2026-10-20)
 - U5b (6e9d18e): /imports, /imports/new, /imports/{id}; docs/demo/ (amendment of SYN-IRA/REG/2025/03: 14(5) thirty ->
   twenty-one days, 14(6) new) with exact rows; e2e/import.e2e.ts runs the demo as written. Backend fix: an import
   item's diff is an empty list, never null (the spec said so; found by the first captured import). Done within its
