@@ -31,8 +31,9 @@ Object.defineProperty(document, "fonts", {
   value: { addEventListener: () => {}, removeEventListener: () => {}, ready: Promise.resolve() },
 });
 
-// findBy... waits up to 3 s (default 1 s): on a busy machine a correct page can take longer than 1 s to render
-configure({ asyncUtilTimeout: 3000 });
+// findBy... waits up to 10 s (default 1 s): on a busy machine a correct page can take several seconds to render
+// (3 s still failed once while the backend tests ran alongside); a passing test is not slowed by it
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 // the first-visit hint starts dismissed in tests (guides.test.tsx tests it), so its line doesn't mix with what other

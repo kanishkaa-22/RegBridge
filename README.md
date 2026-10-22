@@ -162,7 +162,20 @@ described in CLAUDE.md ("First real admin"). The demo credentials are refused on
 
 ## How this README was verified
 
-On 2026-10-22, following it in a fresh clone of the repository (in a separate folder, on the development machine):
-the install steps, all the tests in section 8 except the screen check, and the reset script, run from that clone
-against a throwaway PostgreSQL 18 server. **Not verified:** installing the prerequisites (section 1) on a fresh
-machine; they were already installed. The real-data steps (section 9) follow CLAUDE.md and were not re-run.
+On 2026-10-22, by following it in a fresh clone from GitHub (in a separate folder on the development machine, in about
+25 minutes):
+
+- Sections 2 and 3 as written: `npm ci`, the UI build into the backend, the AI service's new virtual environment, its
+  install and the model download.
+- Section 4: the reset script from the clone, against a throwaway PostgreSQL 18 server with no RegBridge roles yet
+  (it created them, migrated, loaded the seed, made one AI run with 5 suggestions, 1 in the audit sample).
+- Section 5: the clone's backend with the environment variables shown (on port 8082, as 8080 was in use): a wrong
+  password stops the start with "password authentication failed"; with the right ones, Reviewer A logs in and the UI
+  is served.
+- Section 8: backend 575 tests, AI service 159, UI check (184 tests, typecheck, lint), end to end 4 of 4. Found on
+  the way: two slow UI tests exceeded Vitest's default 5 seconds on a fresh clone's first run; the UI tests now allow
+  20 seconds each (`ui/vite.config.ts`) and wait up to 10 seconds for a page element (`ui/src/test/setup.ts`).
+
+**Not verified:** installing the prerequisites (section 1) on a fresh machine (they were already installed); the
+screen check (section 8, needs the demo data on port 8080; it runs before every UI commit); section 6 beyond the
+reset script's AI run; the real-data steps (section 9), which follow CLAUDE.md and were not re-run.

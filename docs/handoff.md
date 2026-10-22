@@ -23,7 +23,7 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: final phase (approved 2026-10-21), item 6 next: top-level README.md, verified lightly in a fresh clone (about 3 h)
+## Now: final phase done (2026-10-22) - report to the user; then the user runs docs/demo/checklist.md by hand
 - Order (user): (1) reset script - done; (2) demo script (15-minute story + a short section on recording a backup video);
   (3) checklist (role by role, every page, expected results); (4) limitations-and-next-steps doc for mentors (from
   Open items); (5) hygiene: gitleaks first (working tree + full history, allowlist only the documented synthetic
@@ -50,6 +50,13 @@ Last updated: 2026-10-22
   8.3.2 -> fixed by pom overrides (11.0.27, 3.1.7, 2.21.7) and Vite 8.3.4; then 0 findings. pip-audit: Pillow (via
   fastembed, not reachable, major fix) and certifi (fix too new until 2026-11-02) reported, not changed. All checks
   green after the updates (backend 575, UI 184, screen check, E2E 4/4).
+- Item 6: README.md (prerequisites, install, the demo database via the reset script, backend, AI service, demo,
+  tests, the real-data database), verified in a fresh clone from GitHub in about 25 minutes (sections 2-5 and 8; the
+  reset script against a throwaway postgres:18). Found: two slow UI tests over Vitest's 5 s default on a fresh clone
+  -> testTimeout 20 s (vite.config.ts), asyncUtilTimeout 10 s (setup.ts). Not verified: installing prerequisites on
+  a fresh machine, the screen check, the real-data steps.
+- The user's backend (pid 10916, 8080) was gone by 2026-10-22 18:20 (the machine was in standby 14:22-17:29); not
+  stopped by me (all stops were by port 8081/8082 or saved PIDs of processes I started).
 - Watch out: Python string escapes in edit scripts turned "
 " into a carriage return once (38bb752 fixed it); scan
   edited files for control characters.

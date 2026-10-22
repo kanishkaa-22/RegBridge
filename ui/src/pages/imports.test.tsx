@@ -166,7 +166,7 @@ describe("a new import", () => {
       retireSections: ["Regulation 9(1)"],
     }));
     expect(await screen.findByRole("table", { name: "Sections in this import" })).toBeInTheDocument();
-  }, 20_000); // types a whole batch: slower than the 5 s default on a busy machine
+  });
 
   it("the same bytes again: explained, and the stored document can be used instead", async () => {
     server.use(http.post("/api/documents", () => problem(409, "document-already-exists", "Document already exists",

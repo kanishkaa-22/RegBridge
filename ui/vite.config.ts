@@ -33,5 +33,8 @@ export default defineConfig({
     setupFiles: ["src/test/setup.ts"],
     css: false,
     restoreMocks: true,
+    // 20 s per test (default 5 s): the slowest tests type whole forms, and a fresh clone's first run (nothing cached
+    // yet) or a busy machine pushed them past 5 s (found by following the README in a fresh clone)
+    testTimeout: 20_000,
   },
 });
