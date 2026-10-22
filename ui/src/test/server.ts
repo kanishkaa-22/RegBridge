@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { components } from "../api/schema";
 import adminApiKeys from "./fixtures/admin-api-keys.json";
+import aiMetrics from "./fixtures/ai-metrics.json";
 import adminServiceAccounts from "./fixtures/admin-service-accounts.json";
 import adminUserHistory from "./fixtures/admin-user-history.json";
 import adminUsers from "./fixtures/admin-users.json";
@@ -90,6 +91,7 @@ export const defaultHandlers = [
   http.get("/api/imports", () => HttpResponse.json(imports)),
   http.get("/api/imports/:id", () => HttpResponse.json(importPending)),
   http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
+  http.get("/api/ai-metrics", () => HttpResponse.json(aiMetrics)),
   http.get("/api/suggestion-runs/:id", () => HttpResponse.json(suggestionRunDetail)),
   http.get("/api/mappings", ({ request }) => {
     const query = new URL(request.url).searchParams;

@@ -72,6 +72,7 @@ if (runs.items[0]) {
   save("suggestion-run-detail", await call("GET", `/api/suggestion-runs/${runs.items[0].id}`));
 }
 save("products", await call("GET", "/api/products?size=100"));
+save("ai-metrics", await call("GET", "/api/ai-metrics"));
 // requirements and applicability: the list, a reworded requirement (two wordings: the seed's 11(3)), regulations
 const requirements = await call("GET", "/api/requirements?size=100&sort=citation,asc&sort=section,asc");
 save("requirements", requirements);

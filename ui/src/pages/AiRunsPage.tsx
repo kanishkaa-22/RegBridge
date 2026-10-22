@@ -6,7 +6,7 @@ import { ALL_RUNS_KEY, allRuns, totalsByModelVersion } from "../ai/byModel";
 import { formatDateTime } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
-import { aiRunsExample, shareText } from "../help/pageGuides";
+import { aiRunsExample, firstLook, shareText } from "../help/pageGuides";
 
 const PAGE_SIZE = 20;
 const SORTS = { "createdAt,desc": "Newest first", "createdAt,asc": "Oldest first" } as const;
@@ -32,6 +32,11 @@ export function AiRunsPage() {
   const sort: SortKey = (params.get("sort") as SortKey) in SORTS ? (params.get("sort") as SortKey) : "createdAt,desc";
   const page = Math.max(1, Number(params.get("page") ?? "1") || 1);
   const runs = useQuery({ queryKey: ALL_RUNS_KEY, queryFn: allRuns });
+  const metrics = $api.useQuery("get", "/api/ai-metrics", {});
+  const minimum = metrics.data?.minimumDecisions ?? 10;
+  const audit = (model: string, version: string) =>
+    metrics.data?.perModelVersion.find((v) => v.model === model && v.modelVersion === version);
+  const miss = metrics.data?.missRate;
   const totals = runs.data ? totalsByModelVersion(runs.data) : [];
   const list = $api.useQuery("get", "/api/suggestion-runs", {
     params: { query: { model, modelVersion: version, page: page - 1, size: PAGE_SIZE, sort: [sort] } },
@@ -78,6 +83,7 @@ export function AiRunsPage() {
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Approved" /></Table.Th>
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Rejected" /></Table.Th>
                   <Table.Th ta="right"><HelpHeader page="aiRuns" term="Approved of decided" /></Table.Th>
+                  <Table.Th ta="right"><HelpHeader page="aiRuns" term="Audit precision" /></Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -96,14 +102,35 @@ export function AiRunsPage() {
                     <Table.Td ta="right">{row.approved}</Table.Td>
                     <Table.Td ta="right">{row.rejected}</Table.Td>
                     <Table.Td ta="right">{shareText(row.approved, row.approved + row.rejected)}</Table.Td>
+                    <Table.Td ta="right">
+                      {(() => {
+                        const a = audit(row.model, row.version);
+                        return a ? firstLook(a.auditApproved, a.auditApproved + a.auditRejected, minimum) : "-";
+                      })()}
+                    </Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
           </Box>
         )}
+        <ProblemAlert error={metrics.error} />
+        {miss && (
+          <Group gap="xs" mt="sm" align="baseline">
+            <Text size="sm" fw={500}><Term page="aiRuns" term="Miss rate">Miss rate</Term>:</Text>
+            <Text size="sm" data-testid="miss-rate">
+              {firstLook(miss.manualApproved, miss.manualApproved + miss.aiSuggestedApproved, minimum)}
+            </Text>
+            <Text size="xs" c="dimmed">
+              of the approved mappings (manual or AI-suggested, current requirements), added by hand. A manual mapping
+              counts as a miss even if the AI never had a chance to suggest it.
+            </Text>
+          </Group>
+        )}
         <Text size="xs" c="dimmed" mt="xs">
-          From each suggestion's status now. A first look only: which suggestions were decided depends on the review
+          Audit precision and miss rate are a first look, not evaluation evidence; shown from {minimum} decisions
+          (<Term page="aiRuns" term="Not enough decisions yet">otherwise "not enough decisions yet"</Term>), never filled with
+          invented ones. From each suggestion's status now. A first look only: which suggestions were decided depends on the review
           order; the AI is evaluated on the random audit sample (<Anchor component={Link} to="/ai-evidence" size="xs">AI
           evidence</Anchor>). Which model is in use (champion) is kept by the AI service, not shown here.
         </Text>

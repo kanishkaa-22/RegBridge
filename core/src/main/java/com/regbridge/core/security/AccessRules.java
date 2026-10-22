@@ -110,6 +110,7 @@ public final class AccessRules {
 			post("/api/suggestion-runs", SERVICE),
 			get("/api/suggestion-runs", PEOPLE_AND_SERVICE),
 			get("/api/suggestion-runs/{id}", PEOPLE_AND_SERVICE),
+			get("/api/ai-metrics", PEOPLE),
 			get("/api/training-examples", SERVICE),
 			get("/api/training-examples/not-applicable", SERVICE),
 			// administration

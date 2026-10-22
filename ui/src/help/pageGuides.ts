@@ -491,6 +491,9 @@ export const PAGE_GUIDES = {
       { term: "Approved", kind: "column", short: "Suggestions a reviewer approved.", text: "Suggestions of this version a reviewer approved. " + RULES.approved },
       { term: "Rejected", kind: "column", short: "Suggestions a reviewer rejected.", text: "Suggestions of this version a reviewer rejected, including those that addressed the requirement but conflicted with it." },
       { term: "Approved of decided", kind: "column", short: "Approved out of approved plus rejected, as a percentage with its counts. A first look only.", text: "Approved / (approved + rejected), shown with its counts, e.g. 90% (9 of 10). A first look only: it depends on which suggestions reviewers chose to decide. The AI's real evaluation uses the random audit sample (see AI evidence)." },
+      { term: "Audit precision", kind: "column", short: "Of the decided suggestions in the audit sample, the share approved. A first look, not evaluation evidence.", text: "Approved / (approved + rejected) among this version's suggestions in the audit sample (flag \"audit: ...\", a random 20% of each run, decided whatever they look like), so the share isn't shaped by which suggestions reviewers chose first. Shown from 10 decisions; below that \"Not enough decisions yet (n = ...)\". A first look, not evaluation evidence: the AI service's own promotion rule needs at least 30 audit decisions (regbridge-ai evaluate)." },
+      { term: "Miss rate", kind: "metric", short: "Of the approved mappings that are either manual or AI-suggested, the share a reviewer added by hand: pairs the AI didn't suggest.", text: "Approved manual mappings / (approved manual + approved AI-suggested mappings), on current requirements, all model versions together; carried-forward and imported mappings are left out of both sides. Limit: a manual mapping counts as a miss even if the AI never had a chance to suggest that pair (e.g. it was added before the AI ran, or the artifact didn't exist yet). Shown from 10 approved mappings. A first look, not evaluation evidence." },
+      { term: "Not enough decisions yet", kind: "metric", short: "Fewer than 10 decisions back this figure, so no percentage is shown.", text: "A share of a handful of decisions looks precise but says little, so RegBridge shows a figure only from 10 decisions on, with n, the number of decisions so far. Decisions are never invented to fill it." },
       { term: "Run", kind: "column", short: "When the run was submitted (India time) and by which service account; opens the run.", text: "When the AI service submitted the run (India time) and which service account did. Click it for the run's counts, skipped items and suggestions." },
       { term: "Submitted", kind: "column", short: "Suggestions the AI sent in this run.", text: "How many suggestions the AI service sent in this run (at most 200)." },
       { term: "Created", kind: "column", short: "Suggestions that became pending mappings.", text: "How many became pending mappings, each with the AI's rationale and flags." },
@@ -696,6 +699,14 @@ export function guideEntry(page: GuideId, term: string): GuideEntry | undefined 
 /** A share with the counts it comes from: "90% (9 of 10)"; "-" when nothing is counted. */
 export function shareText(part: number, total: number): string {
   return total > 0 ? `${Math.round((part / total) * 100)}% (${part} of ${total})` : "-";
+}
+
+/**
+ * A share that is only shown when enough decisions back it: "x% (a of b)" from the minimum on, otherwise "Not enough
+ * decisions yet (n = b)", so a share of 2 decisions never looks meaningful.
+ */
+export function firstLook(part: number, total: number, minimum: number): string {
+  return total >= minimum && total > 0 ? shareText(part, total) : `Not enough decisions yet (n = ${total})`;
 }
 
 // ---------------- worked examples from the page's first row ----------------

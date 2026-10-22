@@ -38,6 +38,7 @@ import com.regbridge.core.mapping.MappingQueueService;
 import com.regbridge.core.requirement.RegulationService;
 import com.regbridge.core.requirement.RequirementService;
 import com.regbridge.core.suggestion.SuggestionIntakeService;
+import com.regbridge.core.suggestion.AiMetricsService;
 import com.regbridge.core.suggestion.SuggestionReadService;
 import com.regbridge.core.testsupport.TestAuth;
 import com.regbridge.core.testsupport.WithWebSecurity;
@@ -132,6 +133,7 @@ class SecurityMatrixTest {
 			entry("POST /api/suggestion-runs", SERVICE),
 			entry("GET /api/suggestion-runs", PEOPLE_AND_SERVICE),
 			entry("GET /api/suggestion-runs/{id}", PEOPLE_AND_SERVICE),
+			entry("GET /api/ai-metrics", PEOPLE),
 			entry("GET /api/training-examples", SERVICE),
 			entry("GET /api/training-examples/not-applicable", SERVICE),
 			entry("GET /api/admin/users", ADMIN),
@@ -197,6 +199,7 @@ class SecurityMatrixTest {
 	@MockitoBean private LoginService loginService;
 	@MockitoBean private SuggestionIntakeService suggestionIntakeService;
 	@MockitoBean private SuggestionReadService suggestionReadService;
+	@MockitoBean private AiMetricsService aiMetricsService;
 	@MockitoBean private TrainingExampleService trainingExampleService;
 
 	@Test

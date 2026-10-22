@@ -355,6 +355,12 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - AI runs (/ai-runs): per model version (runs, suggested, pending / approved / rejected, approved of decided with
   counts, synthetic labelled; from every run via the shared ALL_RUNS_KEY cache entry) and the paged run list (model and
   version filters and sort in the address; a version link encodes "+", which a raw address would read as a space).
+  Audit precision per model version (approved / decided among audit-flagged suggestions) and the miss rate
+  (approved manual / (approved manual + approved AI-suggested) on current requirements; carried-forward and imported
+  left out of both; limit: a manual mapping counts as a miss even if the AI never had a chance to suggest the pair),
+  from GET /api/ai-metrics (people only; 2 statements; AiMetricsService). Shown only from AiMetrics.MINIMUM_DECISIONS
+  = 10 decisions ("Not enough decisions yet (n = ...)", firstLook), labelled a first look, not evaluation evidence;
+  decisions are never seeded to fill them.
   Run detail (/ai-runs/{id}): counts, skipped by reason (each reason defined), idempotency key, and the run's
   suggestions with their status now, linked to the mapping. The champion / challenger registry is not shown (open
   item).
@@ -547,6 +553,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   createdAt, expiresAt), GET /api/admin/api-keys/{id}, POST /api/admin/api-keys/{id}/revoke (final). At most 2 working
   keys per account (rotation: new key, switch the service, revoke the old one); deactivating the account stops all
   its keys
+- Mapping accuracy: GET /api/ai-metrics and the AI runs page's audit precision and miss rate (first look, from 10
+  decisions)
 - UI step U5b: regulation import (upload, batch rows, preview with word diffs and impact, confirm / reject / cancel),
   the docs/demo/ amendment and its end-to-end test; backend fix: an import item's diff is an empty list, not null, for
   sections other than changed ones (found by the first captured import; the spec said non-null)

@@ -35,6 +35,7 @@ const FIXTURES: Record<string, string> = {
   "import-pending": "ImportBatchDetail",
   "import-confirmed": "ImportBatchDetail",
   "import-history": "ImportHistory",
+  "ai-metrics": "AiMetrics",
   "admin-users": "PageResponseUserAdminItem",
   "admin-service-accounts": "PageResponseUserAdminItem",
   "admin-api-keys": "PageResponseApiKeyItem",

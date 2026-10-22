@@ -684,6 +684,38 @@
         "tags" : [ "user-admin-controller" ]
       }
     },
+    "/api/ai-metrics" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "aiMetricsMetrics",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiMetrics"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "ai-metrics-controller" ]
+      }
+    },
     "/api/applicability" : {
       "get" : {
         "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
@@ -3254,6 +3286,70 @@
   },
   "components" : {
     "schemas" : {
+      "AiMetrics" : {
+        "type" : "object",
+        "properties" : {
+          "minimumDecisions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missRate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AiMetricsMissRate"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "perModelVersion" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AiMetricsModelVersion"
+            }
+          }
+        },
+        "required" : [ "minimumDecisions", "missRate", "perModelVersion" ]
+      },
+      "AiMetricsMissRate" : {
+        "type" : "object",
+        "properties" : {
+          "aiSuggestedApproved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "manualApproved" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "aiSuggestedApproved", "manualApproved" ]
+      },
+      "AiMetricsModelVersion" : {
+        "type" : "object",
+        "properties" : {
+          "auditApproved" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "auditPending" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "auditRejected" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "auditApproved", "auditPending", "auditRejected", "model", "modelVersion", "synthetic" ]
+      },
       "ApiKeyItem" : {
         "type" : "object",
         "properties" : {

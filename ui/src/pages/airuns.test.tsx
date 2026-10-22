@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
+import metricsJson from "../test/fixtures/ai-metrics.json";
 import detailJson from "../test/fixtures/suggestion-run-detail.json";
 import runsJson from "../test/fixtures/suggestion-runs.json";
 import { renderApp } from "../test/render";
+import { firstLook } from "../help/pageGuides";
 import { backend, resetBackend, REVIEWER, server } from "../test/server";
 
 type Runs = components["schemas"]["PageResponseSuggestionRunSummary"];
@@ -38,6 +40,7 @@ describe("AI runs", () => {
       `${seedRun.model} ${seedRun.modelVersion}synthetic`, "1", String(seedRun.counts!.created),
       String(decided.pending), String(decided.approved), String(decided.rejected),
       `${Math.round((decided.approved / (decided.approved + decided.rejected)) * 100)}% (${decided.approved} of ${decided.approved + decided.rejected})`,
+      "Not enough decisions yet (n = 0)", // the seed's run has no audit sample
     ]);
     expect(within(row).getByRole("link")).toHaveAttribute("href",
       `/ai-runs?model=${seedRun.model}&version=${seedRun.modelVersion}`);
@@ -62,6 +65,46 @@ describe("AI runs", () => {
     expect(filtered.get("sort")).toBe("createdAt,desc");
     const runs = await screen.findByRole("table", { name: "Runs" });
     expect(within(runs).getByText("6 pending, 2 approved, 0 rejected")).toBeInTheDocument();
+  });
+});
+
+describe("audit precision and miss rate (a first look)", () => {
+  type Metrics = components["schemas"]["AiMetrics"];
+  const metrics = metricsJson as unknown as Metrics;
+
+  it("shows a share only from the minimum number of decisions, else how many there are", () => {
+    expect(firstLook(9, 12, 10)).toBe("75% (9 of 12)");
+    expect(firstLook(10, 10, 10)).toBe("100% (10 of 10)");
+    expect(firstLook(2, 9, 10)).toBe("Not enough decisions yet (n = 9)");
+    expect(firstLook(0, 0, 10)).toBe("Not enough decisions yet (n = 0)");
+  });
+
+  it("right after a reset (the real captured state): not enough decisions for either figure", async () => {
+    renderApp("/ai-runs");
+    const table = await screen.findByRole("table", { name: "Per model version" });
+    // the version both fixtures have: the seed's run
+    const seed = metrics.perModelVersion.find((v) => v.model === seedRun.model && v.modelVersion === seedRun.modelVersion)!;
+    const row = within(table).getByRole("link", { name: `${seed.model} ${seed.modelVersion}` }).closest("tr")!;
+    expect(row).toHaveTextContent(`Not enough decisions yet (n = ${seed.auditApproved + seed.auditRejected})`);
+    const missTotal = metrics.missRate!.manualApproved + metrics.missRate!.aiSuggestedApproved;
+    expect(await screen.findByTestId("miss-rate")).toHaveTextContent(`Not enough decisions yet (n = ${missTotal})`);
+  });
+
+  it("with enough decisions: the shares with their counts", async () => {
+    const first = metrics.perModelVersion[0]!;
+    server.use(
+      http.get("/api/ai-metrics", () => HttpResponse.json({
+        ...metrics,
+        perModelVersion: [{ ...first, auditApproved: 9, auditRejected: 3 }, ...metrics.perModelVersion.slice(1)],
+        missRate: { manualApproved: 2, aiSuggestedApproved: 10 },
+      })),
+      http.get("/api/suggestion-runs", () =>
+        HttpResponse.json({ ...runsPage, items: [{ ...seedRun, model: first.model, modelVersion: first.modelVersion }] })),
+    );
+    renderApp("/ai-runs");
+    const table = await screen.findByRole("table", { name: "Per model version" });
+    expect(await within(table).findByText("75% (9 of 12)")).toBeInTheDocument();
+    expect(await screen.findByTestId("miss-rate")).toHaveTextContent("17% (2 of 12)");
   });
 });
 
