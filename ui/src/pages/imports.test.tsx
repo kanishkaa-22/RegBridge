@@ -20,6 +20,16 @@ const confirmed = confirmedJson as unknown as Batch;
 const REVIEWER_B = { ...REVIEWER, id: "0b4b4b5e-bbbb-4c4c-8d8d-00000000000b", email: "reviewer.b@regbridge.local",
   displayName: "Synthetic Reviewer B" };
 
+/**
+ * Puts a whole text into a field in one input event (click, then paste). Typing key by key re-renders auto-growing
+ * textareas on every key, which took these tests close to their time limit when the suite ran in parallel; the
+ * value that reaches the form is the same, leading spaces included.
+ */
+async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+  await user.click(field);
+  await user.paste(text);
+}
+
 /** Mantine's FileInput: its label belongs to a button; the file goes into the hidden file input. */
 async function fileInput(): Promise<HTMLInputElement> {
   await screen.findByText("1. The regulation document");
@@ -104,7 +114,8 @@ describe("imports", () => {
     await user.click(screen.getByRole("button", { name: "Reject" }));
     dialog = await screen.findByRole("dialog", { name: "Reject import" });
     expect(within(dialog).getByRole("button", { name: "Reject import" })).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/^Reason/), "Section 14(6) is missing its last sentence.");
+    // filled in one event (see fill): typed key by key, this test went past its time limit under the full suite
+    await fill(user, within(dialog).getByLabelText(/^Reason/), "Section 14(6) is missing its last sentence.");
     await user.click(within(dialog).getByRole("button", { name: "Reject import" }));
     await waitFor(() => expect(sent).toEqual([
       { path: "confirm", body: { comment: null, signOffs: [] } },
@@ -143,7 +154,7 @@ describe("imports", () => {
     const dialog = await screen.findByRole("dialog", { name: "Confirm import" });
     const confirm = within(dialog).getByRole("button", { name: "Confirm import" });
     expect(confirm).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/^Regulation 14\(6\): not found/), "Page 2 as printed says 21 days.");
+    await fill(user, within(dialog).getByLabelText(/^Regulation 14\(6\): not found/), "Page 2 as printed says 21 days.");
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     await waitFor(() => expect(sent).toEqual([{ comment: null,
@@ -183,7 +194,7 @@ describe("a new import", () => {
     const user = userEvent.setup();
     const file = new File(["[FICTITIOUS] amendment"], "amendment.txt", { type: "text/plain" });
     await user.upload(await fileInput(), file);
-    await user.type(screen.getByLabelText("Source URL"), "https://regulator.example.invalid/amendment.txt");
+    await fill(user, screen.getByLabelText("Source URL"), "https://regulator.example.invalid/amendment.txt");
     await user.type(screen.getByLabelText("Retrieved on"), "2026-10-20");
     await user.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByText(/^Stored:/)).toBeInTheDocument();
@@ -193,9 +204,9 @@ describe("a new import", () => {
     const regulation = regulationsJson.items.find((r) => r.citation === "SYN-IRA/REG/2025/03")!;
     await user.click(screen.getByRole("combobox", { name: "Regulation it amends" }));
     await user.click(await screen.findByRole("option", { name: `${regulation.citation} - ${regulation.title}` }));
-    await user.type(screen.getByLabelText("Section 1"), "Regulation 14(6)");
-    await user.type(screen.getByLabelText("Verbatim text 1"), "  The insurer shall inform the claimant.");
-    await user.type(screen.getByLabelText("Retire sections"), "Regulation 9(1)");
+    await fill(user, screen.getByLabelText("Section 1"), "Regulation 14(6)");
+    await fill(user, screen.getByLabelText("Verbatim text 1"), "  The insurer shall inform the claimant.");
+    await fill(user, screen.getByLabelText("Retire sections"), "Regulation 9(1)");
     await user.click(screen.getByRole("button", { name: "Create import" }));
     await waitFor(() => expect(created).toEqual({
       documentId: uploaded.id, regulationId: regulation.id, newRegulation: null,
@@ -222,15 +233,15 @@ describe("a new import", () => {
     renderApp("/imports/new");
     const user = userEvent.setup();
     await user.upload(await fileInput(), new File(["%PDF"], "scan.pdf", { type: "application/pdf" }));
-    await user.type(screen.getByLabelText("Source URL"), "https://regulator.example.invalid/scan.pdf");
+    await fill(user, screen.getByLabelText("Source URL"), "https://regulator.example.invalid/scan.pdf");
     await user.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByText(/text extracted \(2 pages\)/)).toBeInTheDocument();
 
     const regulation = regulationsJson.items.find((r) => r.citation === "SYN-IRA/REG/2025/03")!;
     await user.click(screen.getByRole("combobox", { name: "Regulation it amends" }));
     await user.click(await screen.findByRole("option", { name: `${regulation.citation} - ${regulation.title}` }));
-    await user.type(screen.getByLabelText("Section 1"), "Para 3");
-    await user.type(screen.getByLabelText("Verbatim text 1"), "CHAPTER III");
+    await fill(user, screen.getByLabelText("Section 1"), "Para 3");
+    await fill(user, screen.getByLabelText("Verbatim text 1"), "CHAPTER III");
     await user.click(screen.getByLabelText("Corrected from OCR"));
     await user.click(screen.getByRole("button", { name: "Create import" }));
     await waitFor(() => expect(created?.items[0]?.correctedFromOcr).toBe(true));

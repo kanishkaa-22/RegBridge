@@ -43,6 +43,13 @@ Last updated: 2026-10-25
   documents); guide entries. Tried on the real circular in memory only: 203 pages in 2.4 s; a typed paragraph found on
   page 142, a changed figure reported with the differing words, paragraphs over page breaks found across the repeated
   footer and header.
+- 2026-10-26: the user fixed DB_PASSWORD (and pgpass) and migrated regbridge (V11-V13); both instances start.
+  The intermittent UI test was "a second reviewer confirms it; a rejection needs a reason; a stale import is explained"
+  (imports.test.tsx): it timed out at 20 s in 2 of 5 full-suite runs (about 6.3 s alone; typing a 42-character reason
+  key by key into an auto-growing textarea, slowed further by parallel test files on this low-memory machine). Fixed by
+  filling long inputs in one event (fill: click + paste) in that test and the two slowest import tests; the limit
+  stays 20 s. Then 8 of 8 full runs passed. Slowest now: requirements.test.tsx search (10.1 s worst), admin create-user
+  (8.1 s), carry forward (7.1 s), queue reject reason (7.1 s): same typing pattern, not failing.
 - Notes for the user: V11-V13 are applied to regbridge_dev (by a test backend). The real instance must be migrated
   (Migrate, then runtime-role.sql) before it is started with the new jar: SchemaGuard refuses otherwise. regbridge_app's
   password no longer matches the DB_PASSWORD variable (a backend started with it is refused by PostgreSQL); the real
