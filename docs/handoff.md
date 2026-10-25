@@ -23,7 +23,7 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1 done, a2 next
+## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1, a2 done, a3 next
 - Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
 - Decisions (user, 2026-10-25):
   - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one
@@ -51,7 +51,9 @@ Last updated: 2026-10-25
   (pg_dump as the owner, timestamped, outside the repo) + one tested restore into a throwaway database; a4 AI service
   per environment (REGBRIDGE_AI_ENV_FILE, REGBRIDGE_AI_DATA_KIND checked against GET /api/environment,
   models/<kind>); a5 docs/real-data/setup.md, run by the user (passwords and keys typed only by the user).
-- a1 done: GET /api/environment, EnvironmentGuard, the badge / link / banner, dashboard guide entries.
+- a1 done (575f880): GET /api/environment, EnvironmentGuard, the badge / link / banner, dashboard guide entries.
+- a2 done: REGBRIDGE_SESSION_COOKIE (SessionCookieNameTest), the E2E proves two hostnames keep two sessions, UTC
+  (pom jvmArguments, the real instance refuses another zone, BusinessDateTest); the time-zone Open item is closed.
 
 ## Before: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and

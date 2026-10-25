@@ -3,6 +3,7 @@ package com.regbridge.core.security;
 import com.regbridge.core.user.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -56,8 +57,12 @@ public class AuthController {
 	private final SecurityContextRepository contextRepository;
 	private final SecurityContextHolderStrategy contexts = SecurityContextHolder.getContextHolderStrategy();
 
+	private final String sessionCookie;
+
 	public AuthController(LoginService loginService, LoginRateLimiter rateLimiter,
-			SessionAuthenticationStrategy sessionStrategy, SecurityContextRepository contextRepository) {
+			SessionAuthenticationStrategy sessionStrategy, SecurityContextRepository contextRepository,
+			@Value(SecurityConfig.SESSION_COOKIE_SETTING) String sessionCookie) {
+		this.sessionCookie = sessionCookie;
 		this.loginService = loginService;
 		this.rateLimiter = rateLimiter;
 		this.sessionStrategy = sessionStrategy;
@@ -123,7 +128,7 @@ public class AuthController {
 				body == null ? null : body.newPassword());
 		Authentication authentication = contexts.getContext().getAuthentication();
 		new SecurityContextLogoutHandler().logout(request, response, authentication);
-		new CookieClearingLogoutHandler(SecurityConfig.SESSION_COOKIE).logout(request, response, authentication);
+		new CookieClearingLogoutHandler(sessionCookie).logout(request, response, authentication);
 		return ResponseEntity.noContent().build();
 	}
 }

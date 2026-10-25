@@ -38,8 +38,8 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 /**
  * Who may call what, and how they prove who they are.
  * <ul>
- * <li>People: POST /api/auth/login (email + password) starts a server-side session; the cookie REGBRIDGE_SESSION
- * is HttpOnly, Secure, SameSite=Lax, idle timeout 30 minutes (application.yml); the session id changes at login.
+ * <li>People: POST /api/auth/login (email + password) starts a server-side session; the session cookie
+ * (REGBRIDGE_SESSION, or per environment REGBRIDGE_SESSION_COOKIE, e.g. REGBRIDGE_SESSION_REAL) is HttpOnly, Secure, SameSite=Lax, idle timeout 30 minutes (application.yml); the session id changes at login.
  * Sessions are in memory and listed in a SessionRegistry, so a user's sessions can be ended at once.</li>
  * <li>Services: X-API-Key on every request, no session.</li>
  * <li>CSRF for cookie-authenticated requests (the SPA pattern): the XSRF-TOKEN cookie (readable by the page) is
@@ -54,7 +54,8 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 @Configuration
 public class SecurityConfig {
 
-	public static final String SESSION_COOKIE = "REGBRIDGE_SESSION";
+	/** The session cookie's name: server.servlet.session.cookie.name (application.yml), this unless configured. */
+	public static final String SESSION_COOKIE_SETTING = "${server.servlet.session.cookie.name:REGBRIDGE_SESSION}";
 	static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
 			+ "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
 			+ "frame-ancestors 'none'";
@@ -70,7 +71,7 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain api(HttpSecurity http, SecurityProblems problems, CookieCsrfTokenRepository csrfTokens,
 			SecurityContextRepository contextRepository, SessionRegistry sessionRegistry,
-			ApiKeyAuthenticator apiKeys) throws Exception {
+			ApiKeyAuthenticator apiKeys, @Value(SESSION_COOKIE_SETTING) String sessionCookie) throws Exception {
 		http
 				.securityContext(context -> context.securityContextRepository(contextRepository))
 				.sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
@@ -82,7 +83,7 @@ public class SecurityConfig {
 						.ignoringRequestMatchers(request -> request.getHeader(ApiKeys.HEADER) != null))
 				.logout(logout -> logout.logoutUrl("/api/auth/logout")
 						.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
-						.deleteCookies(SESSION_COOKIE))
+						.deleteCookies(sessionCookie))
 				.headers(headers -> headers
 						.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(new NegatedRequestMatcher(SWAGGER_UI),
 								new ContentSecurityPolicyHeaderWriter(CSP)))

@@ -57,7 +57,10 @@ server:
     session:
       timeout: 30m
       cookie:
-        name: REGBRIDGE_SESSION
+        # One name per environment (REGBRIDGE_SESSION_COOKIE, e.g. REGBRIDGE_SESSION_REAL for the real instance), as a
+        # second guard besides the separate hostnames (synthetic.localhost / real.localhost): a browser keeps cookies
+        # per host but not per port, so two instances on localhost would otherwise overwrite each other's session.
+        name: ${REGBRIDGE_SESSION_COOKIE:REGBRIDGE_SESSION}
         http-only: true
         secure: true
         same-site: lax

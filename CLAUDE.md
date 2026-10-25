@@ -295,6 +295,14 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   on every page and the login page (src/app/Environment.tsx: SYNTHETIC orange, REAL filled dark indigo, a colour
   used for nothing else), "Switch to the ... environment" (log in there separately) and the single-operator banner
   (maker-checker stays on; texts in pageGuides.ts ENVIRONMENT_TEXT, explained in the dashboard's guide).
+  Separate hostnames in the browser (http://synthetic.localhost:8080, http://real.localhost:8081; Edge and Chrome
+  resolve *.localhost to the machine and treat it as secure, so the Secure cookies work) keep cookies, localStorage
+  and the tab-sync channel apart; the session cookie's name is also a setting (REGBRIDGE_SESSION_COOKIE, default
+  REGBRIDGE_SESSION; the real instance uses REGBRIDGE_SESSION_REAL; SessionCookieNameTest), and the E2E proves two
+  hostnames keep two sessions. Scripts and the AI service use http://localhost:<port> (API key, no cookies; Windows
+  itself may not resolve *.localhost). Time zone: the app runs in UTC (decided 2026-10-25): spring-boot:run gets
+  -Duser.timezone=UTC from the pom, the real instance refuses to start in any other zone (EnvironmentGuard), and the
+  business date is India's explicitly (BusinessDate, BusinessDateTest: a new day at 18:30 UTC).
 - Every page header has a small "How to read this page" button (GuideButton) that opens a side drawer with the full
   guide (closed by default, never opens by itself): what the page answers, one entry per column, line in a cell, badge,
   colour, filter, sort option and button, a worked example built from the page's first row (fixed fallback), what to
@@ -613,10 +621,6 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   one. Self-service reset by email needs a mail service, signed single-use tokens and rate limits.
 - Before any deployment: serve over HTTPS only (the cookies are Secure; browsers make an exception only for
   localhost) and add HSTS at the proxy.
-- Before any deployment: fix the app's time zone. On Windows the JVM's default zone can be the
-  old alias Asia/Calcutta, which PostgreSQL on Debian 13 (e.g. the postgres:18 image) rejects at
-  connect ("invalid value for parameter TimeZone"). Run the app with -Duser.timezone=Asia/Kolkata
-  or UTC (decide which), and test the app against such a server. Tests already run in UTC.
 - Section sorting is text-based: "Regulation 10" sorts before "Regulation 2" (PostgreSQL text
   order). Natural ordering needs a parsed sort key (e.g. a generated column); not done yet.
 - A rejected requirement + artifact pair can't be proposed again (one mapping per pair, and

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { E2E_PORT } from "../playwright.config";
 import { watch } from "./watch";
 
 /**
@@ -63,4 +64,35 @@ test("Swagger UI loads under its CSP and calls the API with the session", async 
   await me.getByRole("button", { name: "Execute" }).click();
   await expect(me.locator(".live-responses-table tbody .response-col_status").first()).toHaveText("200");
   expect(problems).toEqual([]);
+});
+
+test("two hostnames keep two separate sessions in one browser (synthetic.localhost / real.localhost)", async ({ browser }) => {
+  // One backend under two names is enough: the browser keeps cookies per host (not per port), so this is what keeps
+  // the synthetic and the real instance from overwriting each other's session. *.localhost counts as secure, so the
+  // Secure cookies work there over http.
+  const context = await browser.newContext();
+  const synthetic = await context.newPage();
+  const real = await context.newPage();
+  const problems = [await watch(synthetic), await watch(real)];
+  for (const [page, host] of [[synthetic, "synthetic"], [real, "real"]] as const) {
+    await page.goto(`http://${host}.localhost:${E2E_PORT}/`);
+    await page.getByLabel("Email").fill(REVIEWER.email);
+    await page.locator('input[type="password"]').fill(PASSWORD);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("heading", { name: `Welcome, ${REVIEWER.name}` })).toBeVisible({ timeout: 15_000 });
+  }
+  const cookies = await context.cookies();
+  for (const host of ["synthetic.localhost", "real.localhost"]) {
+    expect(cookies.filter((cookie) => cookie.domain === host).map((cookie) => cookie.name).sort())
+      .toEqual(["REGBRIDGE_SESSION", "XSRF-TOKEN"]);
+  }
+
+  // logging out on one host leaves the other one logged in
+  await synthetic.getByRole("button", { name: new RegExp(REVIEWER.name) }).click();
+  await synthetic.getByRole("menuitem", { name: "Log out" }).click();
+  await expect(synthetic.getByRole("button", { name: "Log in" })).toBeVisible();
+  await real.reload();
+  await expect(real.getByRole("heading", { name: `Welcome, ${REVIEWER.name}` })).toBeVisible({ timeout: 15_000 });
+  expect(problems.flat()).toEqual([]);
+  await context.close();
 });

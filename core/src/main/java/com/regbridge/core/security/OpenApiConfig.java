@@ -34,6 +34,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -63,18 +64,18 @@ public class OpenApiConfig {
 	private static final String RAW = "x-regbridge-raw-json";
 
 	@Bean
-	OpenAPI regbridgeOpenApi() {
+	OpenAPI regbridgeOpenApi(@Value(SecurityConfig.SESSION_COOKIE_SETTING) String sessionCookie) {
 		return new OpenAPI()
 				// a relative server, so the description is the same wherever it is generated (the UI's snapshot)
 				.servers(List.of(new Server().url("/")))
 				.info(new Info().title("RegBridge API").version("v1").description("""
 						Compliance mapping for Indian general insurance (IRDAI). People log in with POST \
-						/api/auth/login (session cookie REGBRIDGE_SESSION) and send the XSRF-TOKEN cookie's value in \
+						/api/auth/login (session cookie %s) and send the XSRF-TOKEN cookie's value in \
 						the X-XSRF-TOKEN header on every POST; service accounts send X-API-Key. Errors are Problem \
-						Details (RFC 9457) with type urn:regbridge:problem:<name>. Each operation lists who may call it."""))
+						Details (RFC 9457) with type urn:regbridge:problem:<name>. Each operation lists who may call it.""".formatted(sessionCookie)))
 				.components(new Components()
 						.addSecuritySchemes(SESSION, new SecurityScheme().type(SecurityScheme.Type.APIKEY)
-								.in(SecurityScheme.In.COOKIE).name(SecurityConfig.SESSION_COOKIE)
+								.in(SecurityScheme.In.COOKIE).name(sessionCookie)
 								.description("Set by POST /api/auth/login (HttpOnly)."))
 						.addSecuritySchemes(CSRF, new SecurityScheme().type(SecurityScheme.Type.APIKEY)
 								.in(SecurityScheme.In.HEADER).name("X-XSRF-TOKEN")

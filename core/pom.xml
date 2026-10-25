@@ -102,6 +102,11 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- spring-boot:run in UTC too (the app computes India's business date explicitly, BusinessDate):
+					     the Windows default zone name "Asia/Calcutta" is refused by PostgreSQL on Debian 13. -->
+					<jvmArguments>-Duser.timezone=UTC</jvmArguments>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
