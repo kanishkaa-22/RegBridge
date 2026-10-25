@@ -344,6 +344,9 @@ class AuthenticationFlowTest {
 		assertProblem(send("GET", "/swagger-ui.html", null), 401, "unauthenticated");
 
 		Session viewer = logins.login("viewer@regbridge.local", HttpLogins.DEMO_PASSWORD);
+		// warm-up only: springdoc builds the description on the first request (3-5 s, much longer on a machine that
+		// is paging); the request the assertions use below has the normal 10 s like every other
+		send(Duration.ofSeconds(60), "GET", "/v3/api-docs", null, viewer.headers());
 		HttpResponse<String> docs = send("GET", "/v3/api-docs", null, viewer.headers());
 		assertThat(docs.statusCode()).isEqualTo(200);
 		JsonNode spec = body(docs);
@@ -466,8 +469,13 @@ class AuthenticationFlowTest {
 	}
 
 	private HttpResponse<String> send(String method, String path, String jsonBody, String... headers) {
+		return send(Duration.ofSeconds(10), method, path, jsonBody, headers);
+	}
+
+	private HttpResponse<String> send(Duration timeout, String method, String path, String jsonBody,
+			String... headers) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-				.timeout(Duration.ofSeconds(10))
+				.timeout(timeout)
 				.method(method, jsonBody == null ? BodyPublishers.noBody() : BodyPublishers.ofString(jsonBody));
 		if (jsonBody != null) {
 			request.header("Content-Type", "application/json");

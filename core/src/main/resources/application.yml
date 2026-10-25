@@ -11,10 +11,11 @@ spring:
     password: ${DB_PASSWORD}
 
   # Flyway owns the schema (db/migration/V1__init_schema.sql, V2__..., ...) and runs as the owner, with its own
-  # credentials (FLYWAY_USER / FLYWAY_PASSWORD); the app itself never has DDL rights. (Open item: run migrations as
-  # a separate step, so the running app doesn't hold the owner's password at all.)
+  # credentials (FLYWAY_USER / FLYWAY_PASSWORD); the app itself never has DDL rights. The real instance runs with
+  # Flyway off (REGBRIDGE_FLYWAY_ENABLED=false) and never holds the owner's password: migrations are a separate step
+  # there (com.regbridge.core.db.Migrate), and SchemaGuard refuses to start on a schema that isn't migrated.
   flyway:
-    enabled: true
+    enabled: ${REGBRIDGE_FLYWAY_ENABLED:true}
     user: ${FLYWAY_USER:regbridge_owner}
     password: ${FLYWAY_PASSWORD:}
 

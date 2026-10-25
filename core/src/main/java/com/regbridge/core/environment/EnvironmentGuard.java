@@ -4,21 +4,21 @@ import java.time.ZoneId;
 
 import com.regbridge.core.imports.DataKind;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
 /**
  * The app refuses to start when the database holds another kind of data than this instance expects
  * (regbridge.environment.expected-data-kind, default synthetic). A database without regbridge.data_kind counts as
  * synthetic, so a real database nobody marked would otherwise run quietly as SYNTHETIC; and a real instance pointed
- * at regbridge_dev by mistake would show REAL on synthetic data. Both stop here, before anyone logs in.
+ * at regbridge_dev by mistake would show REAL on synthetic data. Both stop here: after every bean is ready but
+ * before the web server takes a single request.
  * <p>
  * The real instance also runs only in UTC (-Duser.timezone=UTC): the app computes India's business date explicitly
  * (BusinessDate), and the Windows default zone name Asia/Calcutta is refused by PostgreSQL on Debian 13.
  */
 @Component
-public class EnvironmentGuard implements ApplicationRunner {
+public class EnvironmentGuard implements SmartInitializingSingleton {
 
 	private final DataKind dataKind;
 	private final EnvironmentKind expected;
@@ -30,7 +30,7 @@ public class EnvironmentGuard implements ApplicationRunner {
 	}
 
 	@Override
-	public void run(ApplicationArguments args) {
+	public void afterSingletonsInstantiated() {
 		check(dataKind.real() ? EnvironmentKind.real : EnvironmentKind.synthetic, expected);
 		checkZone(expected, ZoneId.systemDefault());
 	}

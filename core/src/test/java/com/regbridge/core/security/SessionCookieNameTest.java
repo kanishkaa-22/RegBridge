@@ -53,6 +53,8 @@ class SessionCookieNameTest {
 		assertThat(send("GET", "/api/auth/me", null, "Cookie", "REGBRIDGE_SESSION=" + session).statusCode())
 				.isEqualTo(401);
 
+		// warm-up only (the first request builds the description; see AuthenticationFlowTest), then the normal 10 s
+		send(Duration.ofSeconds(60), "GET", "/v3/api-docs", null, "Cookie", REAL_COOKIE + "=" + session);
 		HttpResponse<String> docs = send("GET", "/v3/api-docs", null, "Cookie", REAL_COOKIE + "=" + session);
 		assertThat(docs.body()).contains("\"name\":\"" + REAL_COOKIE + "\"")
 				.contains("session cookie " + REAL_COOKIE);
@@ -68,8 +70,13 @@ class SessionCookieNameTest {
 
 	private HttpResponse<String> send(String method, String path, String jsonBody, String... headers)
 			throws Exception {
+		return send(Duration.ofSeconds(10), method, path, jsonBody, headers);
+	}
+
+	private HttpResponse<String> send(Duration timeout, String method, String path, String jsonBody,
+			String... headers) throws Exception {
 		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-				.timeout(Duration.ofSeconds(10))
+				.timeout(timeout)
 				.method(method, jsonBody == null ? BodyPublishers.noBody() : BodyPublishers.ofString(jsonBody));
 		if (jsonBody != null) {
 			request.header("Content-Type", "application/json");

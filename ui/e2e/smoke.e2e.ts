@@ -56,6 +56,9 @@ test("a reviewer approves a pending AI suggestion and finds it in the mapping's 
 test("Swagger UI loads under its CSP and calls the API with the session", async ({ page }) => {
   const problems = await watch(page);
   await logIn(page);
+  // warm-up only: the backend builds the API description on the first request (seconds normally, much longer on a
+  // machine that is paging); Swagger UI below then gets the normal wait
+  expect((await page.request.get("/v3/api-docs", { timeout: 60_000 })).ok()).toBe(true);
   await page.goto("/swagger-ui.html");
   const me = page.locator(".opblock-get", { hasText: "/api/auth/me" }).first();
   await expect(me).toBeVisible({ timeout: 20_000 });

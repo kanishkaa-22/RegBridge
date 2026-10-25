@@ -82,6 +82,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   RegBridge-Demo-2026; the synthetic AI service's API key is rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc.
   They can never work on real data: V9 refuses synthetic credentials where regbridge.data_kind = 'real', and the app
   refuses synthetic logins there.
+- Real environment tools (docs/real-data/; setup in docs/real-data/setup.md): Migrate (com.regbridge.core.db.Migrate,
+  .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=com.regbridge.core.db.Migrate" from core/; the app's own
+  migrations as regbridge_owner, password from FLYWAY_PASSWORD or a hidden prompt, shows what is pending and asks for
+  the database's name; default regbridge, refuses regbridge_dev; sets UTC itself, as exec:java runs in Maven's JVM);
+  SchemaGuard refuses to start unless Flyway's read-only validation passes (nothing pending or changed; as the app's
+  role), so the real instance (REGBRIDGE_FLYWAY_ENABLED=false, no owner password) can't run on an unmigrated
+  database; run-instance.ps1 -Environment synthetic|real (npm run build:backend, then clean package in a build copy
+  under %LOCALAPPDATA%\RegBridge, one jar per environment; ports 8080 / 8081, hostnames, cookie names, expected data
+  kind, the other's URL, UTC; FLYWAY_PASSWORD removed for real); backup-real.ps1 (pg_dump --format=custom --create as
+  the owner, only while regbridge says data_kind real, into %USERPROFILE%\RegBridge-backups or -OutDir, refused
+  inside the repo; .sha256 and per-table .counts beside it); restore-check.ps1 -Dump (throwaway postgres:18 in
+  Docker, pg_restore --create, compares checksum, counts, data kind, schema version; removes the container; PASS /
+  FAIL). Shared helpers: common.ps1. All four are ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI).
 - First real admin (regbridge, once): from core/ run .\mvnw.cmd -q compile exec:java
   "-Dexec.mainClass=com.regbridge.core.security.HashPassword" (asks twice, checks the password rules, prints only the
   BCrypt hash); then psql -U regbridge_owner -d regbridge and at the psql prompt (not on the PowerShell command line:
@@ -614,9 +627,13 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items
-- Flyway runs inside the app with the owner's credentials (FLYWAY_USER / FLYWAY_PASSWORD), so the running app holds
-  the owner's password. Before deployment: run migrations as a separate step (e.g. a migration job or the Flyway
-  CLI) and give the app only regbridge_app's credentials.
+- Development and the demo still run Flyway inside the app with the owner's credentials (FLYWAY_USER /
+  FLYWAY_PASSWORD). The real instance no longer does (Migrate as a separate step, REGBRIDGE_FLYWAY_ENABLED=false);
+  a deployment would do the same everywhere.
+- regbridge_dev and regbridge live in one PostgreSQL cluster, so the roles regbridge_owner and regbridge_app (and
+  their passwords) are shared: the environments are kept apart by DB_URL, EnvironmentGuard (the data kind) and
+  separate users, not by database credentials. Separate roles per environment would need the migrations' role names
+  (REVOKE ... FROM regbridge_app) made configurable, or a second cluster.
 - No email-based password reset (there is no mail server): an admin resets a password and passes on the temporary
   one. Self-service reset by email needs a mail service, signed single-use tokens and rate limits.
 - Before any deployment: serve over HTTPS only (the cookies are Secure; browsers make an exception only for

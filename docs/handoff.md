@@ -23,7 +23,7 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1, a2 done, a3 next
+## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a3 done, a4 next
 - Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
 - Decisions (user, 2026-10-25):
   - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one
@@ -54,6 +54,24 @@ Last updated: 2026-10-25
 - a1 done (575f880): GET /api/environment, EnvironmentGuard, the badge / link / banner, dashboard guide entries.
 - a2 done: REGBRIDGE_SESSION_COOKIE (SessionCookieNameTest), the E2E proves two hostnames keep two sessions, UTC
   (pom jvmArguments, the real instance refuses another zone, BusinessDateTest); the time-zone Open item is closed.
+- a2 committed as 3a1188f.
+- a3 done: Migrate, SchemaGuard, REGBRIDGE_FLYWAY_ENABLED; docs/real-data/ run-instance.ps1, backup-real.ps1,
+  restore-check.ps1, common.ps1. Tried end to end on a throwaway "real" postgres:18: Migrate (wrong confirmation
+  changes nothing; V1-V10 applied; rerun "Nothing to do"; regbridge_dev refused), backup (refused inside the repo),
+  restore check PASS (and FAIL on tampered counts), run-instance real (UI built into the jar, Flyway off, guards
+  passed, /api/environment real, REAL badge and switch link in Edge). Found and fixed on the way: exec:java runs in
+  Maven's JVM with the Windows zone Asia/Calcutta (Migrate now sets UTC itself); cmd.exe didn't find mvnw.cmd in the
+  current folder (run by full path). Noted: one cluster, so the two environments share the roles' passwords (Open
+  items). The E2E then showed the guards running after the web server had started (a refused start could still
+  answer for a moment): both now run before it takes a request (SmartInitializingSingleton), and SchemaGuard checks
+  only where Flyway is off (where the app migrates itself, the app's role can't even read flyway_schema_history on a
+  first start).
+- The machine was paging (27.8 of 31.5 GB committed) during the a3 checks: the first /v3/api-docs took 15-20 s
+  instead of 3-5 s, so AuthenticationFlowTest (10 s) and the E2E's Swagger UI wait (20 s) timed out. Not a
+  regression (same with the guards moved back). Per the user: only an explicit warm-up of the first API-docs
+  request may take 60 s (AuthenticationFlowTest, SessionCookieNameTest, the E2E's Swagger UI test); every other
+  request and wait, including the docs assertions themselves, keeps its normal timeout, so real slowness still fails.
+- Next, a4: the AI service per environment.
 
 ## Before: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and
