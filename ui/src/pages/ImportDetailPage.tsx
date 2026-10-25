@@ -15,6 +15,7 @@ import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { importDetailExample } from "../help/pageGuides";
 import { WordDiff } from "../impact/WordDiff";
 import { IMPORT_STATUS_COLOR } from "./ImportsPage";
+import { extractionText, needsSignOff, pageImageUrl, VERBATIM_COLOR, verbatimLabel } from "../imports/verbatim";
 
 type Batch = components["schemas"]["ImportBatchDetail"];
 type Verdict = "confirm" | "reject" | "cancel";
@@ -51,6 +52,7 @@ export function ImportDetailPage() {
   const detail = $api.useQuery("get", "/api/imports/{id}", { params: { path: { id } } });
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [comment, setComment] = useState("");
+  const [reasons, setReasons] = useState<Record<string, string>>({});
 
   if (detail.error) {
     return <ProblemAlert error={detail.error} />;
@@ -64,7 +66,11 @@ export function ImportDetailPage() {
   const close = () => {
     setVerdict(null);
     setComment("");
+    setReasons({});
   };
+  const toSignOff = batch.items.filter(needsSignOff);
+  const signOffMissing = verdict === "confirm"
+    && toSignOff.some((item) => (reasons[item.id] ?? "").trim() === "" || (reasons[item.id] ?? "").length > MAX_COMMENT);
 
   return (
     <Stack>
@@ -110,6 +116,9 @@ export function ImportDetailPage() {
             </>
           ) : "-"}
         </Text>
+        <Text size="sm" c="dimmed">
+          <Term page="importDetail" term="Text extraction">Text</Term>: {extractionText(batch.document)}
+        </Text>
         <Group gap="xs" mt="xs">
           {(["changed", "new", "unchanged", "retire"] as const).map((action) => (
             <Term key={action} page="importDetail" term="Action badge" badge>
@@ -127,6 +136,7 @@ export function ImportDetailPage() {
               <Table.Th><HelpHeader page="importDetail" term="Section" /></Table.Th>
               <Table.Th><HelpHeader page="importDetail" term="Action" /></Table.Th>
               <Table.Th><HelpHeader page="importDetail" term="Text" /></Table.Th>
+              <Table.Th><HelpHeader page="importDetail" term="Verbatim check" /></Table.Th>
               <Table.Th><HelpHeader page="importDetail" term="Impact" /></Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -149,6 +159,9 @@ export function ImportDetailPage() {
                   {item.action === "changed" && item.diff.length > 0
                     ? <WordDiff diff={item.diff} />
                     : <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{item.verbatimText}</Text>}
+                </Table.Td>
+                <Table.Td maw={320}>
+                  <VerbatimCell item={item} batch={batch} />
                 </Table.Td>
                 <Table.Td>
                   {item.impactPreview ? (
@@ -175,14 +188,22 @@ export function ImportDetailPage() {
         title={verdict === "confirm" ? "Confirm import" : verdict === "reject" ? "Reject import" : "Cancel import"}
         confirmLabel={verdict === "confirm" ? "Confirm import" : verdict === "reject" ? "Reject import" : "Cancel import"}
         color={verdict === "confirm" ? "green" : verdict === "reject" ? "red" : "gray"}
-        disabled={(verdict === "reject" && comment.trim() === "") || comment.length > MAX_COMMENT}
+        disabled={(verdict === "reject" && comment.trim() === "") || comment.length > MAX_COMMENT || signOffMissing}
         onClose={close}
         onConfirm={async () => {
           const path = verdict === "confirm" ? "/api/imports/{id}/confirm"
             : verdict === "reject" ? "/api/imports/{id}/reject" : "/api/imports/{id}/cancel";
-          await must(fetchClient.POST(path, {
-            params: { path: { id: batch.id } }, body: { comment: comment.trim() === "" ? null : comment.trim() },
-          }));
+          const note = comment.trim() === "" ? null : comment.trim();
+          if (verdict === "confirm") {
+            await must(fetchClient.POST("/api/imports/{id}/confirm", {
+              params: { path: { id: batch.id } },
+              body: { comment: note, signOffs: toSignOff.map((item) => ({ itemId: item.id, reason: (reasons[item.id] ?? "").trim() })) },
+            }));
+          } else {
+            await must(fetchClient.POST(path as "/api/imports/{id}/reject" | "/api/imports/{id}/cancel", {
+              params: { path: { id: batch.id } }, body: { comment: note },
+            }));
+          }
           notifications.show({ color: verdict === "confirm" ? "green" : "gray",
             title: verdict === "confirm" ? "Import confirmed" : verdict === "reject" ? "Import rejected" : "Import cancelled",
             message: batch.regulation?.citation ?? "" });
@@ -198,10 +219,68 @@ export function ImportDetailPage() {
               ? "Rejecting leaves everything as it is; the document can be imported again in a new batch."
               : "Cancelling withdraws your own import; nothing changes, and the document can be imported again."}
         </Text>
+        {verdict === "confirm" && toSignOff.length > 0 && (
+          <Stack gap="xs" mt="sm">
+            <Text size="sm" fw={500}>
+              <Term page="importDetail" term="Sign-off">Sign off</Term> what the verbatim check could not confirm
+              ({toSignOff.length}): compare each with the document's page, then say why its text is right.
+            </Text>
+            {toSignOff.map((item) => (
+              <Textarea key={item.id} autosize minRows={2}
+                label={`${item.section}: ${verbatimLabel(item)} (reason required)`}
+                description={item.verbatim?.note ?? undefined}
+                value={reasons[item.id] ?? ""}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setReasons((current) => ({ ...current, [item.id]: value }));
+                }}
+                error={(reasons[item.id] ?? "").length > MAX_COMMENT ? `At most ${MAX_COMMENT} characters` : null} />
+            ))}
+          </Stack>
+        )}
         <Textarea label={verdict === "reject" ? "Reason (required)" : "Comment (optional)"} autosize minRows={2}
           value={comment} onChange={(event) => setComment(event.currentTarget.value)}
           error={comment.length > MAX_COMMENT ? `At most ${MAX_COMMENT} characters` : null} />
       </ConfirmDialog>
+    </Stack>
+  );
+}
+
+/** The verbatim check of one item: its badge, the page (as an image, for PDFs), the note, and a sign-off once given. */
+function VerbatimCell({ item, batch }: { item: Batch["items"][number]; batch: Batch }) {
+  const verbatim = item.verbatim;
+  if (!verbatim?.status) {
+    return <Text size="xs" c="dimmed">-</Text>;
+  }
+  const image = pageImageUrl(batch.document, item.page);
+  return (
+    <Stack gap={4}>
+      <Group gap={4}>
+        <Term page="importDetail" term="Verbatim badge" badge>
+          <Badge size="sm" variant="light" color={VERBATIM_COLOR[verbatim.status] ?? "gray"}>{verbatimLabel(item)}</Badge>
+        </Term>
+        {verbatim.ocr && (
+          <Term page="importDetail" term="OCR badge" badge>
+            <Badge size="sm" variant="outline" color="grape">OCR</Badge>
+          </Term>
+        )}
+      </Group>
+      {item.correctedFromOcrBy && (
+        <Term page="importDetail" term="Corrected from OCR badge" badge>
+          <Badge size="sm" variant="light" color="grape">corrected from OCR by {item.correctedFromOcrBy.name}</Badge>
+        </Term>
+      )}
+      {image && (
+        <Anchor href={image} target="_blank" rel="noreferrer" size="xs">
+          <Term page="importDetail" term="Page image">Page {item.page} as printed</Term>
+        </Anchor>
+      )}
+      {verbatim.note && <Text size="xs" c="dimmed">{verbatim.note}</Text>}
+      {verbatim.signOff && (
+        <Text size="xs">
+          Signed off by {verbatim.signOff.by?.name}, {formatDateTime(verbatim.signOff.at)}: "{verbatim.signOff.reason}"
+        </Text>
+      )}
     </Stack>
   );
 }

@@ -27,9 +27,14 @@ public class ImportQueries {
 			boolean synthetic) {
 	}
 
-	/** One item as stored, for confirmation. */
+	/** One item as stored, for confirmation; verbatimStatus null for retire items and items older than V12. */
 	public record StoredItem(UUID id, int position, String section, String verbatimText, Integer page,
-			ImportItemAction action, UUID matchedRequirementId) {
+			ImportItemAction action, UUID matchedRequirementId, VerbatimCheck.Status verbatimStatus) {
+
+		/** The verbatim check could not confirm it: the confirming reviewer must sign it off. */
+		boolean needsSignOff() {
+			return verbatimStatus == VerbatimCheck.Status.not_found || verbatimStatus == VerbatimCheck.Status.not_checked;
+		}
 	}
 
 	public record Filter(ImportStatus status, UUID regulationId, UUID documentId) {
@@ -42,6 +47,20 @@ public class ImportQueries {
 	}
 
 	// ---------------- lookups ----------------
+
+	/** The document's extracted pages (V11), in page order; empty if its text was never extracted. 1 statement. */
+	public List<DocumentText.Page> documentPages(UUID documentId) {
+		List<?> rows = entityManager.createNativeQuery("""
+				select page_number, text_source, content from document_page where document_id = :id order by page_number""")
+				.unwrap(NativeQuery.class)
+				.addScalar("page_number", StandardBasicTypes.INTEGER)
+				.addScalar("text_source", StandardBasicTypes.STRING)
+				.addScalar("content", StandardBasicTypes.STRING)
+				.setParameter("id", documentId)
+				.getResultList();
+		return rows.stream().map(row -> (Object[]) row).map(r -> new DocumentText.Page((Integer) r[0],
+				DocumentText.Source.valueOf((String) r[1]), (String) r[2])).toList();
+	}
 
 	public Optional<DocumentHead> document(UUID id) {
 		List<?> rows = entityManager.createNativeQuery("""
@@ -157,30 +176,68 @@ public class ImportQueries {
 		return (UUID) query.getSingleResult();
 	}
 
-	public void insertItem(UUID batchId, ImportClassifier.Classified item, boolean synthetic) {
+	/**
+	 * One item with its verbatim check (null for retire items). In a PDF, its page is where the check found the text;
+	 * otherwise the maker's page (never a guess: for text not found, the closest passage's page is only in the note).
+	 */
+	public void insertItem(UUID batchId, ImportClassifier.Classified item, VerbatimCheck.Result verbatim, boolean pdf,
+			UUID correctedFromOcrBy, boolean synthetic) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into import_item (batch_id, position, section, verbatim_text, page, action, matched_requirement_id,
-				                         origin, is_synthetic)
+				                         origin, is_synthetic, verbatim_status, verbatim_page_to, verbatim_ocr, verbatim_note,
+				                         corrected_from_ocr, corrected_by)
 				values (:batchId, :position, :section, :text, :page, cast(:action as import_item_action), :matched,
-				        'manual', :synthetic)
+				        'manual', :synthetic, :verbatimStatus, :verbatimPageTo, :verbatimOcr, :verbatimNote,
+				        :correctedFromOcr, :correctedBy)
 				""")
 				.unwrap(NativeQuery.class);
+		boolean found = pdf && verbatim != null && verbatim.status() == VerbatimCheck.Status.found;
+		Integer page = found ? verbatim.pageFrom() : item.page();
 		query.setParameter("batchId", batchId);
 		query.setParameter("position", item.position());
 		query.setParameter("section", item.section());
 		query.setParameter("text", item.verbatimText(), StandardBasicTypes.STRING);
-		query.setParameter("page", item.page(), StandardBasicTypes.INTEGER);
+		query.setParameter("page", page, StandardBasicTypes.INTEGER);
+		query.setParameter("verbatimStatus", verbatim == null ? null : verbatim.status().name(), StandardBasicTypes.STRING);
+		query.setParameter("verbatimPageTo", found ? verbatim.pageTo() : null, StandardBasicTypes.INTEGER);
+		query.setParameter("verbatimOcr", verbatim == null ? null : verbatim.ocr(), StandardBasicTypes.BOOLEAN);
+		query.setParameter("verbatimNote", verbatim == null ? null : note(item.page(), page, verbatim),
+				StandardBasicTypes.STRING);
+		query.setParameter("correctedFromOcr", correctedFromOcrBy != null);
+		query.setParameter("correctedBy", correctedFromOcrBy, StandardBasicTypes.UUID);
 		query.setParameter("action", item.action().label());
 		query.setParameter("matched", item.matchedRequirementId(), StandardBasicTypes.UUID);
 		query.setParameter("synthetic", synthetic);
 		query.executeUpdate();
 	}
 
+	/** The check's note, plus a word when the maker named another page than the one the text is on. */
+	static String note(Integer makersPage, Integer storedPage, VerbatimCheck.Result verbatim) {
+		String moved = makersPage != null && verbatim.status() == VerbatimCheck.Status.found
+				&& !makersPage.equals(storedPage) ? "Found on page " + storedPage + ", not page " + makersPage + " as given."
+						: null;
+		String note = verbatim.note() == null ? moved : moved == null ? verbatim.note() : moved + " " + verbatim.note();
+		return note == null || note.length() <= 1000 ? note : note.substring(0, 997) + "...";
+	}
+
 	// ---------------- writes: confirm ----------------
+
+	/** The checking reviewer's sign-off for an item the verbatim check could not confirm (V12). */
+	public void insertItemCheck(UUID itemId, String reason, UUID checkedBy, boolean synthetic) {
+		entityManager.createNativeQuery("""
+				insert into import_item_check (item_id, reason, checked_by, is_synthetic)
+				values (:itemId, :reason, :checkedBy, :synthetic)""")
+				.setParameter("itemId", itemId)
+				.setParameter("reason", reason)
+				.setParameter("checkedBy", checkedBy)
+				.setParameter("synthetic", synthetic)
+				.executeUpdate();
+	}
 
 	public List<StoredItem> items(UUID batchId) {
 		List<?> rows = entityManager.createNativeQuery("""
-				select id, position, section, verbatim_text, page, action::text as action, matched_requirement_id
+				select id, position, section, verbatim_text, page, action::text as action, matched_requirement_id,
+				       verbatim_status
 				from import_item where batch_id = :batchId order by position""")
 				.unwrap(NativeQuery.class)
 				.addScalar("id", StandardBasicTypes.UUID)
@@ -190,10 +247,12 @@ public class ImportQueries {
 				.addScalar("page", StandardBasicTypes.INTEGER)
 				.addScalar("action", StandardBasicTypes.STRING)
 				.addScalar("matched_requirement_id", StandardBasicTypes.UUID)
+				.addScalar("verbatim_status", StandardBasicTypes.STRING)
 				.setParameter("batchId", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).map(r -> new StoredItem((UUID) r[0], (Integer) r[1],
-				(String) r[2], (String) r[3], (Integer) r[4], ImportItemAction.ofLabel((String) r[5]), (UUID) r[6])).toList();
+				(String) r[2], (String) r[3], (Integer) r[4], ImportItemAction.ofLabel((String) r[5]), (UUID) r[6],
+				r[7] == null ? null : VerbatimCheck.Status.valueOf((String) r[7]))).toList();
 	}
 
 	/** The new regulation of a batch, from its own columns (applied at confirmation). */
@@ -274,7 +333,8 @@ public class ImportQueries {
 				       d.id as document_id, d.sha256, d.file_name, d.content_type, d.size_bytes, d.source_url,
 				       b.created_by, cu.display_name as created_by_name, b.created_at, b.reviewer_id,
 				       ru.display_name as reviewer_name, b.reviewed_at, b.review_comment, b.snapshot_id, b.is_synthetic,
-				       (select count(*) from product p where p.is_synthetic = b.is_synthetic) as products
+				       (select count(*) from product p where p.is_synthetic = b.is_synthetic) as products,
+				       d.text_extraction, d.page_count
 				from import_batch b
 				join source_document d on d.id = b.document_id
 				left join regulation g on g.id = b.regulation_id
@@ -312,6 +372,8 @@ public class ImportQueries {
 				.addScalar("snapshot_id", StandardBasicTypes.UUID)
 				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN)
 				.addScalar("products", StandardBasicTypes.LONG)
+				.addScalar("text_extraction", StandardBasicTypes.STRING)
+				.addScalar("page_count", StandardBasicTypes.INTEGER)
 				.setParameter("id", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).findFirst();
@@ -330,9 +392,15 @@ public class ImportQueries {
 				          and not exists (select 1 from applicability_decision w where w.supersedes_id = a.id
 				                          and w.status = 'confirmed')) as not_applicable,
 				       (select count(*) from mapping x where x.requirement_id = i.matched_requirement_id
-				          and x.status = 'pending') as pending
+				          and x.status = 'pending') as pending,
+				       i.id, i.verbatim_status, i.verbatim_page_to, i.verbatim_ocr, i.verbatim_note,
+				       c.reason as check_reason, c.checked_by, cu.display_name as checked_by_name, c.checked_at,
+				       i.corrected_by, ou.display_name as corrected_by_name
 				from import_item i
 				left join requirement m on m.id = i.matched_requirement_id
+				left join import_item_check c on c.item_id = i.id
+				left join app_user cu on cu.id = c.checked_by
+				left join app_user ou on ou.id = i.corrected_by
 				where i.batch_id = :id
 				order by i.position""")
 				.unwrap(NativeQuery.class)
@@ -351,6 +419,17 @@ public class ImportQueries {
 				.addScalar("approved", StandardBasicTypes.LONG)
 				.addScalar("not_applicable", StandardBasicTypes.LONG)
 				.addScalar("pending", StandardBasicTypes.LONG)
+				.addScalar("id", StandardBasicTypes.UUID)
+				.addScalar("verbatim_status", StandardBasicTypes.STRING)
+				.addScalar("verbatim_page_to", StandardBasicTypes.INTEGER)
+				.addScalar("verbatim_ocr", StandardBasicTypes.BOOLEAN)
+				.addScalar("verbatim_note", StandardBasicTypes.STRING)
+				.addScalar("check_reason", StandardBasicTypes.STRING)
+				.addScalar("checked_by", StandardBasicTypes.UUID)
+				.addScalar("checked_by_name", StandardBasicTypes.STRING)
+				.addScalar("checked_at", StandardBasicTypes.INSTANT)
+				.addScalar("corrected_by", StandardBasicTypes.UUID)
+				.addScalar("corrected_by_name", StandardBasicTypes.STRING)
 				.setParameter("id", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).toList();

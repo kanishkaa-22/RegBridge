@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,7 @@ import com.regbridge.core.requirement.Regulator;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import com.regbridge.core.user.ReviewerAccess;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -111,12 +113,23 @@ public class ImportService {
 			lockKey = "new/" + regulatorId + "/" + newRegulation.citation().strip().toLowerCase(Locale.ROOT);
 		}
 
-		// 4. Classify (pure; 400 / 422 for bad items)
+		// 4. Items corrected from OCR: only where the document has OCR pages
+		List<CreateImportRequest.Item> requested = request.items() == null ? List.of() : request.items();
+		List<DocumentText.Page> pages = queries.documentPages(document.id());
+		boolean ocrPages = pages.stream().anyMatch(page -> page.source() == DocumentText.Source.ocr_layer);
+		for (CreateImportRequest.Item item : requested) {
+			if (item != null && Boolean.TRUE.equals(item.correctedFromOcr()) && !ocrPages) {
+				throw new InvalidInputException("Item '%s': 'correctedFromOcr' is only for a document with OCR pages; this "
+						.formatted(item.section()) + "document's text is its own.");
+			}
+		}
+
+		// 5. Classify (pure; 400 / 422 for bad items)
 		List<ImportClassifier.Current> current = regulation == null ? List.of() : queries.currentRequirements(regulation.getId());
 		List<ImportClassifier.Classified> items = ImportClassifier.classify(current, request.items(),
 				request.retireSections(), newRegulation != null);
 
-		// 5. Write: one pending batch per regulation / new citation (checked under the same lock as confirmation)
+		// 6. Write: one pending batch per regulation / new citation (checked under the same lock as confirmation)
 		transactionSettings.auditActor(maker.getId());
 		transactionSettings.lockTimeout(LOCK_TIMEOUT);
 		queries.lock(lockKey);
@@ -129,18 +142,43 @@ public class ImportService {
 				});
 		UUID batchId = queries.insertBatch(document.id(), regulation == null ? null : regulation.getId(), newRegulation,
 				regulator == null ? null : regulator.getId(), maker.getId(), document.synthetic());
+		// 7. The verbatim check of every item that brings text, against the document's extracted pages; an item
+		//    corrected from OCR records its maker (request item k is classified at position k + 1)
+		VerbatimCheck.Document text = VerbatimCheck.prepare(pages);
 		for (ImportClassifier.Classified item : items) {
-			queries.insertItem(batchId, item, document.synthetic());
+			boolean corrected = item.action() != ImportItemAction.retire && item.position() <= requested.size()
+					&& Boolean.TRUE.equals(requested.get(item.position() - 1).correctedFromOcr());
+			queries.insertItem(batchId, item,
+					item.action() == ImportItemAction.retire ? null : VerbatimCheck.check(text, item.verbatimText()),
+					"application/pdf".equals(document.contentType()), corrected ? maker.getId() : null,
+					document.synthetic());
 		}
 		return reads.get(batchId);
 	}
 
 	// ---------------- decide (checker; cancel by the maker) ----------------
 
-	/** Confirms a pending batch: writes the regulation (if new), the snapshot and the requirement rows. */
-	@Transactional
+	/** A sign-off for an item the verbatim check could not confirm: compared with the page, and why it's right. */
+	@Schema(name = "ImportSignOff")
+	public record SignOff(UUID itemId, String reason) {
+	}
+
+	static final int MAX_SIGN_OFF_REASON = 2000;
+
+	/** Confirms a pending batch without sign-offs (every item's text was found). */
 	public ImportBatchDetail confirm(UUID batchId, UUID userId, String comment) {
+		return confirm(batchId, userId, comment, List.of());
+	}
+
+	/**
+	 * Confirms a pending batch: writes the regulation (if new), the snapshot and the requirement rows. Every item the
+	 * verbatim check could not confirm (not found, not checked) needs the confirming reviewer's sign-off with a reason
+	 * (422 verbatim-sign-off-missing naming them); a sign-off for any other item, or without a reason, is 400.
+	 */
+	@Transactional
+	public ImportBatchDetail confirm(UUID batchId, UUID userId, String comment, List<SignOff> signOffs) {
 		String note = optionalComment(comment);
+		Map<UUID, String> reasons = signOffReasons(signOffs);
 		AppUser checker = reviewerAccess.requireReviewer(userId);
 		ImportBatch batch = lockForDecision(batchId, checker);
 		if (batch.getCreatedBy().getId().equals(checker.getId())) {
@@ -167,6 +205,23 @@ public class ImportService {
 			throw new ImportStaleException(batchId, stale);
 		}
 
+		// Every item the verbatim check could not confirm is signed off by this reviewer, and only those
+		Map<UUID, ImportQueries.StoredItem> byId = new HashMap<>();
+		items.forEach(item -> byId.put(item.id(), item));
+		for (UUID itemId : reasons.keySet()) {
+			ImportQueries.StoredItem item = byId.get(itemId);
+			if (item == null || !item.needsSignOff()) {
+				throw new InvalidInputException("Sign-off for item " + itemId + ": "
+						+ (item == null ? "not an item of this batch." : "its text was found; it needs no sign-off."));
+			}
+		}
+		List<String> missing = items.stream().filter(ImportQueries.StoredItem::needsSignOff)
+				.filter(item -> !reasons.containsKey(item.id())).map(ImportQueries.StoredItem::section).toList();
+		if (!missing.isEmpty()) {
+			throw new VerbatimSignOffMissingException(batchId, missing);
+		}
+		reasons.forEach((itemId, reason) -> queries.insertItemCheck(itemId, reason, checker.getId(), batch.isSynthetic()));
+
 		// Write the result as the checker
 		ImportQueries.DocumentHead document = queries.document(batch.getDocumentId()).orElseThrow();
 		UUID regulationId = batch.isNewRegulation() ? queries.insertRegulationFromBatch(batchId) : batch.getRegulationId();
@@ -187,6 +242,29 @@ public class ImportService {
 		batch.recordResult(regulationId, snapshotId);
 		batch.decide(ImportStatus.confirmed, checker, now(), note);
 		return reads.get(batchId);
+	}
+
+	/** Item id -> trimmed reason; 400 for a missing id, a blank or too long reason, or one item twice. */
+	static Map<UUID, String> signOffReasons(List<SignOff> signOffs) {
+		Map<UUID, String> reasons = new LinkedHashMap<>();
+		for (SignOff signOff : signOffs == null ? List.<SignOff>of() : signOffs) {
+			if (signOff == null || signOff.itemId() == null) {
+				throw new InvalidInputException("Every sign-off needs 'itemId'.");
+			}
+			String reason = signOff.reason() == null ? "" : signOff.reason().strip();
+			if (reason.isEmpty()) {
+				throw new InvalidInputException("Sign-off for item " + signOff.itemId() + ": 'reason' is required (what you "
+						+ "compared and why the text is right).");
+			}
+			if (reason.length() > MAX_SIGN_OFF_REASON) {
+				throw new InvalidInputException("Sign-off for item " + signOff.itemId() + ": 'reason' is longer than "
+						+ MAX_SIGN_OFF_REASON + " characters.");
+			}
+			if (reasons.putIfAbsent(signOff.itemId(), reason) != null) {
+				throw new InvalidInputException("Item " + signOff.itemId() + " is signed off twice.");
+			}
+		}
+		return reasons;
 	}
 
 	/** Rejects a pending batch; the comment (why) is required. Nothing outside the batch changes. */

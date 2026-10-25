@@ -100,6 +100,7 @@ public final class AccessRules {
 			post("/api/documents", REVIEWERS),
 			get("/api/documents/{id}", PEOPLE),
 			get("/api/documents/{id}/content", PEOPLE),
+			get("/api/documents/{id}/pages/{page}/image", PEOPLE),
 			get("/api/imports", PEOPLE),
 			get("/api/imports/{id}", PEOPLE),
 			get("/api/imports/{id}/history", PEOPLE),

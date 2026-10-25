@@ -1740,6 +1740,56 @@
         "tags" : [ "document-controller" ]
       }
     },
+    "/api/documents/{id}/pages/{page}/image" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin.",
+        "operationId" : "documentPageImage",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "page",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/png" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "document-controller" ]
+      }
+    },
     "/api/environment" : {
       "get" : {
         "description" : "**Allowed callers:** anyone (no login needed).",
@@ -2160,7 +2210,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ImportControllerDecisionRequest"
+                "$ref" : "#/components/schemas/ImportControllerConfirmRequest"
               }
             }
           }
@@ -4187,6 +4237,9 @@
       "CreateImportRequestItem" : {
         "type" : "object",
         "properties" : {
+          "correctedFromOcr" : {
+            "type" : [ "boolean", "null" ]
+          },
           "matchRequirementId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
@@ -4205,7 +4258,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "matchRequirementId", "new", "page", "section", "verbatimText" ]
+        "required" : [ "correctedFromOcr", "matchRequirementId", "new", "page", "section", "verbatimText" ]
       },
       "CreateMappingRequest" : {
         "type" : "object",
@@ -4334,6 +4387,14 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "ocrPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "retrievedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
@@ -4351,6 +4412,14 @@
           "synthetic" : {
             "type" : "boolean"
           },
+          "textExtraction" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "extracted", "not_permitted", "not_supported", "failed", null ]
+          },
+          "textLayerPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "uploadedBy" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/DocumentItemPerson"
@@ -4359,7 +4428,7 @@
             } ]
           }
         },
-        "required" : [ "batches", "contentType", "createdAt", "fileName", "id", "retrievedAt", "sha256", "sizeBytes", "sourceUrl", "synthetic", "uploadedBy" ]
+        "required" : [ "batches", "contentType", "createdAt", "fileName", "id", "ocrPages", "pageCount", "retrievedAt", "sha256", "sizeBytes", "sourceUrl", "synthetic", "textExtraction", "textLayerPages", "uploadedBy" ]
       },
       "DocumentItemPerson" : {
         "type" : "object",
@@ -4387,6 +4456,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "pageCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
           "sha256" : {
             "type" : [ "string", "null" ]
           },
@@ -4396,9 +4469,13 @@
           },
           "sourceUrl" : {
             "type" : [ "string", "null" ]
+          },
+          "textExtraction" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "extracted", "not_permitted", "not_supported", "failed", null ]
           }
         },
-        "required" : [ "contentType", "fileName", "id", "sha256", "sizeBytes", "sourceUrl" ]
+        "required" : [ "contentType", "fileName", "id", "pageCount", "sha256", "sizeBytes", "sourceUrl", "textExtraction" ]
       },
       "ImpactItem" : {
         "type" : "object",
@@ -4724,6 +4801,13 @@
           "confidence" : {
             "type" : [ "number", "null" ]
           },
+          "correctedFromOcrBy" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportBatchDetailPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "createdRequirementId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
@@ -4733,6 +4817,10 @@
             "items" : {
               "$ref" : "#/components/schemas/Segment"
             }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
           },
           "impactPreview" : {
             "anyOf" : [ {
@@ -4762,11 +4850,18 @@
           "section" : {
             "type" : [ "string", "null" ]
           },
+          "verbatim" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportBatchDetailVerbatim"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "verbatimText" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "action", "confidence", "createdRequirementId", "diff", "impactPreview", "matchedRequirement", "origin", "page", "position", "section", "verbatimText" ]
+        "required" : [ "action", "confidence", "correctedFromOcrBy", "createdRequirementId", "diff", "id", "impactPreview", "matchedRequirement", "origin", "page", "position", "section", "verbatim", "verbatimText" ]
       },
       "ImportBatchDetailPerson" : {
         "type" : "object",
@@ -4796,6 +4891,53 @@
           }
         },
         "required" : [ "citation", "id", "title" ]
+      },
+      "ImportBatchDetailSignOff" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "by" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportBatchDetailPerson"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "at", "by", "reason" ]
+      },
+      "ImportBatchDetailVerbatim" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "ocr" : {
+            "type" : "boolean"
+          },
+          "pageTo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "signOff" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportBatchDetailSignOff"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "found", "not_found", "not_checked", null ]
+          }
+        },
+        "required" : [ "note", "ocr", "pageTo", "signOff", "status" ]
       },
       "ImportBatchListItem" : {
         "type" : "object",
@@ -4851,6 +4993,21 @@
           }
         },
         "required" : [ "citation", "counts", "createdAt", "createdByName", "documentId", "documentSha256", "id", "kind", "regulationId", "reviewedAt", "reviewerName", "status", "synthetic" ]
+      },
+      "ImportControllerConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : [ "string", "null" ]
+          },
+          "signOffs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportSignOff"
+            }
+          }
+        },
+        "required" : [ "comment", "signOffs" ]
       },
       "ImportControllerDecisionRequest" : {
         "type" : "object",
@@ -4909,6 +5066,19 @@
           }
         },
         "required" : [ "action", "actor", "at", "auditId", "changes", "summary" ]
+      },
+      "ImportSignOff" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "itemId", "reason" ]
       },
       "ItemResult" : {
         "type" : "object",

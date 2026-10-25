@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  ActionIcon, Alert, Anchor, Button, Card, FileInput, Group, Select, Stack, Text, Textarea, TextInput, Title,
+  ActionIcon, Alert, Anchor, Button, Card, Checkbox, FileInput, Group, Select, Stack, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { Link, useNavigate } from "react-router";
@@ -10,6 +10,7 @@ import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { must } from "../components/dialogs";
+import { extractionText } from "../imports/verbatim";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton } from "../help/PageGuide";
 import { PAGE_GUIDES } from "../help/pageGuides";
@@ -19,6 +20,8 @@ interface Row {
   key: number;
   section: string;
   verbatimText: string;
+  /** The maker corrected OCR errors in this text against the page image (documents with OCR pages only). */
+  correctedFromOcr?: boolean;
 }
 
 /** A date picked in India (YYYY-MM-DD) as the instant it starts there, for the API (UTC). */
@@ -45,7 +48,8 @@ export function NewImportPage() {
   const [retrievedOn, setRetrievedOn] = useState("");
   const [uploadError, setUploadError] = useState<unknown>(null);
   const [uploading, setUploading] = useState(false);
-  const [stored, setStored] = useState<Pick<DocumentItem, "id" | "fileName" | "sha256"> | null>(null);
+  const [stored, setStored] = useState<Pick<DocumentItem, "id" | "fileName" | "sha256">
+    & Partial<Pick<DocumentItem, "contentType" | "textExtraction" | "pageCount" | "ocrPages">> | null>(null);
   const [regulationId, setRegulationId] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([{ key: 1, section: "", verbatimText: "" }]);
   const [retire, setRetire] = useState("");
@@ -73,7 +77,8 @@ export function NewImportPage() {
           return form;
         },
       }));
-      setStored({ id: uploaded.id, fileName: uploaded.fileName, sha256: uploaded.sha256 });
+      setStored({ id: uploaded.id, fileName: uploaded.fileName, sha256: uploaded.sha256, contentType: uploaded.contentType,
+        textExtraction: uploaded.textExtraction, pageCount: uploaded.pageCount, ocrPages: uploaded.ocrPages });
     } catch (failure) {
       setUploadError(failure);
     } finally {
@@ -98,7 +103,7 @@ export function NewImportPage() {
           newRegulation: null,
           // verbatim: the text is sent exactly as entered (the server ignores whitespace-only differences)
           items: filled.map((row) => ({ section: row.section.trim(), verbatimText: row.verbatimText, page: null, new: null,
-            matchRequirementId: null })),
+            matchRequirementId: null, correctedFromOcr: row.correctedFromOcr ? true : null })),
           retireSections: retireList(retire),
         },
       }));
@@ -127,6 +132,12 @@ export function NewImportPage() {
           <Text size="sm" mt="xs">
             Stored: <b>{stored.fileName}</b> (SHA-256 {stored.sha256?.slice(0, 12)}...).{" "}
             <Anchor href={`/api/documents/${stored.id}/content`} size="sm">Download</Anchor>
+            {stored.textExtraction !== undefined && (
+              <Text component="span" size="sm" c="dimmed" display="block">
+                Text: {extractionText({ ...stored, sizeBytes: 0, sourceUrl: null, textExtraction: stored.textExtraction ?? null,
+                  pageCount: stored.pageCount ?? null, contentType: stored.contentType ?? null })}
+              </Text>
+            )}
           </Text>
         ) : (
           <Stack gap="xs" mt="xs">
@@ -169,6 +180,14 @@ export function NewImportPage() {
                   const value = event.currentTarget.value;
                   setRows(rows.map((r) => (r.key === row.key ? { ...r, verbatimText: value } : r)));
                 }} />
+              {(stored?.ocrPages ?? 0) > 0 && (
+                <Checkbox mt={28} label="Corrected from OCR" checked={row.correctedFromOcr ?? false}
+                  description="Typed as printed on the page image"
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked;
+                    setRows(rows.map((r) => (r.key === row.key ? { ...r, correctedFromOcr: checked } : r)));
+                  }} />
+              )}
               <ActionIcon mt={26} variant="subtle" color="gray" aria-label={`Remove section ${index + 1}`}
                 disabled={!stored || rows.length === 1} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
                 <IconTrash size={16} />

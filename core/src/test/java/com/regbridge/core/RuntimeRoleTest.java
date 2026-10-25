@@ -64,6 +64,8 @@ class RuntimeRoleTest {
 			"truncate audit_log",
 			"update audit_log set actor_id = null where false",                   // the audit log is append-only
 			"delete from audit_log where false",
+			"update document_page set content = '' where false",                 // a document's pages are append-only (V11)
+			"update import_item_check set reason = '' where false",               // sign-offs are final (V12)
 			"insert into flyway_schema_history (installed_rank, description, type, script, installed_by, execution_time,"
 					+ " success) values (999, 'x', 'SQL', 'x', 'x', 0, true)",   // Flyway's history is read-only
 			"create table rt_test (id int)",                                      // no DDL

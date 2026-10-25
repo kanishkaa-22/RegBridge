@@ -107,9 +107,47 @@ describe("imports", () => {
     await user.type(within(dialog).getByLabelText(/^Reason/), "Section 14(6) is missing its last sentence.");
     await user.click(within(dialog).getByRole("button", { name: "Reject import" }));
     await waitFor(() => expect(sent).toEqual([
-      { path: "confirm", body: { comment: null } },
+      { path: "confirm", body: { comment: null, signOffs: [] } },
       { path: "reject", body: { comment: "Section 14(6) is missing its last sentence." } },
     ]));
+  });
+
+  it("shows each section's verbatim check and asks the confirming reviewer to sign off what it couldn't confirm", async () => {
+    // the real pending batch, as if its document were a 3-page PDF and 14(6) differed from page 2
+    const pdf = { ...pending.document!, contentType: "application/pdf", pageCount: 3 };
+    const note = "The first 40 characters match page 2; then the item says \"21 days\" where the document says \"30 days\".";
+    const variant: Batch = { ...pending, document: pdf, items: pending.items.map((item, index) => index === 1
+      ? { ...item, page: 2, verbatim: { status: "not_found", pageTo: null, ocr: false, note, signOff: null } }
+      : { ...item, page: 1, verbatim: { ...item.verbatim!, status: "found", pageTo: 1 } }) };
+    backend.user = REVIEWER_B;
+    const sent: unknown[] = [];
+    server.use(
+      http.get("/api/imports/:id", () => HttpResponse.json(variant)),
+      http.post("/api/imports/:id/confirm", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(confirmed);
+      }),
+    );
+    renderApp(`/imports/${pending.id}`);
+    const user = userEvent.setup();
+
+    const table = await screen.findByRole("table", { name: "Sections in this import" });
+    expect(within(table).getByText("found on page 1")).toBeInTheDocument();
+    expect(within(table).getByText("not found")).toBeInTheDocument();
+    expect(within(table).getByText(note)).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "Page 2 as printed" }))
+      .toHaveAttribute("href", `/api/documents/${pdf.id}/pages/2/image`);
+    expect(screen.getByText(/text extracted \(3 pages\): every section is checked against it/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confirm import" });
+    const confirm = within(dialog).getByRole("button", { name: "Confirm import" });
+    expect(confirm).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/^Regulation 14\(6\): not found/), "Page 2 as printed says 21 days.");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    await waitFor(() => expect(sent).toEqual([{ comment: null,
+      signOffs: [{ itemId: pending.items[1]!.id, reason: "Page 2 as printed says 21 days." }] }]));
   });
 
   it("after confirmation each section links to the requirement it created", async () => {
@@ -162,10 +200,40 @@ describe("a new import", () => {
     await waitFor(() => expect(created).toEqual({
       documentId: uploaded.id, regulationId: regulation.id, newRegulation: null,
       items: [{ section: "Regulation 14(6)", verbatimText: "  The insurer shall inform the claimant.", page: null, new: null,
-        matchRequirementId: null }],
+        matchRequirementId: null, correctedFromOcr: null }],
       retireSections: ["Regulation 9(1)"],
     }));
     expect(await screen.findByRole("table", { name: "Sections in this import" })).toBeInTheDocument();
+    // a born-digital document: nothing to correct from OCR, so no such box
+    expect(screen.queryByLabelText("Corrected from OCR")).not.toBeInTheDocument();
+  });
+
+  it("on a document with OCR pages, a section can be marked as corrected from OCR", async () => {
+    let created: { items: { correctedFromOcr: boolean | null }[] } | null = null;
+    server.use(
+      // the real upload's answer, as if the document had two scanned pages with an OCR layer
+      http.post("/api/documents", () => HttpResponse.json({ ...uploaded, textLayerPages: 0, ocrPages: 2, pageCount: 2,
+        contentType: "application/pdf" }, { status: 201 })),
+      http.post("/api/imports", async ({ request }) => {
+        created = await request.json() as typeof created;
+        return HttpResponse.json(pending, { status: 201 });
+      }),
+    );
+    renderApp("/imports/new");
+    const user = userEvent.setup();
+    await user.upload(await fileInput(), new File(["%PDF"], "scan.pdf", { type: "application/pdf" }));
+    await user.type(screen.getByLabelText("Source URL"), "https://regulator.example.invalid/scan.pdf");
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByText(/text extracted \(2 pages\)/)).toBeInTheDocument();
+
+    const regulation = regulationsJson.items.find((r) => r.citation === "SYN-IRA/REG/2025/03")!;
+    await user.click(screen.getByRole("combobox", { name: "Regulation it amends" }));
+    await user.click(await screen.findByRole("option", { name: `${regulation.citation} - ${regulation.title}` }));
+    await user.type(screen.getByLabelText("Section 1"), "Para 3");
+    await user.type(screen.getByLabelText("Verbatim text 1"), "CHAPTER III");
+    await user.click(screen.getByLabelText("Corrected from OCR"));
+    await user.click(screen.getByRole("button", { name: "Create import" }));
+    await waitFor(() => expect(created?.items[0]?.correctedFromOcr).toBe(true));
   });
 
   it("the same bytes again: explained, and the stored document can be used instead", async () => {

@@ -4,7 +4,11 @@ import static com.regbridge.core.TestEntities.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -103,7 +107,7 @@ class DocumentServiceTest {
 		ArgumentCaptor<DocumentStore.NewDocument> stored = ArgumentCaptor.forClass(DocumentStore.NewDocument.class);
 		when(store.store(stored.capture())).thenReturn(Optional.of(id));
 		when(store.find(id)).thenReturn(Optional.of(new DocumentItem(id, "x", TEXT.length, "text/plain", "circular.txt", URL,
-				NOW, null, NOW, List.of(), true)));
+				NOW, null, NOW, DocumentText.Status.extracted, 1, 1, 0, List.of(), true)));
 
 		service.upload(reviewerA.getId(), new DocumentService.Upload(TEXT, "C:\\Users\\me\\circular.txt", " " + URL + " ", null));
 
@@ -114,9 +118,14 @@ class DocumentServiceTest {
 		assertThat(document.sourceUrl()).isEqualTo(URL);
 		assertThat(document.retrievedAt()).isEqualTo(Instant.parse("2026-10-13T05:00:00.123456Z"));   // microseconds
 		assertThat(document.synthetic()).isTrue();
+		// its text, extracted before storing and stored with it: plain text is one page
+		assertThat(document.textExtraction()).isEqualTo(DocumentText.Status.extracted);
+		assertThat(document.pageCount()).isEqualTo(1);
 		InOrder order = inOrder(transactionSettings, store);
 		order.verify(transactionSettings).auditActor(reviewerA.getId());
 		order.verify(store).store(any());
+		order.verify(store).storePages(eq(id), argThat(pages -> pages.size() == 1
+				&& pages.getFirst().source() == DocumentText.Source.text_layer));
 	}
 
 	@Test
@@ -127,10 +136,12 @@ class DocumentServiceTest {
 		when(store.store(any())).thenReturn(Optional.empty());
 		when(store.findIdBySha256(DocumentService.sha256(TEXT))).thenReturn(Optional.of(existing));
 		when(store.find(existing)).thenReturn(Optional.of(new DocumentItem(existing, DocumentService.sha256(TEXT),
-				TEXT.length, "text/plain", null, URL, NOW, null, NOW, List.of(rejected), true)));
+				TEXT.length, "text/plain", null, URL, NOW, null, NOW, DocumentText.Status.extracted, 1, 1, 0, List.of(rejected),
+				true)));
 
 		assertThatThrownBy(() -> service.upload(reviewerA.getId(), new DocumentService.Upload(TEXT, null, URL, null)))
 				.isInstanceOf(DocumentAlreadyExistsException.class).hasMessageContaining(existing.toString());
+		verify(store, never()).storePages(any(), any());
 	}
 
 	@Test

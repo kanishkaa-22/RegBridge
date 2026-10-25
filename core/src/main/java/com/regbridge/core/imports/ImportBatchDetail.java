@@ -47,8 +47,12 @@ public record ImportBatchDetail(
 			LocalDate publishedDate, LocalDate effectiveDate, String url) {
 	}
 
+	/**
+	 * @param textExtraction what extracting its text gave (null: stored before extraction existed)
+	 * @param pageCount its pages, for page images (null when unknown)
+	 */
 	public record DocumentRef(UUID id, String sha256, String fileName, String contentType, long sizeBytes,
-			String sourceUrl) {
+			String sourceUrl, DocumentText.Status textExtraction, Integer pageCount) {
 	}
 
 	@Schema(name = "ImportBatchDetailPerson")
@@ -66,9 +70,14 @@ public record ImportBatchDetail(
 	 *                           the others (a list is never null)
 	 * @param impactPreview      changed and retired items: what rests on the requirement that stops being current
 	 * @param createdRequirementId once confirmed: the requirement row created for this item (new, changed)
+	 * @param page                 where the text is (found by the verbatim check), else the page the maker gave
+	 * @param verbatim             the automatic verbatim check; null for retire items and items older than the check
+	 * @param correctedFromOcrBy   who corrected OCR errors in this text against the page image (the batch's maker); null
+	 *                             when the text wasn't corrected from OCR
 	 */
 	@Schema(name = "ImportBatchDetailItem")
 	public record Item(
+			UUID id,
 			int position,
 			String section,
 			ImportItemAction action,
@@ -79,7 +88,27 @@ public record ImportBatchDetail(
 			SectionRef matchedRequirement,
 			List<WordDiff.Segment> diff,
 			ImpactPreview impactPreview,
-			UUID createdRequirementId) {
+			UUID createdRequirementId,
+			Verbatim verbatim,
+			Person correctedFromOcrBy) {
+	}
+
+	/**
+	 * Is the item's text in its document's extracted text?
+	 *
+	 * @param pageTo  found: the last page it spans (the first is the item's page)
+	 * @param ocr     the page's text is OCR: recognition errors are possible, compare with the page image
+	 * @param note    not found / not checked: where the closest passage is and where it differs, or why there was nothing
+	 *                to compare with; found: set if the text is on another page than the maker gave
+	 * @param signOff not found / not checked: the confirming reviewer's sign-off (null until given)
+	 */
+	@Schema(name = "ImportBatchDetailVerbatim")
+	public record Verbatim(VerbatimCheck.Status status, Integer pageTo, boolean ocr, String note, SignOff signOff) {
+	}
+
+	/** A reviewer compared the item with the page and signed it off, with their reason. */
+	@Schema(name = "ImportBatchDetailSignOff")
+	public record SignOff(String reason, Person by, Instant at) {
 	}
 
 	public record SectionRef(UUID requirementId, String section, Boolean current) {

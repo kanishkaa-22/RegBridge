@@ -550,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}/pages/{page}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description **Allowed callers:** viewer, reviewer, admin. */
+        get: operations["documentPageImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/environment": {
         parameters: {
             query?: never;
@@ -1295,6 +1312,7 @@ export interface components {
             retireSections: string[];
         };
         CreateImportRequestItem: {
+            correctedFromOcr: boolean | null;
             /** Format: uuid */
             matchRequirementId: string | null;
             new: boolean | null;
@@ -1349,6 +1367,10 @@ export interface components {
             fileName: string | null;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            ocrPages: number;
+            /** Format: int32 */
+            pageCount: number | null;
             /** Format: date-time */
             retrievedAt: string | null;
             sha256: string | null;
@@ -1356,6 +1378,10 @@ export interface components {
             sizeBytes: number;
             sourceUrl: string | null;
             synthetic: boolean;
+            /** @enum {string|null} */
+            textExtraction: "extracted" | "not_permitted" | "not_supported" | "failed" | null;
+            /** Format: int32 */
+            textLayerPages: number;
             uploadedBy: components["schemas"]["DocumentItemPerson"] | null;
         };
         DocumentItemPerson: {
@@ -1368,10 +1394,14 @@ export interface components {
             fileName: string | null;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            pageCount: number | null;
             sha256: string | null;
             /** Format: int64 */
             sizeBytes: number;
             sourceUrl: string | null;
+            /** @enum {string|null} */
+            textExtraction: "extracted" | "not_permitted" | "not_supported" | "failed" | null;
         };
         ImpactItem: {
             carryForward: string | null;
@@ -1477,9 +1507,12 @@ export interface components {
             /** @enum {string|null} */
             action: "new" | "changed" | "unchanged" | "retire" | null;
             confidence: number | null;
+            correctedFromOcrBy: components["schemas"]["ImportBatchDetailPerson"] | null;
             /** Format: uuid */
             createdRequirementId: string | null;
             diff: components["schemas"]["Segment"][];
+            /** Format: uuid */
+            id: string;
             impactPreview: components["schemas"]["ImpactPreview"] | null;
             matchedRequirement: components["schemas"]["SectionRef"] | null;
             origin: string | null;
@@ -1488,6 +1521,7 @@ export interface components {
             /** Format: int32 */
             position: number;
             section: string | null;
+            verbatim: components["schemas"]["ImportBatchDetailVerbatim"] | null;
             verbatimText: string | null;
         };
         ImportBatchDetailPerson: {
@@ -1500,6 +1534,21 @@ export interface components {
             /** Format: uuid */
             id: string;
             title: string | null;
+        };
+        ImportBatchDetailSignOff: {
+            /** Format: date-time */
+            at: string | null;
+            by: components["schemas"]["ImportBatchDetailPerson"] | null;
+            reason: string | null;
+        };
+        ImportBatchDetailVerbatim: {
+            note: string | null;
+            ocr: boolean;
+            /** Format: int32 */
+            pageTo: number | null;
+            signOff: components["schemas"]["ImportBatchDetailSignOff"] | null;
+            /** @enum {string|null} */
+            status: "found" | "not_found" | "not_checked" | null;
         };
         ImportBatchListItem: {
             citation: string | null;
@@ -1522,6 +1571,10 @@ export interface components {
             status: "pending" | "confirmed" | "rejected" | "cancelled" | null;
             synthetic: boolean;
         };
+        ImportControllerConfirmRequest: {
+            comment: string | null;
+            signOffs: components["schemas"]["ImportSignOff"][];
+        };
         ImportControllerDecisionRequest: {
             comment: string | null;
         };
@@ -1539,6 +1592,11 @@ export interface components {
             auditId: number;
             changes: components["schemas"]["AuditChange"][] | null;
             summary: string | null;
+        };
+        ImportSignOff: {
+            /** Format: uuid */
+            itemId: string | null;
+            reason: string | null;
         };
         ItemResult: {
             confidence: number | null;
@@ -3512,6 +3570,38 @@ export interface operations {
             };
         };
     };
+    documentPageImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Problem Details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     environmentEnvironment: {
         parameters: {
             query?: never;
@@ -3763,7 +3853,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["ImportControllerDecisionRequest"];
+                "application/json": components["schemas"]["ImportControllerConfirmRequest"];
             };
         };
         responses: {

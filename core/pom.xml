@@ -53,6 +53,12 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.1.1</version>
 		</dependency>
+		<!-- Text of uploaded PDFs, page by page, and page images for reviewers (Apache License 2.0, local, no network) -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.8</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.postgresql</groupId>

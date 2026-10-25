@@ -1,5 +1,5 @@
 {
-  "id": "9a4e0018-62ee-4bab-b3ae-3e5b29ba9bd0",
+  "id": "7c15a04e-5be6-46ca-a088-635d9f778171",
   "status": "confirmed",
   "kind": "new_version",
   "regulation": {
@@ -9,25 +9,27 @@
   },
   "newRegulation": null,
   "document": {
-    "id": "fed6c435-876c-4d52-9b3f-2985412b3965",
+    "id": "96fa70bb-0915-4f68-9b39-ef331250e8e6",
     "sha256": "da55b0dfbc9e289e6b6b2f4be199715ff06981dbab93d9378ed49beeacef4817",
     "fileName": "SYN-IRA-REG-2025-03-amendment-2026.txt",
     "contentType": "text/plain",
     "sizeBytes": 1431,
-    "sourceUrl": "https://regulator.example.invalid/regulations/2026/ppi-amendment.txt"
+    "sourceUrl": "https://regulator.example.invalid/regulations/2026/ppi-amendment.txt",
+    "textExtraction": "extracted",
+    "pageCount": 1
   },
   "createdBy": {
     "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
     "name": "Synthetic Reviewer A"
   },
-  "createdAt": "2026-10-20T17:20:20.497474Z",
+  "createdAt": "2026-10-25T15:02:18.508745Z",
   "reviewer": {
     "id": "62437ca3-149a-5837-bfa8-6b09250b5cd8",
     "name": "Synthetic Reviewer B"
   },
-  "reviewedAt": "2026-10-20T17:20:22.088451Z",
+  "reviewedAt": "2026-10-25T15:02:20.476550Z",
   "reviewComment": null,
-  "snapshotId": "64379cd5-7dc5-4051-bc80-2b6f726cd5c5",
+  "snapshotId": "3973e096-09d2-4079-b9e1-c5e339b03c98",
   "counts": {
     "new": 1,
     "changed": 1,
@@ -37,6 +39,7 @@
   "newCoverageCells": 3,
   "items": [
     {
+      "id": "9e9ef130-e76e-4cde-aff5-ff587a6da788",
       "position": 1,
       "section": "Regulation 14(5)",
       "action": "changed",
@@ -68,13 +71,22 @@
         }
       ],
       "impactPreview": {
-        "approvedMappings": 0,
+        "approvedMappings": 1,
         "confirmedNotApplicable": 0,
-        "pendingMappings": 2
+        "pendingMappings": 1
       },
-      "createdRequirementId": "1d0da5a6-6e13-44ea-bff7-23a01c3c82d4"
+      "createdRequirementId": "45eabe23-e0bf-436c-82d8-4cfd2f4ee08b",
+      "verbatim": {
+        "status": "found",
+        "pageTo": null,
+        "ocr": false,
+        "note": null,
+        "signOff": null
+      },
+      "correctedFromOcrBy": null
     },
     {
+      "id": "938abc16-d80b-4632-823d-31a754ceb5c8",
       "position": 2,
       "section": "Regulation 14(6)",
       "action": "new",
@@ -85,7 +97,15 @@
       "matchedRequirement": null,
       "diff": [],
       "impactPreview": null,
-      "createdRequirementId": "ac4161e8-b32a-4a8d-8313-21bc8445c87a"
+      "createdRequirementId": "6b039d62-3149-47e8-b522-ebd731650eeb",
+      "verbatim": {
+        "status": "found",
+        "pageTo": null,
+        "ocr": false,
+        "note": null,
+        "signOff": null
+      },
+      "correctedFromOcrBy": null
     }
   ],
   "notInBatch": [],

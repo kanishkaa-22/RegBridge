@@ -43,6 +43,13 @@ BEGIN
   IF to_regclass('public.flyway_schema_history') IS NOT NULL THEN
     REVOKE INSERT, UPDATE ON flyway_schema_history FROM regbridge_app;
   END IF;
+  -- append-only tables created by later migrations (each migration revokes too; this keeps a re-run from undoing it)
+  IF to_regclass('public.document_page') IS NOT NULL THEN
+    REVOKE UPDATE ON document_page FROM regbridge_app;
+  END IF;
+  IF to_regclass('public.import_item_check') IS NOT NULL THEN
+    REVOKE UPDATE ON import_item_check FROM regbridge_app;
+  END IF;
 END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO regbridge_app;
 

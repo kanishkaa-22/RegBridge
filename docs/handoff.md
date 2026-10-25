@@ -23,7 +23,33 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a4 done, a5 (setup.md) ready for the user
+## Now: real data, phase (b); b1 (text extraction, page images) and b2 (verbatim check) done, b3 next
+- Phase (a) done by the user (2026-10-25): real instance with the REAL badge, switch links both ways, demo
+  credentials refused there, the real admin, the AI service key in .env.real.
+- Sources (D:\Desktop\RegBridge-real-sources, never in Git): the master circular is now a 1.9 MB text-based copy
+  (203 pages, bilingual: about 89 pages Hindi, then about 104 English; no OCR, not encrypted). Its metadata names a law
+  firm (Cyril Amarchand Mangaldas, Word PDF maker, 17 Jan 2025): confirm the download link is on irdai.gov.in or
+  policyholder.gov.in before importing it. The insurer files are still the old Care Supreme ones (copy/extract NOT
+  permitted; print allowed); the user is choosing a product whose wording permits extraction and will send new files.
+  Before reading any new PDF: check only its permission flags and tell the user.
+- Answers (2026-10-25): verbatim = the text as printed on the official page; OCR errors corrected against the page
+  image, recorded per item ("corrected from OCR", who). The no-extraction flag is honoured. Labels "Para 12.3", "Para
+  8(ii)"; annexure tables left out of the first slice. If no born-digital copy existed: limit 128 MB, uploads streamed,
+  page images cached (not needed now; Open items). Second reviewer: still the placeholder in the user's message.
+- b1 + b2 built: V11 document_page + extraction at upload (DocumentText, PDFBox 3.0.8), page images (PageImages,
+  GET /api/documents/{id}/pages/{page}/image), V12 verbatim check (VerbatimCheck) with sign-offs (import_item_check) and
+  the confirm rule, V13 corrections from OCR; UI: import detail (verbatim column, page image link, extraction line,
+  sign-off reasons in the confirm dialog), new import (extraction after upload, "Corrected from OCR" per row on OCR
+  documents); guide entries. Tried on the real circular in memory only: 203 pages in 2.4 s; a typed paragraph found on
+  page 142, a changed figure reported with the differing words, paragraphs over page breaks found across the repeated
+  footer and header.
+- Notes for the user: V11-V13 are applied to regbridge_dev (by a test backend). The real instance must be migrated
+  (Migrate, then runtime-role.sql) before it is started with the new jar: SchemaGuard refuses otherwise. regbridge_app's
+  password no longer matches the DB_PASSWORD variable (a backend started with it is refused by PostgreSQL); the real
+  instance that is running was started before that. The screen check therefore ran on a throwaway database with the
+  seed (port 8091), not on regbridge_dev.
+
+## Before: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a4 done, a5 (setup.md) ready for the user
 - Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
 - Decisions (user, 2026-10-25):
   - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one

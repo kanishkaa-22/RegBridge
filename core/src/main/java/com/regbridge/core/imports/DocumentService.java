@@ -82,15 +82,21 @@ public class DocumentService {
 			throw NotAllowedToReviewException.syntheticUserOnRealImport(uploader);
 		}
 
-		// 3. Store, unless the same bytes are already stored
+		// 3. Its text, page by page (honours a PDF's own "no text extraction" permission)
+		DocumentText.Extraction text = DocumentText.extract(upload.content(), contentType);
+
+		// 4. Store, unless the same bytes are already stored; the pages in the same transaction
 		transactionSettings.auditActor(uploader.getId());
 		transactionSettings.lockTimeout(LOCK_TIMEOUT);
 		UUID id = store.store(new DocumentStore.NewDocument(upload.content(), sha256, contentType, fileName, sourceUrl,
-				retrievedAt, uploader.getId(), !real))
+				retrievedAt, uploader.getId(), !real, text.status(), text.pageCount()))
 				.orElseThrow(() -> {
 					UUID existing = store.findIdBySha256(sha256).orElseThrow();
 					return new DocumentAlreadyExistsException(existing, sha256, store.find(existing).orElseThrow().batches());
 				});
+		if (!text.pages().isEmpty()) {
+			store.storePages(id, text.pages());
+		}
 		return get(id);
 	}
 
@@ -102,6 +108,13 @@ public class DocumentService {
 	@Transactional(readOnly = true)
 	public DocumentStore.Content content(UUID id) {
 		return store.content(id).orElseThrow(() -> new ResourceNotFoundException("document", id));
+	}
+
+	/** One page of a stored PDF as a PNG (PageImages): 404 unknown document or page, 422 when it can't be shown. */
+	@Transactional(readOnly = true)
+	public byte[] pageImage(UUID id, int pageNumber) {
+		DocumentStore.Content content = content(id);
+		return PageImages.png(content.bytes(), content.contentType(), pageNumber);
 	}
 
 	static String sha256(byte[] content) {

@@ -1,10 +1,10 @@
 {
-  "batchId": "9a4e0018-62ee-4bab-b3ae-3e5b29ba9bd0",
+  "batchId": "7c15a04e-5be6-46ca-a088-635d9f778171",
   "events": [
     {
-      "auditId": 3453,
+      "auditId": 3456,
       "action": "INSERT",
-      "at": "2026-10-20T17:20:20.497474Z",
+      "at": "2026-10-25T15:02:18.508745Z",
       "actor": {
         "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
         "name": "Synthetic Reviewer A"
@@ -19,7 +19,7 @@
         {
           "field": "document_id",
           "old": null,
-          "new": "fed6c435-876c-4d52-9b3f-2985412b3965"
+          "new": "96fa70bb-0915-4f68-9b39-ef331250e8e6"
         },
         {
           "field": "is_new_regulation",
@@ -44,9 +44,9 @@
       ]
     },
     {
-      "auditId": 3462,
+      "auditId": 3465,
       "action": "UPDATE",
-      "at": "2026-10-20T17:20:22.005074Z",
+      "at": "2026-10-25T15:02:20.341193Z",
       "actor": {
         "id": "62437ca3-149a-5837-bfa8-6b09250b5cd8",
         "name": "Synthetic Reviewer B"
@@ -56,7 +56,7 @@
         {
           "field": "reviewed_at",
           "old": null,
-          "new": "2026-10-20T17:20:22.088451+00:00"
+          "new": "2026-10-25T15:02:20.47655+00:00"
         },
         {
           "field": "reviewer_id",
@@ -66,7 +66,7 @@
         {
           "field": "snapshot_id",
           "old": null,
-          "new": "64379cd5-7dc5-4051-bc80-2b6f726cd5c5"
+          "new": "3973e096-09d2-4079-b9e1-c5e339b03c98"
         },
         {
           "field": "status",

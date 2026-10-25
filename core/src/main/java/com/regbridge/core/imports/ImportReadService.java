@@ -61,12 +61,18 @@ public class ImportReadService {
 			counts[action.ordinal()]++;
 			UUID matchedId = (UUID) r[7];
 			boolean affects = action == ImportItemAction.changed || action == ImportItemAction.retire;
-			items.add(new ImportBatchDetail.Item((Integer) r[0], (String) r[1], action, (Integer) r[3], (String) r[4],
+			String verbatimStatus = (String) r[16];
+			ImportBatchDetail.Verbatim verbatim = verbatimStatus == null ? null : new ImportBatchDetail.Verbatim(
+					VerbatimCheck.Status.valueOf(verbatimStatus), (Integer) r[17], Boolean.TRUE.equals(r[18]),
+					(String) r[19], r[20] == null ? null : new ImportBatchDetail.SignOff((String) r[20],
+							new Person((UUID) r[21], (String) r[22]), (Instant) r[23]));
+			items.add(new ImportBatchDetail.Item((UUID) r[15], (Integer) r[0], (String) r[1], action, (Integer) r[3],
+					(String) r[4],
 					(BigDecimal) r[5], (String) r[6],
 					matchedId == null ? null : new SectionRef(matchedId, (String) r[8], (Boolean) r[10]),
 					action == ImportItemAction.changed ? WordDiff.diff((String) r[9], (String) r[6]) : List.of(),
 					affects ? new ImpactPreview((Long) r[12], (Long) r[13], (Long) r[14]) : null,
-					(UUID) r[11]));
+					(UUID) r[11], verbatim, r[24] == null ? null : new Person((UUID) r[24], (String) r[25])));
 		}
 		List<SectionRef> notInBatch = queries.notInBatch(id);
 		boolean isNew = (Boolean) h[2];
@@ -77,7 +83,7 @@ public class ImportReadService {
 				isNew ? new ImportBatchDetail.NewRegulationRef((String) h[6], (String) h[7], (String) h[8], (String) h[9],
 						(LocalDate) h[10], (LocalDate) h[11], (String) h[12]) : null,
 				new ImportBatchDetail.DocumentRef((UUID) h[13], (String) h[14], (String) h[15], (String) h[16], (Long) h[17],
-						(String) h[18]),
+						(String) h[18], h[29] == null ? null : DocumentText.Status.valueOf((String) h[29]), (Integer) h[30]),
 				new Person((UUID) h[19], (String) h[20]), (Instant) h[21],
 				h[22] == null ? null : new Person((UUID) h[22], (String) h[23]), (Instant) h[24], (String) h[25],
 				(UUID) h[26],

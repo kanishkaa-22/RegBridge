@@ -73,6 +73,15 @@ public class DocumentController {
 				.body(content.bytes());
 	}
 
+	/**
+	 * GET /api/documents/{id}/pages/{page}/image: one page of a stored PDF as a PNG, for comparing proposed text with
+	 * the page as printed. 404 unknown document or page; 422 not a PDF, printing forbidden by the PDF, or unreadable.
+	 */
+	@GetMapping(value = "/{id}/pages/{page}/image", produces = MediaType.IMAGE_PNG_VALUE)
+	public ResponseEntity<byte[]> pageImage(@PathVariable UUID id, @PathVariable int page) {
+		return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(service.pageImage(id, page));
+	}
+
 	private static byte[] bytes(MultipartFile file) {
 		try {
 			return file.getBytes();

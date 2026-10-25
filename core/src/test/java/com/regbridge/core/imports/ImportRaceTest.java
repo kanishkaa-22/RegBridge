@@ -76,7 +76,9 @@ class ImportRaceTest {
 
 		for (int round = 1; round <= ROUNDS; round++) {
 			String context = "round " + round;
-			byte[] document = ("[FICTITIOUS TEXT FOR TESTING] Race circular " + UUID.randomUUID()).getBytes(StandardCharsets.UTF_8);
+			// the document holds the item's text, so the verbatim check finds it and the confirmation needs no sign-off
+			byte[] document = ("[FICTITIOUS TEXT FOR TESTING] Race circular " + UUID.randomUUID()
+					+ " Para 1 [FICTITIOUS TEXT FOR TESTING] Zyxqv race item.").getBytes(StandardCharsets.UTF_8);
 
 			// 1. Simultaneous uploads of the same bytes
 			List<HttpResponse<String>> uploads = race(() -> upload(reviewerA, document), () -> upload(reviewerB, document));

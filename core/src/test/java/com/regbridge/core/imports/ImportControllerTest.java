@@ -40,6 +40,7 @@ class ImportControllerTest {
 
 	private static final UUID USER = UUID.fromString("17708d35-ebe2-5b24-afac-8dc575a1db47");
 	private static final UUID BATCH = UUID.fromString("b3a0c1d2-0000-4000-8000-000000000001");
+	private static final UUID ITEM = UUID.fromString("00000000-0000-0000-0000-0000000000a7");
 	private static final UUID DOCUMENT = UUID.fromString("5c1e0f6a-2b3c-4d5e-8f90-a1b2c3d4e5f6");
 	private static final UUID REGULATION = UUID.fromString("43c93915-b842-5a47-9e3d-bba5be953471");
 
@@ -79,7 +80,7 @@ class ImportControllerTest {
 
 	@Test
 	void decisionsPassTheirComment() throws Exception {
-		when(service.confirm(BATCH, USER, null)).thenReturn(detail(ImportStatus.confirmed));
+		when(service.confirm(BATCH, USER, null, List.of())).thenReturn(detail(ImportStatus.confirmed));
 		when(service.reject(BATCH, USER, "Page 8 differs.")).thenReturn(detail(ImportStatus.rejected));
 		when(service.cancel(BATCH, USER, null)).thenReturn(detail(ImportStatus.cancelled));
 
@@ -90,6 +91,35 @@ class ImportControllerTest {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("rejected"));
 		mvc.perform(post("/api/imports/" + BATCH + "/cancel").with(as(USER, UserRole.reviewer)).with(csrf()))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cancelled"));
+	}
+
+	@Test
+	void confirmPassesTheSignOffsAndTheDetailShowsEachItemsVerbatimCheck() throws Exception {
+		List<ImportService.SignOff> signOffs = List.of(new ImportService.SignOff(ITEM, "Compared with page 7: the same."));
+		when(service.confirm(BATCH, USER, "ok", signOffs)).thenReturn(detail(ImportStatus.confirmed));
+
+		mvc.perform(post("/api/imports/" + BATCH + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"comment\":\"ok\",\"signOffs\":[{\"itemId\":\"" + ITEM
+								+ "\",\"reason\":\"Compared with page 7: the same.\"}]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.document.textExtraction").value("extracted"))
+				.andExpect(jsonPath("$.document.pageCount").value(1))
+				.andExpect(jsonPath("$.items[0].id").value(ITEM.toString()))
+				.andExpect(jsonPath("$.items[0].verbatim.status").value("found"))
+				.andExpect(jsonPath("$.items[0].verbatim.pageTo").value(7))
+				.andExpect(jsonPath("$.items[1].verbatim.status").value("not_found"))
+				.andExpect(jsonPath("$.items[1].verbatim.signOff").isEmpty());
+	}
+
+	@Test
+	void aMissingSignOffIsA422NamingTheSections() throws Exception {
+		when(service.confirm(BATCH, USER, null, List.of()))
+				.thenThrow(new VerbatimSignOffMissingException(BATCH, List.of("Regulation 11(4)")));
+		mvc.perform(post("/api/imports/" + BATCH + "/confirm").with(as(USER, UserRole.reviewer)).with(csrf()))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:verbatim-sign-off-missing"))
+				.andExpect(jsonPath("$.sections[0]").value("Regulation 11(4)"));
 	}
 
 	@Test
@@ -105,7 +135,7 @@ class ImportControllerTest {
 
 	@Test
 	void errorsAreProblemDetails() throws Exception {
-		when(service.confirm(eq(BATCH), eq(USER), isNull()))
+		when(service.confirm(eq(BATCH), eq(USER), isNull(), eq(List.of())))
 				.thenThrow(new ImportStaleException(BATCH, List.of("Regulation 11(1)")));
 		when(service.create(eq(USER), any())).thenThrow(new ImportPendingExistsException("Regulation X", BATCH));
 
@@ -131,14 +161,19 @@ class ImportControllerTest {
 	private static ImportBatchDetail detail(ImportStatus status) {
 		return new ImportBatchDetail(BATCH, status, "new_version",
 				new ImportBatchDetail.RegulationRef(REGULATION, "SYN-IRA/REG/2025/03", "[FICTITIOUS] Regulations"), null,
-				new ImportBatchDetail.DocumentRef(DOCUMENT, "9b7d", "a.txt", "text/plain", 20, "https://x.invalid/a"),
+				new ImportBatchDetail.DocumentRef(DOCUMENT, "9b7d", "a.txt", "text/plain", 20, "https://x.invalid/a",
+						DocumentText.Status.extracted, 1),
 				new ImportBatchDetail.Person(USER, "Synthetic Reviewer A"), Instant.parse("2026-10-13T06:00:00Z"),
 				null, null, null, null, new ImportBatchDetail.Counts(1, 1, 0, 0), 3,
-				List.of(new ImportBatchDetail.Item(1, "Regulation 11(1)", ImportItemAction.changed, 7, "manual", null,
+				List.of(new ImportBatchDetail.Item(ITEM, 1, "Regulation 11(1)", ImportItemAction.changed, 7, "manual", null,
 								"two days", new ImportBatchDetail.SectionRef(UUID.randomUUID(), "Regulation 11(1)", true),
-								WordDiff.diff("three days", "two days"), new ImportBatchDetail.ImpactPreview(1, 0, 1), null),
-						new ImportBatchDetail.Item(2, "Regulation 11(4)", ImportItemAction.new_, null, "manual", null,
-								"quarterly", null, null, null, null)),
+								WordDiff.diff("three days", "two days"), new ImportBatchDetail.ImpactPreview(1, 0, 1), null,
+								new ImportBatchDetail.Verbatim(VerbatimCheck.Status.found, 7, false, null, null), null),
+						new ImportBatchDetail.Item(UUID.randomUUID(), 2, "Regulation 11(4)", ImportItemAction.new_, null,
+								"manual", null, "quarterly", null, null, null, null,
+								new ImportBatchDetail.Verbatim(VerbatimCheck.Status.not_found, null, false,
+										"Not in the document's text, not even its beginning: check the section and the document.",
+										null), null)),
 				List.of(), true);
 	}
 }

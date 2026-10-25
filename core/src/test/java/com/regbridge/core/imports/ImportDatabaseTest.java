@@ -155,7 +155,7 @@ class ImportDatabaseTest {
 		assertThat(jdbc.queryForObject("select is_current from requirement where id = ?", Boolean.class, r111.get("id"))).isTrue();
 		assertThatThrownBy(() -> imports.confirm(batch.id(), reviewerA, null)).isInstanceOf(ImportMakerCheckerException.class);
 
-		ImportBatchDetail confirmed = imports.confirm(batch.id(), reviewerB, "Checked against the document.");
+		ImportBatchDetail confirmed = confirmSigningOff(batch.id(), reviewerB, "Checked against the document.");
 
 		assertThat(confirmed.status()).isEqualTo(ImportStatus.confirmed);
 		assertThat(confirmed.reviewer().name()).isEqualTo("Synthetic Reviewer B");
@@ -197,7 +197,7 @@ class ImportDatabaseTest {
 
 		assertThat(batch.items()).extracting(ImportBatchDetail.Item::action)
 				.containsExactly(ImportItemAction.changed, ImportItemAction.retire);   // renumbered: a new row even with the same text
-		imports.confirm(batch.id(), reviewerB, null);
+		confirmSigningOff(batch.id(), reviewerB, null);
 
 		assertThat(jdbc.queryForMap("select section, supersedes_id from requirement where id = (select created_requirement_id "
 				+ "from import_item where batch_id = ? and position = 1)", batch.id()))
@@ -247,7 +247,7 @@ class ImportDatabaseTest {
 		assertThatThrownBy(() -> imports.create(reviewerB, new CreateImportRequest(upload("same citation").id(), null,
 				metadata, List.of(item("Para 1", "x")), null))).isInstanceOf(ImportPendingExistsException.class);
 
-		ImportBatchDetail confirmed = imports.confirm(batch.id(), reviewerB, null);
+		ImportBatchDetail confirmed = confirmSigningOff(batch.id(), reviewerB, null);
 
 		assertThat(confirmed.regulation().citation()).isEqualTo(citation);
 		assertThat(jdbc.queryForObject("select count(*) from requirement where regulation_id = ? and is_current", Integer.class,
@@ -274,7 +274,7 @@ class ImportDatabaseTest {
 		assertThatThrownBy(() -> imports.reject(retry.id(), reviewerB, " ")).isInstanceOf(CommentRequiredException.class);
 		assertThat(imports.reject(retry.id(), reviewerB, "Text doesn't match page 8.").status()).isEqualTo(ImportStatus.rejected);
 		ImportBatchDetail third = create(first.id(), item("Regulation 11(4)", "[FICTITIOUS] New section."));
-		imports.confirm(third.id(), reviewerB, null);
+		confirmSigningOff(third.id(), reviewerB, null);
 
 		assertThatThrownBy(() -> create(first.id(), item("Regulation 11(5)", "x")))
 				.isInstanceOf(DocumentAlreadyImportedException.class).hasMessageContaining(third.id().toString());
@@ -423,6 +423,18 @@ class ImportDatabaseTest {
 
 	private static CreateImportRequest.Item item(String section, String text) {
 		return new CreateImportRequest.Item(section, text, null, null, null);
+	}
+
+	/**
+	 * Confirms as a checker would: these tests' documents are random text, so the verbatim check finds none of the
+	 * items, and the checker signs each of them off (ImportVerbatimDatabaseTest covers the check itself).
+	 */
+	private ImportBatchDetail confirmSigningOff(UUID batchId, UUID checker, String comment) {
+		List<ImportService.SignOff> signOffs = reads.get(batchId).items().stream()
+				.filter(item -> item.verbatim() != null && item.verbatim().status() != VerbatimCheck.Status.found)
+				.map(item -> new ImportService.SignOff(item.id(), "Compared with the document in the test."))
+				.toList();
+		return imports.confirm(batchId, checker, comment, signOffs);
 	}
 
 	private DocumentItem upload(String label) {

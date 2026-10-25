@@ -28,9 +28,15 @@ public record CreateImportRequest(
 	 * @param matchRequirementId optional: the current requirement this item replaces (e.g. a renumbered section);
 	 *                           without it, items are matched by section
 	 * @param forceNew           optional ("new": true): the item must be a new section
+	 * @param correctedFromOcr   optional: the maker corrected OCR errors in this text against the page image (only for
+	 *                           a document with OCR pages); the item records it and who corrected it
 	 */
 	@Schema(name = "CreateImportRequestItem")
 	public record Item(String section, String verbatimText, Integer page, UUID matchRequirementId,
-			@JsonProperty("new") Boolean forceNew) {
+			@JsonProperty("new") Boolean forceNew, Boolean correctedFromOcr) {
+
+		public Item(String section, String verbatimText, Integer page, UUID matchRequirementId, Boolean forceNew) {
+			this(section, verbatimText, page, matchRequirementId, forceNew, null);
+		}
 	}
 }

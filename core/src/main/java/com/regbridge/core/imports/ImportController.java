@@ -1,5 +1,6 @@
 package com.regbridge.core.imports;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.common.web.PageResponse;
@@ -25,6 +26,14 @@ public class ImportController {
 	/** Body of confirm, reject and cancel: the comment (required for reject). */
 	@Schema(name = "ImportControllerDecisionRequest")
 	public record DecisionRequest(String comment) {
+	}
+
+	/**
+	 * Body of confirm: an optional comment, and a sign-off (item id + reason) for every item the verbatim check could
+	 * not confirm; omitted or empty when every item's text was found.
+	 */
+	@Schema(name = "ImportControllerConfirmRequest")
+	public record ConfirmRequest(String comment, List<ImportService.SignOff> signOffs) {
 	}
 
 	private final ImportService service;
@@ -66,12 +75,16 @@ public class ImportController {
 				.body(created);
 	}
 
-	/** POST /api/imports/{id}/confirm, optional {"comment": "..."}: another reviewer; writes the requirements. */
+	/**
+	 * POST /api/imports/{id}/confirm, optional {"comment": "...", "signOffs": [{"itemId": "...", "reason": "..."}]}:
+	 * another reviewer; writes the requirements. Items whose text the verbatim check could not confirm need a sign-off.
+	 */
 	@PostMapping("/{id}/confirm")
 	public ImportBatchDetail confirm(@PathVariable UUID id,
 			@AuthenticationPrincipal AuthenticatedUser user,
-			@RequestBody(required = false) DecisionRequest body) {
-		return service.confirm(id, user.id(), body == null ? null : body.comment());
+			@RequestBody(required = false) ConfirmRequest body) {
+		return service.confirm(id, user.id(), body == null ? null : body.comment(),
+				body == null ? List.of() : body.signOffs());
 	}
 
 	/** POST /api/imports/{id}/reject, {"comment": "..."} required: another reviewer. */

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -125,6 +124,7 @@ class SecurityMatrixTest {
 			entry("POST /api/documents", REVIEWERS),
 			entry("GET /api/documents/{id}", PEOPLE),
 			entry("GET /api/documents/{id}/content", PEOPLE),
+			entry("GET /api/documents/{id}/pages/{page}/image", PEOPLE),
 			entry("GET /api/imports", PEOPLE),
 			entry("GET /api/imports/{id}", PEOPLE),
 			entry("GET /api/imports/{id}/history", PEOPLE),
@@ -273,8 +273,9 @@ class SecurityMatrixTest {
 	private Outcome call(String endpoint, AccessRules.Caller caller) throws Exception {
 		String[] parts = endpoint.split(" ", 2);
 		UriTemplate template = new UriTemplate(parts[1]);
-		String path = template.expand(Collections.nCopies(template.getVariableNames().size(), ANY_ID).toArray())
-				.toString();
+		// a page number is a number; every other variable is an id
+		String path = template.expand(template.getVariableNames().stream()
+				.map(name -> name.equals("page") ? (Object) "1" : ANY_ID).toArray()).toString();
 		AbstractMockHttpServletRequestBuilder<?> builder = parts[1].equals("/api/documents")
 				? multipart(path)
 				: request(HttpMethod.valueOf(parts[0]), path);

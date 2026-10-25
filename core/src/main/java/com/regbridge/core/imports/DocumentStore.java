@@ -1,6 +1,7 @@
 package com.regbridge.core.imports;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,13 +11,20 @@ import java.util.UUID;
  */
 public interface DocumentStore {
 
-	/** A document to store; sha256 is the hex SHA-256 of content (the database checks it again). */
+	/**
+	 * A document to store; sha256 is the hex SHA-256 of content (the database checks it again). textExtraction and
+	 * pageCount: what extracting its text gave (DocumentText), stored with it once.
+	 */
 	record NewDocument(byte[] content, String sha256, String contentType, String fileName, String sourceUrl,
-			Instant retrievedAt, UUID uploadedBy, boolean synthetic) {
+			Instant retrievedAt, UUID uploadedBy, boolean synthetic, DocumentText.Status textExtraction,
+			Integer pageCount) {
 	}
 
 	/** Stores the document; empty if a document with the same hash already exists (nothing stored). */
 	Optional<UUID> store(NewDocument document);
+
+	/** Stores the extracted pages of a document just stored (document_page, V11), in one batch. */
+	void storePages(UUID documentId, List<DocumentText.Page> pages);
 
 	Optional<UUID> findIdBySha256(String sha256);
 

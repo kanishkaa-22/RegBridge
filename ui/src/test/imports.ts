@@ -11,4 +11,6 @@ const pending = pendingJson as unknown as components["schemas"]["ImportBatchDeta
 export const uploaded: components["schemas"]["DocumentItem"] = {
   ...pending.document!, retrievedAt: "2026-10-19T18:30:00Z", createdAt: pending.createdAt,
   uploadedBy: { id: REVIEWER.id, name: REVIEWER.displayName }, batches: [], synthetic: true,
+  // the demo amendment is plain text: one page with its own text
+  textLayerPages: 1, ocrPages: 0,
 };

@@ -125,9 +125,32 @@ class DocumentControllerTest {
 						org.hamcrest.Matchers.startsWith("attachment; filename=")));
 	}
 
+	@Test
+	void aPageImageIsAPngAndAMissingPageIsAProblemDetail() throws Exception {
+		byte[] png = { (byte) 0x89, 'P', 'N', 'G' };
+		when(service.pageImage(DOCUMENT, 2)).thenReturn(png);
+		when(service.pageImage(DOCUMENT, 9)).thenThrow(new DocumentPageNotFoundException(9, 2));
+		when(service.pageImage(DOCUMENT, 1)).thenThrow(new PageImageNotAvailableException("Only PDF documents have page "
+				+ "images; this one is text/plain."));
+
+		mvc.perform(get("/api/documents/" + DOCUMENT + "/pages/2/image"))
+				.andExpect(status().isOk())
+				.andExpect(content().contentType("image/png"))
+				.andExpect(content().bytes(png));
+		mvc.perform(get("/api/documents/" + DOCUMENT + "/pages/9/image"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:document-page-not-found"))
+				.andExpect(jsonPath("$.pageCount").value(2));
+		mvc.perform(get("/api/documents/" + DOCUMENT + "/pages/1/image"))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.type").value("urn:regbridge:problem:page-image-not-available"));
+		mvc.perform(get("/api/documents/" + DOCUMENT + "/pages/two/image"))
+				.andExpect(status().isBadRequest());
+	}
+
 	private static DocumentItem item() {
 		return new DocumentItem(DOCUMENT, "9b7d", BYTES.length, "text/plain", "amendment.txt", URL,
 				Instant.parse("2026-10-13T06:00:00Z"), new DocumentItem.Person(USER, "Synthetic Reviewer A"),
-				Instant.parse("2026-10-13T06:01:00Z"), List.of(), true);
+				Instant.parse("2026-10-13T06:01:00Z"), DocumentText.Status.extracted, 1, 1, 0, List.of(), true);
 	}
 }

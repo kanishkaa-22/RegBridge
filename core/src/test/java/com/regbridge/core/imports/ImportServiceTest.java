@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -169,8 +172,10 @@ class ImportServiceTest {
 
 		service.create(reviewerA.getId(), request());
 
-		verify(queries).insertItem(batchId, new ImportClassifier.Classified(1, "Regulation 11(4)", "[FICTITIOUS] new", null,
-				ImportItemAction.new_, null), true);
+		// the verbatim check ran (the mocked document has no extracted pages: nothing to compare with)
+		verify(queries).insertItem(eq(batchId), eq(new ImportClassifier.Classified(1, "Regulation 11(4)", "[FICTITIOUS] new",
+				null, ImportItemAction.new_, null)), argThat(result -> result.status() == VerbatimCheck.Status.not_checked),
+				anyBoolean(), isNull(), eq(true));
 		verify(reads).get(batchId);
 	}
 
@@ -209,6 +214,49 @@ class ImportServiceTest {
 		when(repository.findByIdForUpdate(confirmed.getId())).thenReturn(Optional.of(confirmed));
 		assertThatThrownBy(() -> service.confirm(confirmed.getId(), reviewerB.getId(), null))
 				.isInstanceOf(ImportAlreadyDecidedException.class).hasMessageContaining("is already confirmed");
+	}
+
+	@Test
+	void signOffReasonsAreTrimmedAndEachNeedsAnItemAndAReasonOnce() {
+		UUID item = UUID.randomUUID();
+		assertThat(ImportService.signOffReasons(List.of(new ImportService.SignOff(item, "  Same as page 7.  "))))
+				.containsExactly(java.util.Map.entry(item, "Same as page 7."));
+		assertThat(ImportService.signOffReasons(null)).isEmpty();
+		assertThatThrownBy(() -> ImportService.signOffReasons(List.of(new ImportService.SignOff(null, "x"))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("'itemId'");
+		assertThatThrownBy(() -> ImportService.signOffReasons(List.of(new ImportService.SignOff(item, "  "))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("'reason' is required");
+		assertThatThrownBy(() -> ImportService.signOffReasons(List.of(new ImportService.SignOff(item, "x".repeat(2001)))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("longer than 2000");
+		assertThatThrownBy(() -> ImportService.signOffReasons(List.of(new ImportService.SignOff(item, "a"),
+				new ImportService.SignOff(item, "b"))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("signed off twice");
+	}
+
+	@Test
+	void anItemTheVerbatimCheckCouldNotConfirmNeedsTheCheckersSignOffAndOnlySuchItemsTakeOne() {
+		ImportBatch batch = batch(ImportStatus.pending, reviewerA);
+		givenUser(reviewerB);
+		when(repository.findByIdForUpdate(batch.getId())).thenReturn(Optional.of(batch));
+		ImportQueries.StoredItem found = stored(1, "Regulation 11(4)", ImportItemAction.new_, null);
+		ImportQueries.StoredItem notFound = new ImportQueries.StoredItem(UUID.randomUUID(), 2, "Regulation 11(5)", "text",
+				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_found);
+		ImportQueries.StoredItem notChecked = new ImportQueries.StoredItem(UUID.randomUUID(), 3, "Regulation 11(6)", "text",
+				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_checked);
+		when(queries.items(batch.getId())).thenReturn(List.of(found, notFound, notChecked));
+
+		assertThatThrownBy(() -> service.confirm(batch.getId(), reviewerB.getId(), null,
+				List.of(new ImportService.SignOff(notFound.id(), "Compared with page 3."))))
+				.isInstanceOf(VerbatimSignOffMissingException.class)
+				.hasMessageContaining("could not confirm the text of Regulation 11(6)");
+		assertThatThrownBy(() -> service.confirm(batch.getId(), reviewerB.getId(), null,
+				List.of(new ImportService.SignOff(found.id(), "Looks right."))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("needs no sign-off");
+		assertThatThrownBy(() -> service.confirm(batch.getId(), reviewerB.getId(), null,
+				List.of(new ImportService.SignOff(UUID.randomUUID(), "?"))))
+				.isInstanceOf(InvalidInputException.class).hasMessageContaining("not an item of this batch");
+		verify(queries, never()).insertItemCheck(any(), any(), any(), anyBoolean());
+		assertThat(batch.getStatus()).isEqualTo(ImportStatus.pending);
 	}
 
 	@Test
@@ -256,7 +304,8 @@ class ImportServiceTest {
 	}
 
 	private static ImportQueries.StoredItem stored(int position, String section, ImportItemAction action, UUID matched) {
-		return new ImportQueries.StoredItem(UUID.randomUUID(), position, section, "text", null, action, matched);
+		return new ImportQueries.StoredItem(UUID.randomUUID(), position, section, "text", null, action, matched,
+				action == ImportItemAction.retire ? null : VerbatimCheck.Status.found);
 	}
 
 	private static ImportClassifier.Current current(UUID id, String section) {

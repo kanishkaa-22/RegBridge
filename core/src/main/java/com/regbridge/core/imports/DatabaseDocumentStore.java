@@ -9,6 +9,7 @@ import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import org.hibernate.query.NativeQuery;
 import org.hibernate.type.StandardBasicTypes;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,9 +24,11 @@ public class DatabaseDocumentStore implements DocumentStore {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final EntityManager entityManager;
+	private final JdbcTemplate jdbc;
 
-	public DatabaseDocumentStore(EntityManager entityManager) {
+	public DatabaseDocumentStore(EntityManager entityManager, JdbcTemplate jdbc) {
 		this.entityManager = entityManager;
+		this.jdbc = jdbc;
 	}
 
 	/** ON CONFLICT DO NOTHING: the database decides "same hash" atomically and the transaction stays usable. */
@@ -33,8 +36,9 @@ public class DatabaseDocumentStore implements DocumentStore {
 	public Optional<UUID> store(NewDocument d) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into source_document (sha256, content, size_bytes, content_type, file_name, source_url,
-				                             retrieved_at, uploaded_by, is_synthetic)
-				values (:sha256, :content, :size, :contentType, :fileName, :sourceUrl, :retrievedAt, :uploadedBy, :synthetic)
+				                             retrieved_at, uploaded_by, is_synthetic, text_extraction, page_count)
+				values (:sha256, :content, :size, :contentType, :fileName, :sourceUrl, :retrievedAt, :uploadedBy, :synthetic,
+				        :textExtraction, :pageCount)
 				on conflict (sha256) do nothing
 				returning id
 				""", UUID.class)
@@ -48,7 +52,20 @@ public class DatabaseDocumentStore implements DocumentStore {
 		query.setParameter("retrievedAt", d.retrievedAt(), StandardBasicTypes.INSTANT);
 		query.setParameter("uploadedBy", d.uploadedBy());
 		query.setParameter("synthetic", d.synthetic());
+		query.setParameter("textExtraction", d.textExtraction().name());
+		query.setParameter("pageCount", d.pageCount(), StandardBasicTypes.INTEGER);
 		return query.getResultList().stream().map(UUID.class::cast).findFirst();
+	}
+
+	@Override
+	public void storePages(UUID documentId, List<DocumentText.Page> pages) {
+		jdbc.batchUpdate("insert into document_page (document_id, page_number, text_source, content) values (?, ?, ?, ?)",
+				pages, 100, (statement, page) -> {
+					statement.setObject(1, documentId);
+					statement.setInt(2, page.number());
+					statement.setString(3, page.source().name());
+					statement.setString(4, page.text());
+				});
 	}
 
 	@Override
@@ -62,7 +79,11 @@ public class DatabaseDocumentStore implements DocumentStore {
 	public Optional<DocumentItem> find(UUID id) {
 		List<?> rows = entityManager.createNativeQuery("""
 				select d.id, d.sha256, d.size_bytes, d.content_type, d.file_name, d.source_url, d.retrieved_at,
-				       d.uploaded_by, u.display_name, d.created_at, d.is_synthetic,
+				       d.uploaded_by, u.display_name, d.created_at, d.is_synthetic, d.text_extraction, d.page_count,
+				       (select count(*) from document_page p where p.document_id = d.id and p.text_source = 'text_layer')
+				         as text_layer_pages,
+				       (select count(*) from document_page p where p.document_id = d.id and p.text_source = 'ocr_layer')
+				         as ocr_pages,
 				       (select coalesce(json_agg(json_build_object('id', b.id, 'status', b.status) order by b.created_at, b.id),
 				                        '[]'::json)
 				        from import_batch b where b.document_id = d.id)::text as batches
@@ -82,13 +103,18 @@ public class DatabaseDocumentStore implements DocumentStore {
 				.addScalar("display_name", StandardBasicTypes.STRING)
 				.addScalar("created_at", StandardBasicTypes.INSTANT)
 				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN)
+				.addScalar("text_extraction", StandardBasicTypes.STRING)
+				.addScalar("page_count", StandardBasicTypes.INTEGER)
+				.addScalar("text_layer_pages", StandardBasicTypes.LONG)
+				.addScalar("ocr_pages", StandardBasicTypes.LONG)
 				.addScalar("batches", StandardBasicTypes.STRING)
 				.setParameter("id", id)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).findFirst().map(r -> new DocumentItem((UUID) r[0], (String) r[1],
 				(Long) r[2], (String) r[3], (String) r[4], (String) r[5], (Instant) r[6],
-				new DocumentItem.Person((UUID) r[7], (String) r[8]), (Instant) r[9], batches((String) r[11]),
-				(Boolean) r[10]));
+				new DocumentItem.Person((UUID) r[7], (String) r[8]), (Instant) r[9],
+				r[11] == null ? null : DocumentText.Status.valueOf((String) r[11]), (Integer) r[12],
+				((Long) r[13]).intValue(), ((Long) r[14]).intValue(), batches((String) r[15]), (Boolean) r[10]));
 	}
 
 	@Override
