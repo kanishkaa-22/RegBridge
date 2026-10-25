@@ -23,7 +23,7 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a4 done, a5 next
+## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a4 done, a5 (setup.md) ready for the user
 - Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
 - Decisions (user, 2026-10-25):
   - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one
@@ -73,7 +73,11 @@ Last updated: 2026-10-25
   request and wait, including the docs assertions themselves, keeps its normal timeout, so real slowness still fails.
 - a4 done: REGBRIDGE_AI_ENV_FILE, REGBRIDGE_AI_DATA_KIND checked against GET /api/environment before anything is
   read, models/<data kind>, .env.real.example; pytest 164.
-- Next, a5: docs/real-data/setup.md (the user runs it; backup + restore check documented there).
+- a3 committed as 95e8277, a4 as 2bc9115.
+- a5: docs/real-data/setup.md written; the user follows it (database marked real, Migrate, first admin, both
+  instances, reviewer accounts, the real AI key in ai-service/.env.real, backup + restore check PASS). Then phase (b).
+- Checks at the a3/a4 commits: backend 607, pytest 164, UI 195 (one run had 1 failed test plus 2 unhandled errors,
+  name lost to an output filter; the rerun of the same code passed 195/195: intermittent, watch for it), E2E 6/6.
 
 ## Before: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and
