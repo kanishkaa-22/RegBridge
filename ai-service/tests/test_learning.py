@@ -320,6 +320,8 @@ def backend(seed, monkeypatch, tmp_path):
         na = [{"requirement": d["requirement"], "product": d["product"]} for d in seed["notApplicable"]]
         mock.get(f"{BASE}/api/applicability").mock(return_value=httpx.Response(200, json=page(na)))
         mock.get(f"{BASE}/api/training-examples").mock(return_value=httpx.Response(200, json=page(examples)))
+        mock.get(f"{BASE}/api/environment").mock(return_value=httpx.Response(200, json={
+            "dataKind": "synthetic", "otherEnvironmentUrl": None, "singleOperator": None, "synthetic": True}))
         mock.get(f"{BASE}/api/training-examples/not-applicable").mock(
             return_value=httpx.Response(200, json=page(na_examples(seed))))
         yield tmp_path / "models"

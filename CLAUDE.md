@@ -253,7 +253,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - CLI: regbridge-ai suggest [--dry-run] [--include-existing] [--product CODE] [--json], explain <req> <artifact>,
   train [--dry-run], evaluate, models, simulate, download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
 - Settings: REGBRIDGE_AI_* environment variables or ai-service/.env (git-ignored; .env.example committed);
-  REGBRIDGE_AI_TODAY reproduces a run as of a date.
+  REGBRIDGE_AI_TODAY reproduces a run as of a date. One configuration per environment: REGBRIDGE_AI_ENV_FILE names
+  the env file (e.g. .env.real from .env.real.example; a named file that is missing stops the CLI, exit 2), and
+  REGBRIDGE_AI_DATA_KIND (default synthetic) is checked against GET /api/environment before anything is read
+  (mismatch: refused, exit 3); the model directory defaults to models/<data kind>.
 - Tests: pytest from ai-service/ (no network: socket guard, backend mocked with respx, deterministic hashing
   embedder, seed fixture); pytest -m model runs the real-model tests offline from the cache. The coding rules below
   apply (every regex has matching and non-matching tests; tests/test_hygiene.py is the SourceHygieneTest counterpart).

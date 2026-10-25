@@ -56,6 +56,14 @@ regbridge-ai simulate --strategy all               # SYNTHETIC offline simulatio
 Settings: `REGBRIDGE_AI_*` environment variables or a git-ignored `.env` (see `.env.example`). Every command that
 calls the backend needs `REGBRIDGE_AI_API_KEY`, the service account's API key (sent as `X-API-Key`).
 
+Two environments, two configurations: the synthetic one (regbridge_dev) and the real one (regbridge) each have their
+own backend address, API key and model directory. `.env` is the synthetic one; for the real one copy
+`.env.real.example` to `.env.real` (git-ignored), put the real service account's key in it, and run commands with
+`$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`. Every command first asks the backend which environment it is
+(`GET /api/environment`) and refuses when that differs from `REGBRIDGE_AI_DATA_KIND` (exit code 3), before reading
+anything. Models are kept in `models/<data kind>` unless `REGBRIDGE_AI_MODEL_DIR` says otherwise, so a model trained
+on one kind of data is never even found by the other environment (and a model's own data kind is checked as well).
+
 ## Tests
 
 `pytest` from `ai-service/`: no network (a guard fails any socket use; the backend is mocked with respx), a

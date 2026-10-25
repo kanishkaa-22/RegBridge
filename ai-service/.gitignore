@@ -7,6 +7,7 @@ __pycache__/
 .pytest_cache/
 # the root .gitignore ignores .env.* (secrets); the example has no secrets and documents the settings
 !.env.example
+!.env.real.example
 # only the final report is committed (demo evidence); CSVs and other runs stay local
 simulation-output/*
 !simulation-output/simulation.md

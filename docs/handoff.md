@@ -23,7 +23,7 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a3 done, a4 next
+## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1-a4 done, a5 next
 - Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
 - Decisions (user, 2026-10-25):
   - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one
@@ -71,7 +71,9 @@ Last updated: 2026-10-25
   regression (same with the guards moved back). Per the user: only an explicit warm-up of the first API-docs
   request may take 60 s (AuthenticationFlowTest, SessionCookieNameTest, the E2E's Swagger UI test); every other
   request and wait, including the docs assertions themselves, keeps its normal timeout, so real slowness still fails.
-- Next, a4: the AI service per environment.
+- a4 done: REGBRIDGE_AI_ENV_FILE, REGBRIDGE_AI_DATA_KIND checked against GET /api/environment before anything is
+  read, models/<data kind>, .env.real.example; pytest 164.
+- Next, a5: docs/real-data/setup.md (the user runs it; backup + restore check documented there).
 
 ## Before: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and

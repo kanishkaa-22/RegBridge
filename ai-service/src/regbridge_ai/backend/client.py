@@ -34,6 +34,12 @@ class BackendClient:
 
     # ---------------- reads ----------------
 
+    def environment(self) -> dict:
+        """GET /api/environment: which environment the backend is (dataKind from its database)."""
+        response = self._http.get("/api/environment")
+        self._check(response, "/api/environment")
+        return response.json()
+
     def products(self) -> list[dict]:
         return self._all("/api/products")
 

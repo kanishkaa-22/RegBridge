@@ -85,6 +85,8 @@ def backend(seed, monkeypatch):
             [m for m in seed["mappings"] if m["status"] == request.url.params["status"]])))
         na = [{"requirement": d["requirement"], "product": d["product"]} for d in seed["notApplicable"]]
         mock.get(f"{BASE}/api/applicability").mock(return_value=httpx.Response(200, json=page(na)))
+        mock.get(f"{BASE}/api/environment").mock(return_value=httpx.Response(200, json={
+            "dataKind": "synthetic", "otherEnvironmentUrl": None, "singleOperator": None, "synthetic": True}))
         yield mock
 
 
@@ -151,3 +153,42 @@ def test_explain_prints_features_flags_and_rationale(backend, capsys, seed):
     out = capsys.readouterr().out
     assert "(existing: pending)" in out and "qty_conflict" in out
     assert "number_mismatch: 15 days vs 14 days" in out and "rationale:" in out
+
+
+# ---------------- one configuration per environment (synthetic / real) ----------------
+
+def test_the_env_file_is_chosen_by_name_and_each_environment_has_its_own_models(monkeypatch, tmp_path):
+    real = tmp_path / ".env.real"
+    real.write_text("REGBRIDGE_AI_DATA_KIND=real" + chr(10) + "REGBRIDGE_AI_BACKEND_URL=http://localhost:8081" + chr(10),
+                    encoding="utf-8")
+    monkeypatch.setenv("REGBRIDGE_AI_ENV_FILE", str(real))
+    settings = cli.load_settings()
+    assert (settings.data_kind, settings.backend_url) == ("real", "http://localhost:8081")
+    assert settings.model_dir.as_posix() == "models/real"
+
+
+def test_without_an_env_file_it_is_synthetic_and_an_explicit_model_dir_wins(monkeypatch):
+    assert cli.load_settings().model_dir.as_posix() == "models/synthetic"
+    monkeypatch.setenv("REGBRIDGE_AI_MODEL_DIR", "elsewhere")
+    assert cli.load_settings().model_dir.as_posix() == "elsewhere"
+
+
+def test_a_named_env_file_that_is_missing_stops_the_cli(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("REGBRIDGE_AI_ENV_FILE", str(tmp_path / ".env.reel"))
+    assert cli.main(["models"]) == 2
+    assert ".env.reel: no such file" in capsys.readouterr().err
+
+
+def test_a_real_configuration_refuses_a_synthetic_backend_before_reading_anything(backend, capsys, monkeypatch):
+    monkeypatch.setenv("REGBRIDGE_AI_DATA_KIND", "real")
+    assert cli.main(["suggest", "--dry-run"]) == 3
+    err = capsys.readouterr().err
+    assert "refused: this configuration is for the real environment" in err
+    assert "is the synthetic environment" in err and "REGBRIDGE_AI_ENV_FILE=.env.synthetic" in err
+    assert not backend.routes[0].called   # /api/requirements: nothing read
+
+
+def test_a_synthetic_configuration_runs_against_the_synthetic_backend(backend, capsys):
+    assert cli.main(["suggest", "--dry-run"]) == 0
+    assert backend.routes[-1].called      # /api/environment, asked first
+

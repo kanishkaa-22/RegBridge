@@ -8,7 +8,7 @@ from pathlib import Path
 
 from regbridge_ai.backend.client import BackendClient, BackendError
 from regbridge_ai.catalog import Catalog, today_in_india
-from regbridge_ai.config import Settings
+from regbridge_ai.config import EnvironmentMismatch, Settings, check_environment, load_settings
 from regbridge_ai.flags import check_scope
 from regbridge_ai.learn.active import EXPLORATION_FLAG
 from regbridge_ai.learn.dataset import AUDIT_PREFIX, EXPLORATION_PREFIX, MixedDataKindError, build_dataset, now_utc
@@ -58,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--out", default="simulation-output", help="folder for simulation.md and simulation.csv")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
-    settings = Settings()
+    try:
+        settings = load_settings()
+    except FileNotFoundError as error:
+        print(error, file=sys.stderr)
+        return 2
     registry = Registry(settings.model_dir)
     try:
         if args.command == "download-model":
@@ -74,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                   "(the service account's API key).", file=sys.stderr)
             return 2
         with BackendClient(settings.backend_url, settings.api_key.get_secret_value(), settings.http_timeout) as client:
+            check_environment(settings, client.environment())
             catalog = load_catalog(client, settings.today or today_in_india())
             embedder = _embedder(settings)
             model = registry.champion() or cold_start_model(embedder.name, settings.cold_start_threshold)
@@ -111,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     except BackendError as error:
         print(f"backend error: {error}", file=sys.stderr)
         return 1
-    except (DataKindMismatch, MixedDataKindError) as error:
+    except (DataKindMismatch, MixedDataKindError, EnvironmentMismatch) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 3
 
