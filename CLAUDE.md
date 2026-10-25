@@ -93,8 +93,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   kind, the other's URL, UTC; FLYWAY_PASSWORD removed for real); backup-real.ps1 (pg_dump --format=custom --create as
   the owner, only while regbridge says data_kind real, into %USERPROFILE%\RegBridge-backups or -OutDir, refused
   inside the repo; .sha256 and per-table .counts beside it); restore-check.ps1 -Dump (throwaway postgres:18 in
-  Docker, pg_restore --create, compares checksum, counts, data kind, schema version; removes the container; PASS /
-  FAIL). Shared helpers: common.ps1. All four are ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI).
+  Docker; reads the dump's ALTER DATABASE ... SET lines and source locale without connecting, creates the database
+  itself with a locale the container has (a Windows dump names e.g. English_India.1252, unknown on Linux; the output
+  notes the replacement), restores without --create, applies those settings; compares checksum, counts, data kind
+  against the dump's own value, schema version; removes the container; PASS / FAIL). Shared helpers: common.ps1. All four are ASCII (Windows PowerShell 5.1 reads BOM-less files as ANSI).
 - First real admin (regbridge, once): from core/ run .\mvnw.cmd -q compile exec:java
   "-Dexec.mainClass=com.regbridge.core.security.HashPassword" (asks twice, checks the password rules, prints only the
   BCrypt hash); then psql -U regbridge_owner -d regbridge and at the psql prompt (not on the PowerShell command line:

@@ -149,8 +149,27 @@ powershell -ExecutionPolicy Bypass -File docs\real-data\restore-check.ps1 -Dump 
 ```
 
 It restores into a throwaway PostgreSQL 18 container, compares the checksum, every table's row count, the data kind
-and the schema version, removes the container and prints **PASS** or **FAIL**. Do this once now, and then after every
-import and at least weekly; keep a copy of the backup folder somewhere other than this computer.
+(against the value in the dump) and the schema version, removes the container and prints **PASS** or **FAIL**. Do
+this once now, and then after every import and at least weekly; keep a copy of the backup folder somewhere other than
+this computer.
+
+A dump taken on Windows names the Windows locale its database was created with (e.g. `English_India.1252`), which a
+Linux PostgreSQL doesn't have, so `pg_restore --create` fails there. The check therefore creates the database itself
+with a locale the container has, restores without `--create`, and then applies the dump's own `ALTER DATABASE ... SET`
+lines (`regbridge.data_kind`); it prints a NOTE saying which locale replaced which. **A real restore onto Linux (or any
+server that isn't Windows) needs the same approach**, not just the check:
+
+1. Read the settings from the dump without connecting:
+   `pg_restore --create --schema-only -f - <dump>` and keep the `ALTER DATABASE ... SET` lines.
+2. Create the roles if missing (`regbridge_owner`, `regbridge_app`), then the database (`psql -U postgres`):
+   `CREATE DATABASE regbridge OWNER regbridge_owner ENCODING 'UTF8' TEMPLATE template0 LOCALE '<a locale from locale -a, e.g. en_US.utf8>';`
+3. Restore into it without `--create`: `pg_restore -U postgres --exit-on-error -d regbridge <dump>`.
+4. Apply the `ALTER DATABASE ... SET` lines from step 1, run `docs/db/runtime-role.sql` (the app's rights; if it had
+   to create `regbridge_app`, give that role its password with `\password regbridge_app`), and check
+   `SHOW regbridge.data_kind` says what the dump said.
+
+Sorting and case rules follow the new locale; the data itself is restored byte for byte. Restoring onto Windows with
+the same locale available, `pg_restore --create` works as it is.
 
 ## At the end
 
