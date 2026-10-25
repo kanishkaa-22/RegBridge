@@ -216,6 +216,14 @@ const APPLICABILITY_ENTRIES: GuideEntry[] = [
   { term: "History", kind: "button", short: "Every change to this record from the audit log.", text: "Every change to the decision record from the audit log, oldest first, with who and when." },
 ];
 
+/** The environment marks in the frame of every page (and on the login page); explained in the dashboard's guide. */
+export const ENVIRONMENT_TEXT = {
+  synthetic: "Synthetic environment: fictitious demo data (regbridge_dev), never real regulation. Its users and logins are separate from the real environment's.",
+  real: "Real environment: real IRDAI regulation and insurer documents (regbridge). Its users and logins are separate from the synthetic environment's.",
+  switchLink: "Opens the other environment: a separate instance with its own database, users and login. You log in there separately; this session stays as it is.",
+  singleOperator: "Single operator: maker-checker stays on. Until a second reviewer exists here, manual mappings and applicability decisions can't be confirmed, and nobody approves what they created themselves. AI suggestions can still be decided.",
+};
+
 // ---------------- the pages ----------------
 
 export const PAGE_GUIDES = {
@@ -223,6 +231,9 @@ export const PAGE_GUIDES = {
     title: "Dashboard",
     answers: "Where does compliance stand today, and what needs attention first?",
     entries: [
+      { term: "Environment badge", kind: "badge", short: "SYNTHETIC (orange) or REAL (dark blue): which database this instance works on, read from the database itself.", text: "Every page (and the login page) shows which environment you are in. SYNTHETIC: " + ENVIRONMENT_TEXT.synthetic + " REAL: " + ENVIRONMENT_TEXT.real + " The badge comes from the database's own setting (regbridge.data_kind), and an instance refuses to start on the wrong kind of database." },
+      { term: "Switch environment", kind: "button", short: "Opens the other environment (synthetic or real), where you log in separately.", text: ENVIRONMENT_TEXT.switchLink + " The two environments never share a database, users, AI models or API keys." },
+      { term: "Single operator", kind: "section", short: "Fewer than two active people can review here, so whatever needs a second reviewer waits.", text: ENVIRONMENT_TEXT.singleOperator + " The banner disappears by itself once a second active reviewer exists." },
       { term: "Review", kind: "section", short: "How many mappings wait for a decision, and how many are in the audit sample.", text: "How many mappings wait for a reviewer's decision, and how many of them are in the AI's audit sample (decide those first)." },
       { term: "Waiting for a decision", kind: "metric", short: "Mappings (AI suggestions and proposals) with status pending.", text: "The number of mappings whose status is pending: AI suggestions, manual proposals and carried-forward proposals that no reviewer has approved or rejected yet." },
       { term: "Audit sample count", kind: "badge", short: "Pending mappings in the AI's random audit sample. Decide these first.", text: "Pending AI suggestions flagged as the random audit sample. The AI is evaluated on exactly these, so they are decided first and all of them." },

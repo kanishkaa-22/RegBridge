@@ -3,7 +3,7 @@
 Every session reads this file first and updates it before ending (what was done, what is next).
 Tracked in Git (project planning only; nothing private).
 
-Last updated: 2026-10-22
+Last updated: 2026-10-25
 
 ## State
 - Commits (all pushed): ad0573a guide redesign; 772fc4f U4 steps 1-3; db4a117 U4 E2E;
@@ -23,7 +23,37 @@ Last updated: 2026-10-22
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done, waiting for the freeze word
+## Now: real data, phase (a) real environment setup (approved 2026-10-25 with additions); a1 done, a2 next
+- Freeze lifted for real-data work. Tag v1.0-demo (annotated, on f2f1d24) pushed: the demo version stays recoverable.
+- Decisions (user, 2026-10-25):
+  - Starting regulation: IRDAI Master Circular on Protection of Policyholders' Interests (2024). Product: one
+    insurer's policy wording + CIS / prospectus for one product (the user chooses and downloads them). Third-party
+    files only in the real database, never in Git; commit only source links + SHA-256 (docs/real-data/sources.md).
+  - Two environments (same app twice, own users), badge from data_kind, "Switch environment"; separate hostnames
+    (synthetic.localhost / real.localhost) + a session cookie name per environment; JVM in UTC; an admin "add
+    regulator" action; PDF extraction in the backend (PDFBox).
+  - Acknowledgements, word for word: Source: Insurance Regulatory and Development Authority of India (IRDAI),
+    "<title>", <URL>, retrieved <date>. Reproduced verbatim. / Source: <insurer>, "<title>" (UIN <UIN>), <URL>,
+    retrieved <date>. Reproduced verbatim for internal analysis only. IRDAI material marked third-party copyright is
+    excluded. Insurer documents: internal use only, pending the mentor's confirmation (store none until confirmed).
+  - Claude may read both documents (public, no personal data); tune the section splitting on the real circular.
+  - Reviewers: (i) the user is asking for a second real reviewer (name + email to follow); (ii) the AI service
+    becomes the maker of AI-proposed import batches (a narrow migration: the service account may create regulation
+    and product import batches with origin ai_suggested and nothing else; never confirm, reject or cancel). Maker !=
+    checker everywhere; until a second reviewer exists, manual mappings and applicability decisions stay
+    unconfirmable and the single-operator banner says so.
+  - Scope: (a) in full; (b) extraction, verbatim check, section splitting, new regulation, source acknowledgement
+    (renumbering, coverage preview, history dialog optional); (c) in full, reusing the splitting for the insurer's
+    clauses; (d) watcher last, droppable; then (e).
+- Phase (a) plan: a1 environment endpoint + badge + switch link + single-operator banner + start-up guard; a2 cookie
+  name per environment, hostnames, UTC; a3 Migrate tool (Flyway as the owner, separate step), real instance without
+  Flyway checking the schema version, run-instance.ps1 (npm run build:backend first, then the jar), backup script
+  (pg_dump as the owner, timestamped, outside the repo) + one tested restore into a throwaway database; a4 AI service
+  per environment (REGBRIDGE_AI_ENV_FILE, REGBRIDGE_AI_DATA_KIND checked against GET /api/environment,
+  models/<kind>); a5 docs/real-data/setup.md, run by the user (passwords and keys typed only by the user).
+- a1 done: GET /api/environment, EnvironmentGuard, the badge / link / banner, dashboard guide entries.
+
+## Before: last features before code freeze (approved 2026-10-22 with changes); steps 1-4 done
 - User's changes: miss rate = approved manual / (approved manual + approved AI-suggested), carried-forward and
   imported excluded, limit labelled; review time counts only visible time (Page Visibility API), timed only on the
   mapping detail page; the limitations note the duration is browser-reported (indicative, not tamper-proof); minimum

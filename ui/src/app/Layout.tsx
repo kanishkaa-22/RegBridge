@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { can } from "../auth/permissions";
 import { FirstVisitHint, GuideProvider } from "../help/PageGuide";
+import { EnvironmentBadge, SingleOperatorBanner, SwitchEnvironmentLink, useEnvironment } from "./Environment";
 
 const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
   { to: "/", label: "Dashboard" },
@@ -18,12 +19,14 @@ const NAV: { to: string; label: string; adminOnly?: boolean }[] = [
 ];
 
 /**
- * The frame around every page: the app name, the synthetic-data marker, the user menu. A plain header, not Mantine's
+ * The frame around every page: the app name, the environment badge (SYNTHETIC / REAL, from the database) with the
+ * link to the other environment, the user menu, and the single-operator banner when it applies. A plain header, not Mantine's
  * AppShell: AppShell sets its offsets through a runtime style element, which the CSP blocks.
  */
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const environment = useEnvironment().data;
   if (!user) {
     return null;
   }
@@ -42,11 +45,8 @@ export function Layout() {
                 </Anchor>
               ))}
             </Group>
-            {user.synthetic && (
-              <Badge color="orange" variant="light" title="Fictitious demo data, not real regulation">
-                Synthetic data
-              </Badge>
-            )}
+            <EnvironmentBadge environment={environment} />
+            <SwitchEnvironmentLink environment={environment} />
           </Group>
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
@@ -79,6 +79,7 @@ export function Layout() {
           </Menu>
         </Group>
       </Box>
+      <SingleOperatorBanner environment={environment} />
       <Box component="main" p="md" maw={1400} mx="auto">
         <FirstVisitHint />
         <Outlet />

@@ -78,6 +78,12 @@ springdoc:
       enabled: true
 
 regbridge:
+  environment:
+    # The data kind this instance must find in its database (regbridge.data_kind; not set = synthetic). It refuses to
+    # start on a mismatch (EnvironmentGuard). The real instance sets REGBRIDGE_EXPECTED_DATA_KIND=real.
+    expected-data-kind: ${REGBRIDGE_EXPECTED_DATA_KIND:synthetic}
+    # The other instance's address, for the "Switch environment" link (e.g. http://real.localhost:8081); empty = none.
+    other-url: ${REGBRIDGE_OTHER_ENVIRONMENT_URL:}
   impact:
     # Change impact: an artifact version that expires within this many days (Indian date) is "due_soon".
     due-soon-days: 90

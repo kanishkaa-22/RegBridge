@@ -26,6 +26,7 @@ import com.regbridge.core.artifact.ArtifactService;
 import com.regbridge.core.artifact.ProductService;
 import com.regbridge.core.common.time.ClockConfig;
 import com.regbridge.core.coverage.CoverageService;
+import com.regbridge.core.environment.EnvironmentService;
 import com.regbridge.core.impact.ImpactService;
 import com.regbridge.core.imports.DocumentService;
 import com.regbridge.core.imports.ImportReadService;
@@ -90,6 +91,7 @@ class SecurityMatrixTest {
 	/** The specification: endpoint -> callers allowed. */
 	static final Map<String, String> EXPECTED = Map.ofEntries(
 			entry("GET /api/auth/csrf", ANYONE),
+			entry("GET /api/environment", ANYONE),
 			entry("POST /api/auth/login", ANYONE),
 			entry("GET /api/auth/me", PEOPLE_AND_SERVICE),
 			entry("POST /api/auth/password", PEOPLE),
@@ -178,6 +180,7 @@ class SecurityMatrixTest {
 	private RequestMappingHandlerMapping handlerMapping;
 
 	@MockitoBean private ApiKeyAdminService apiKeyAdminService;
+	@MockitoBean private EnvironmentService environmentService;
 	@MockitoBean private UserAdminService userAdminService;
 	@MockitoBean private UserHistoryService userHistoryService;
 	@MockitoBean private ApplicabilityService applicabilityService;

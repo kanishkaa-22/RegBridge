@@ -10,6 +10,7 @@ import applicability from "./fixtures/applicability.json";
 import applicabilityHistory from "./fixtures/applicability-history.json";
 import coverageCells from "./fixtures/coverage-cells.json";
 import coverageSummary from "./fixtures/coverage-summary.json";
+import environment from "./fixtures/environment.json";
 import importPending from "./fixtures/import-pending.json";
 import imports from "./fixtures/imports.json";
 import impacts from "./fixtures/impacts.json";
@@ -92,6 +93,9 @@ export const defaultHandlers = [
   http.get("/api/imports/:id", () => HttpResponse.json(importPending)),
   http.get("/api/suggestion-runs", () => HttpResponse.json(suggestionRuns)),
   http.get("/api/ai-metrics", () => HttpResponse.json(aiMetrics)),
+  // as the server does it: only a logged-in person is told whether this is a single-operator environment
+  http.get("/api/environment", () =>
+    HttpResponse.json(backend.user ? environment : { ...environment, singleOperator: null })),
   http.get("/api/suggestion-runs/:id", () => HttpResponse.json(suggestionRunDetail)),
   http.get("/api/mappings", ({ request }) => {
     const query = new URL(request.url).searchParams;

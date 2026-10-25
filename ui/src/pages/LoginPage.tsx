@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Button, Center, Group, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { ensureCsrf, fetchClient } from "../api/client";
 import { isProblem, problemMember, problemName } from "../api/problem";
 import { useAuth, type LoginNotice } from "../auth/AuthProvider";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { EnvironmentBadge, SwitchEnvironmentLink, useEnvironment } from "../app/Environment";
 
 function NoticeAlert({ notice }: { notice: LoginNotice }) {
   if (notice?.kind === "session-ended") {
@@ -46,6 +47,7 @@ export function LoginPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [waitSeconds, setWaitSeconds] = useState(0);
+  const environment = useEnvironment().data;
 
   useEffect(() => {
     if (waitSeconds <= 0) {
@@ -90,10 +92,14 @@ export function LoginPage() {
         <form onSubmit={submit}>
           <Stack>
             <div>
-              <Title order={2}>RegBridge</Title>
+              <Group gap="sm">
+                <Title order={2}>RegBridge</Title>
+                <EnvironmentBadge environment={environment} />
+              </Group>
               <Text c="dimmed" size="sm">
                 IRDAI compliance mapping: log in to review
               </Text>
+              <SwitchEnvironmentLink environment={environment} />
             </div>
             <NoticeAlert notice={notice} />
             <TextInput

@@ -38,7 +38,7 @@ describe("logging in", () => {
     await logIn();
     expect(await screen.findByRole("heading", { name: "Welcome, Synthetic Reviewer A" })).toBeInTheDocument();
     expect(seen).toEqual({ body: { email: EMAIL, password: "RegBridge-Demo-2026" }, csrf: "token-1" });
-    expect(screen.getByText("Synthetic data")).toBeInTheDocument();
+    expect(await screen.findByText("SYNTHETIC")).toBeInTheDocument();
   });
 
   it("shows the server's message for a failed login and clears the password", async () => {

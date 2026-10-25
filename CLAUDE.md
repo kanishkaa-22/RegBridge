@@ -286,6 +286,15 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   a login), without answering back. A tab also asks GET /api/auth/me again whenever it comes back into view, so a
   timeout or an admin's change is noticed there too (and announced).
 - Times in the UI are IST ("17 Oct 2026, 11:45 IST"); the API stays UTC.
+- Environments (real-data phase a): the same app runs twice, synthetic (regbridge_dev) and real (regbridge), each with
+  its own users, never one app switching databases. GET /api/environment (anyone; package environment) returns
+  dataKind from the database (DataKind), otherEnvironmentUrl (regbridge.environment.other-url /
+  REGBRIDGE_OTHER_ENVIRONMENT_URL, null when empty) and singleOperator (fewer than two active reviewers or admins;
+  logged-in people only, null otherwise). EnvironmentGuard refuses to start when the database's kind differs from
+  regbridge.environment.expected-data-kind (REGBRIDGE_EXPECTED_DATA_KIND, default synthetic). The UI shows the badge
+  on every page and the login page (src/app/Environment.tsx: SYNTHETIC orange, REAL filled dark indigo, a colour
+  used for nothing else), "Switch to the ... environment" (log in there separately) and the single-operator banner
+  (maker-checker stays on; texts in pageGuides.ts ENVIRONMENT_TEXT, explained in the dashboard's guide).
 - Every page header has a small "How to read this page" button (GuideButton) that opens a side drawer with the full
   guide (closed by default, never opens by itself): what the page answers, one entry per column, line in a cell, badge,
   colour, filter, sort option and button, a worked example built from the page's first row (fixed fallback), what to
@@ -469,7 +478,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   as actor (the audit actor always comes from the authenticated user).
 - Role matrix (AccessRules; SecurityMatrixTest holds the same table independently and checks every endpoint found
   in the handler mappings, so a new endpoint fails the build until it has a rule and a table entry):
-  - anyone: GET /api/auth/csrf, POST /api/auth/login, /logout; any logged-in caller: GET /api/auth/me
+  - anyone: GET /api/auth/csrf, POST /api/auth/login, /logout, GET /api/environment; any logged-in caller: GET /api/auth/me
   - people (viewer, reviewer, admin): every other GET, including the audit histories (viewers are typically
     auditors), the API docs, POST /api/auth/password
   - reviewers (reviewer, admin): every review write (mappings, applicability, documents, imports)

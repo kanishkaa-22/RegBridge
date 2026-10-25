@@ -60,6 +60,7 @@ public final class AccessRules {
 	public static final List<Rule> RULES = List.of(
 			// authentication
 			get("/api/auth/csrf", ANYONE),
+			get("/api/environment", ANYONE),
 			post("/api/auth/login", ANYONE),
 			post("/api/auth/logout", ANYONE),
 			get("/api/auth/me", LOGGED_IN),

@@ -1740,6 +1740,36 @@
         "tags" : [ "document-controller" ]
       }
     },
+    "/api/environment" : {
+      "get" : {
+        "description" : "**Allowed callers:** anyone (no login needed).",
+        "operationId" : "environmentEnvironment",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppEnvironment"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "environment-controller" ]
+      }
+    },
     "/api/impacts" : {
       "get" : {
         "description" : "**Allowed callers:** viewer, reviewer, admin.",
@@ -3424,6 +3454,25 @@
           }
         },
         "required" : [ "createdAt", "createdByName", "expiresAt", "id", "keyId", "label", "revokedAt", "revokedByName", "serviceAccountId", "serviceAccountName", "status", "synthetic" ]
+      },
+      "AppEnvironment" : {
+        "type" : "object",
+        "properties" : {
+          "dataKind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "synthetic", "real", null ]
+          },
+          "otherEnvironmentUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "singleOperator" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dataKind", "otherEnvironmentUrl", "singleOperator", "synthetic" ]
       },
       "Applicability" : {
         "type" : "object",

@@ -550,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/environment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description **Allowed callers:** anyone (no login needed). */
+        get: operations["environmentEnvironment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/impacts": {
         parameters: {
             query?: never;
@@ -1013,6 +1030,13 @@ export interface components {
             serviceAccountId: string | null;
             serviceAccountName: string | null;
             status: string | null;
+            synthetic: boolean;
+        };
+        AppEnvironment: {
+            /** @enum {string|null} */
+            dataKind: "synthetic" | "real" | null;
+            otherEnvironmentUrl: string | null;
+            singleOperator: boolean | null;
             synthetic: boolean;
         };
         Applicability: {
@@ -3475,6 +3499,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Problem Details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    environmentEnvironment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppEnvironment"];
                 };
             };
             /** @description Problem Details */

@@ -12,6 +12,8 @@ const REVIEWER = { email: "reviewer.b@regbridge.local", name: "Synthetic Reviewe
 
 async function logIn(page: Page) {
   await page.goto("/");
+  // the throwaway database is synthetic: the badge says so before anyone logs in (from the database, not a setting)
+  await expect(page.getByTestId("environment-badge")).toHaveText("SYNTHETIC");
   await page.getByLabel("Email").fill(REVIEWER.email);
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
