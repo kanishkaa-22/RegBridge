@@ -561,8 +561,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   REVOKE UPDATE ON <table> FROM regbridge_app; END IF; END $$;
 
 ## Current stage
-- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V10
-- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V9 applied by Flyway; the app connects as
+- Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V13
+- regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V13 applied by Flyway; the app connects as
   regbridge_app
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
@@ -717,5 +717,5 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   - Applicability: the full /applicability list with filters (status, kind, active, requirement, product); the UI
     has only a "Pending applicability proposals" tab in the review queue (pending, no filters) and the actions on the
     requirement detail and the coverage cell.
-- The UI bundle is one file (about 520 kB, Vite warns above 500 kB); split by page (dynamic import) once there are
+- The UI bundle is one file (about 880 kB, Vite warns above 500 kB); split by page (dynamic import) once there are
   more pages.
