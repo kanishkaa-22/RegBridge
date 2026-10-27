@@ -140,6 +140,46 @@ def test_proposals_stop_at_a_schedule_and_at_a_repeal_chapter():
     assert "Chapter IX \"Repeal of the Guidelines and Circulars\"" in notes[0]
 
 
+def test_a_side_heading_over_a_heading_only_paragraph_stays_in_its_sub_paragraphs_context():
+    proposals, _ = split([page(1, "CHAPTER VI", "Grievances", "Ombudsman Awards", "25. Awards",
+                               "25.1. Awards shall be paid within 30 days.", "25.2. Interest shall be paid.")])
+    assert labels(proposals) == ["Para 25.1", "Para 25.2"]
+    assert proposals[0].context == "Chapter VI - Grievances; Ombudsman Awards; Para 25: Awards"
+
+
+# ---------------- text coverage ----------------
+
+def test_coverage_is_complete_when_every_line_is_in_a_section_or_a_heading():
+    pages = [page(1, "CHAPTER III", "PROPOSAL", "Use of forms", "8. Every proposal shall be", "acknowledged with-",
+                  "out delay.", "9. Matters:", "i. information;", f"{HINDI} {HINDI}"),
+             page(2, "ii. nominations.", "10. Insurers shall reply."), page(3, "11. Last.")]
+    proposals, _ = split(pages)
+    covered = sections.coverage(pages, proposals)
+    assert covered.leftovers == []
+    assert covered.in_sections + covered.in_context == covered.total
+    assert covered.in_context == sum(map(len, ("CHAPTERIII", "PROPOSAL", "Useofforms", "9.Matters:")))
+    assert covered.devanagari == 2 * len(HINDI)
+    assert covered.share == covered.in_sections / covered.total
+    assert sections.Coverage(0, 0, 0, 0, []).share == 1.0
+
+
+def test_coverage_lists_dropped_text_as_passages_per_page():
+    pages = [page(1, "Section 2 Broad requirements to be complied with by the Insurers", "1. First duty.",
+                  "2. Second duty."),
+             page(2, "3. Third duty."), page(3, "4. Fourth duty.")]
+    proposals, _ = split(pages)
+    dropped = [proposal for proposal in proposals if proposal.section != "Para 2"]     # as if the splitter lost it
+    covered = sections.coverage(pages, dropped)
+    assert [(leftover.page, leftover.text) for leftover in covered.leftovers] == [
+        (1, "Section 2 Broad requirements to be complied with by the Insurers"), (1, "2. Second duty.")]
+    left_out = len("Section2BroadrequirementstobecompliedwithbytheInsurers") + len("2.Secondduty.")
+    assert covered.in_sections == covered.total - left_out
+
+    joined = sections.coverage([page(1, "1. First.", "Not numbered one.", "Not numbered two."), page(2), page(3)],
+                               [sections.Proposal("Para 1", "First.", 1)])
+    assert [leftover.text for leftover in joined.leftovers] == ["Not numbered one. Not numbered two."]
+
+
 # ---------------- the CLI (dry run) ----------------
 
 BASE = "http://backend.test"
@@ -164,3 +204,9 @@ def test_propose_sections_prints_the_proposals_of_the_requested_pages(capsys, mo
     out = capsys.readouterr().out
     assert "1 proposed sections from pages 7-7 (dry run: nothing submitted)" in out
     assert "Para 8" in out and "Insurers shall reply within 14 days." in out
+    assert "text coverage: 100.0% of the text" in out and "leftover passages (in no proposed section): 0" in out
+
+    assert cli.main(["propose-sections", "doc-1", "--sample", "1", "--seed", "7"]) == 0
+    out = capsys.readouterr().out
+    assert "random sample of 1 proposals to check against the PDF (--sample 1 --seed 7):" in out
+    assert "Para 8 - page 7\n  Insurers shall reply within 14 days." in out

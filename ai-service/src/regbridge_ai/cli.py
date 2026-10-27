@@ -2,6 +2,7 @@
 them, propose a regulation document's sections, download the embedding model."""
 import argparse
 import json
+import random
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -19,7 +20,7 @@ from regbridge_ai.rank.features import FeatureBuilder
 from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
-from regbridge_ai.sections import split as split_sections
+from regbridge_ai.sections import coverage as section_coverage, split as split_sections
 from regbridge_ai import simulate as simulation
 from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
@@ -62,7 +63,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("document_id")
     p.add_argument("--from-page", type=int, help="first page to read (e.g. where the English version's chapters start)")
     p.add_argument("--to-page", type=int, help="last page to read")
-    p.add_argument("--json", action="store_true", help="print the proposals as JSON")
+    p.add_argument("--json", action="store_true", help="print the proposals and the text coverage as JSON")
+    p.add_argument("--sample", type=int, default=0, help="also print N randomly chosen proposals in full, to check by "
+                                                          "hand against the PDF")
+    p.add_argument("--seed", type=int, help="seed of the random sample (printed with it; default: a new one)")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
     try:
@@ -139,10 +143,21 @@ def _propose_sections(client: BackendClient, args) -> int:
         print("The document has no extracted text in that range (not extracted, or no pages there).", file=sys.stderr)
         return 1
     proposals, notes = split_sections(pages)
+    covered = section_coverage(pages, proposals)
     if args.json:
-        print(json.dumps({"proposals": [proposal.__dict__ for proposal in proposals], "notes": notes},
+        print(json.dumps({"proposals": [proposal.__dict__ for proposal in proposals], "notes": notes,
+                          "coverage": {**covered.__dict__, "share": round(covered.share, 4),
+                                       "leftovers": [leftover.__dict__ for leftover in covered.leftovers]}},
                          indent=2, ensure_ascii=False))
         return 0
+    print_section_report(pages, proposals, notes, covered, args.sample, args.seed)
+    return 0
+
+
+def print_section_report(pages: list[dict], proposals: list, notes: list[str], covered, sample: int = 0,
+                         seed: int | None = None) -> None:
+    """The proposals, the text coverage with every leftover passage, and optionally a random sample to check by hand
+    against the PDF (the seed is printed, so the same sample can be drawn again)."""
     print(f"{len(proposals)} proposed sections from pages {pages[0]['page']}-{pages[-1]['page']} (dry run: nothing "
           "submitted)")
     for proposal in proposals:
@@ -151,7 +166,23 @@ def _propose_sections(client: BackendClient, args) -> int:
             print(f"{'':<22}note: {note}")
     for note in notes:
         print(f"note: {note}")
-    return 0
+    print(f"\ntext coverage: {covered.share:.1%} of the text ({covered.in_sections} of {covered.total} characters, "
+          f"spaces, repeated headers and footers not counted) is inside a proposed section; "
+          f"{covered.in_context} characters are headings kept as context"
+          + (f"; {covered.devanagari} characters of Devanagari lines not read" if covered.devanagari else ""))
+    print(f"leftover passages (in no proposed section): {len(covered.leftovers)}")
+    for leftover in covered.leftovers:
+        text = leftover.text if len(leftover.text) <= 300 else leftover.text[:300] + " [...]"
+        print(f"  p{leftover.page:<4} ({len(leftover.text.replace(' ', ''))} characters) {text}")
+    if sample:
+        seed = random.SystemRandom().randrange(10**6) if seed is None else seed
+        chosen = sorted(random.Random(seed).sample(range(len(proposals)), min(sample, len(proposals))))
+        print(f"\nrandom sample of {len(chosen)} proposals to check against the PDF (--sample {sample} --seed {seed}):")
+        for index in chosen:
+            proposal = proposals[index]
+            print(f"\n{proposal.section} - page {proposal.page}"
+                  + (f" - {proposal.context}" if proposal.context else ""))
+            print(f"  {proposal.text}")
 
 
 def load_catalog(client: BackendClient, today) -> Catalog:

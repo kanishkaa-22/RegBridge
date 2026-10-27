@@ -23,7 +23,18 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (b); b1-b3 done (b3: section splitting), phase (c) plan next, then b4
+## Now: real data, phase (b); b1-b3 done, coverage check added, b4 next, then phase (c)
+- 2026-10-27 decisions (user): b3 approved. Before b4: a text-coverage check in propose-sections (done: on Section 2,
+  81.9% of the characters inside proposals, 854 characters headings kept as context, leftovers only the "Section 2"
+  title (54) and Chapter IX's repeal list (2,821), i.e. every line of Chapters I-VIII accounted for; a side heading over
+  a heading-only paragraph ("Ombudsman Awards" over Para 25) was dropped from its sub-paragraphs' context: fixed).
+  --sample N prints random proposals for the user to check against the PDF.
+  - Section 1 of the circular (Parts A-C) is left out by deliberate scope choice: it is the policyholder-facing summary
+    of Section 2's duties; importing it would duplicate requirements.
+  - Phase (c): b4 first. One artifact per clause, codes from the document's own numbering (PW-B34.1.1, PW-EXCL01,
+    CIS-07); definitions one artifact for now. Policy wording and CIS as form; the prospectus left out of the first
+    slice (it duplicates the wording). Product code ICICI-ELEVATE; the effective date comes from the user.
+  - Second reviewer: kani, newonline@gmail.com (the user creates the account in the real instance).
 - 2026-10-27: product decided: ICICI Lombard Elevate (retail health, indemnity), UIN ICIHLIP27057V062627, policy
   wording (111 pages), CIS (16), prospectus (70); none encrypted (extraction allowed; checked); hashes match
   sources.txt; the Care files moved to unused. The circular's download link is on irdai.gov.in (confirmed).

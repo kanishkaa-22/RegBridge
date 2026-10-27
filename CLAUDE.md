@@ -238,14 +238,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Page text API (b3): GET /api/documents/{id}/pages (paged; from / to; sort pageNumber; people and the AI service;
   404 unknown document, 400 to before from; 2 or 3 statements): pageNumber, textSource, text.
 - Section splitting (b3, ai-service/src/regbridge_ai/sections.py, regbridge-ai propose-sections <documentId>
-  [--from-page] [--to-page] [--json], a dry run: printed, nothing submitted; submitting is b4): repeated edge lines and
+  [--from-page] [--to-page] [--json] [--sample N [--seed S]], a dry run: printed, nothing submitted; submitting is b4;
+  it also prints the text coverage, checked independently of the splitter (sections.coverage: each line must continue
+  the proposals' text where the previous one ended; share of characters inside a proposal, headings kept as context,
+  every leftover passage per page) and N random proposals in full to check by hand): repeated edge lines and
   mostly-Devanagari lines dropped; chapter headings and side headings (a short line without closing punctuation just
   before a numbered paragraph) are context; a numbered paragraph ("Para 12.3") and each roman sub-item ("Para 8(ii)")
   is a section, lettered points / bullets / notes stay inside; numbers only in sequence; a heading over its
   sub-items is context; stops at a schedule / annexure heading and at a repeal chapter; text joined with spaces, a
   line-end hyphen kept and noted. On the master circular's Section 2 (pages 138-151: Chapters I-VIII, paragraphs
-  1-30): 96 proposals, all found by VerbatimCheck on their proposed page. Section 1 (Parts A-C, pages 99-137) is not
-  proposed: table-shaped, numbering repeats ("2." twice on page 113).
+  1-30): 96 proposals, all found by VerbatimCheck on their proposed page; coverage: every line of Chapters I-VIII is in
+  a proposal or a heading kept as context, the only leftovers are the "Section 2" title and Chapter IX (repeal list).
+  Section 1 (Parts A-C, pages 99-137) is left out by decision (user, 2026-10-27): it is the policyholder-facing summary
+  of Section 2's duties, so importing it would duplicate requirements (it is also table-shaped, "2." twice on p. 113).
 - VerbatimCheck takes a text that occurs more than once where it starts on the item's own page (else the first
   occurrence) and notes the other pages ("The same text is also on page 107.").
 - The English version of a bilingual IRDAI document is the verbatim source for requirement text.

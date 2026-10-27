@@ -18,6 +18,10 @@ Rules, tuned on the IRDAI master circular's English version (the reviewer edits 
   "piece-meal") and noted, so the reviewer can check it against the page.
 
 Section labels: "Para 12.3", "Para 8(ii)", "Para 12.3(i)".
+
+coverage() checks the result against the pages without trusting the splitter's own bookkeeping: what share of the
+text lies inside a proposed section, what is a heading kept as context, and every passage that is in neither (so a
+dropped sentence shows up).
 """
 from __future__ import annotations
 
@@ -90,8 +94,9 @@ def repeated_edge_lines(pages: list[dict]) -> set[str]:
     return {key for key, n in count.items() if n >= needed}
 
 
-def _lines(pages: list[dict]) -> list[tuple[int, str]]:
-    """(page, line) for every line worth reading: no repeated edges, no Devanagari, no blank lines."""
+def _read_lines(pages: list[dict]) -> list[tuple[int, str, str]]:
+    """(page, line, kind) for every non-blank line; kind is "edge" (a repeated header or footer), "devanagari" or
+    "text"."""
     repeated = repeated_edge_lines(pages)
     result = []
     for page in pages:
@@ -100,18 +105,30 @@ def _lines(pages: list[dict]) -> list[tuple[int, str]]:
         edges = set(keyed[:EDGE_LINES]) | set(keyed[-EDGE_LINES:])
         for i, line in enumerate(raw):
             text = line.strip()
-            if not text or (i in edges and line_key(line) in repeated) or is_devanagari(text):
+            if not text:
                 continue
-            result.append((page["page"], text))
+            if i in edges and line_key(line) in repeated:
+                kind = "edge"
+            elif is_devanagari(text):
+                kind = "devanagari"
+            else:
+                kind = "text"
+            result.append((page["page"], text, kind))
     return result
+
+
+def _lines(pages: list[dict]) -> list[tuple[int, str]]:
+    """(page, line) for every line worth reading: no repeated edges, no Devanagari, no blank lines."""
+    return [(page, text) for page, text, kind in _read_lines(pages) if kind == "text"]
 
 
 def is_side_heading(line: str, next_line: str) -> bool:
     """A short unnumbered line without closing punctuation, just before a numbered paragraph or a chapter: a heading
     such as "Use of Digilocker facility" (context for that paragraph, never part of the text before it)."""
     numbered = TOP.match(next_line) or SUB.match(next_line) or CHAPTER.match(next_line)
-    return bool(numbered) and len(line.split()) <= HEADING_ONLY_WORDS and line[:1].isupper()         and not line.endswith((".", ";", ":", ",")) and not (TOP.match(line) or SUB.match(line) or ROMAN_ITEM.match(line)
-                                                            or LETTER_ITEM.match(line))
+    numbered_itself = TOP.match(line) or SUB.match(line) or ROMAN_ITEM.match(line) or LETTER_ITEM.match(line)
+    return bool(numbered) and len(line.split()) <= HEADING_ONLY_WORDS and line[:1].isupper() \
+        and not line.endswith((".", ";", ":", ",")) and not numbered_itself
 
 
 def join(lines: list[str]) -> tuple[str, list[str]]:
@@ -168,7 +185,7 @@ def split(pages: list[dict]) -> tuple[list[Proposal], list[str]]:
         if sub_match and top is not None and int(sub_match.group(1)) == _number(top) \
                 and int(sub_match.group(2)) == _last_sub(top, sub) + 1:
             sub = _Unit(f"Para {sub_match.group(1)}.{sub_match.group(2)}", page, [sub_match.group(3)],
-                        _context(chapter, top), 1)
+                        _context(top.context, top), 1)
             top.children += 1
             current, last_letter = sub, ""
             units.append(sub)
@@ -180,8 +197,8 @@ def split(pages: list[dict]) -> tuple[list[Proposal], list[str]]:
         elif roman and top is not None and not (roman.group(1) == "i" and last_letter == "h") \
                 and _is_next_roman(roman.group(1), current):
             parent = current.parent if current is not None and current.level == 2 else current
-            item = _Unit(f"{parent.section}({roman.group(1)})", page, [roman.group(2)], _context(chapter, parent), 2,
-                         parent)
+            item = _Unit(f"{parent.section}({roman.group(1)})", page, [roman.group(2)],
+                         _context(top.context, parent), 2, parent)
             parent.children += 1
             current, last_letter = item, ""
             units.append(item)
@@ -222,6 +239,72 @@ def _is_next_roman(numeral: str, current: _Unit | None) -> bool:
     return previous in ROMAN and ROMAN.index(numeral) == ROMAN.index(previous) + 1
 
 
-def _context(chapter: str, parent: _Unit) -> str:
+def _context(outer: str, parent: _Unit) -> str:
+    """The chapter and side heading (the top paragraph's context), then the parent paragraph's first line."""
     heading, _ = join(parent.lines[:1])
-    return f"{chapter}; {parent.section}: {heading[:120]}" if chapter else f"{parent.section}: {heading[:120]}"
+    return f"{outer}; {parent.section}: {heading[:120]}" if outer else f"{parent.section}: {heading[:120]}"
+
+
+@dataclass
+class Leftover:
+    page: int
+    text: str
+
+
+@dataclass
+class Coverage:
+    """How much of the text read ended up in a proposal, in characters without spaces. Repeated headers and footers
+    are not counted; Devanagari lines (the Hindi version) are counted apart."""
+    total: int
+    in_sections: int
+    in_context: int
+    devanagari: int
+    leftovers: list[Leftover]
+
+    @property
+    def share(self) -> float:
+        return self.in_sections / self.total if self.total else 1.0
+
+
+def coverage(pages: list[dict], proposals: list[Proposal]) -> Coverage:
+    """Checks the proposals against the pages independently of how the splitter built them. Line by line in reading
+    order, a line must continue the proposals' text exactly where the previous line ended (a proposal is its lines
+    joined); otherwise it is a heading kept as context (a chapter title, a side heading, "13. Declaration") or a
+    leftover. Consecutive leftover lines on one page form one passage, so a dropped sentence shows up as itself."""
+    stream = "\n".join(proposal.text for proposal in proposals)
+    contexts = " | ".join(proposal.context for proposal in proposals).lower()
+    cursor = 0
+    total = in_sections = in_context = devanagari = 0
+    leftovers: list[Leftover] = []
+    continues_leftover = False
+    for page, text, kind in _read_lines(pages):
+        line = WHITESPACE.sub(" ", text)
+        size = len(line.replace(" ", ""))
+        if kind == "edge":
+            continue
+        if kind == "devanagari":
+            devanagari += size
+            continue
+        total += size
+        start = cursor
+        while start < len(stream) and stream[start] in (" ", "\n"):
+            start += 1
+        # a numbered line's number is the proposal's label, not part of its text
+        unnumbered = next((match.group(match.lastindex) for match in (SUB.match(line), TOP.match(line),
+                                                                       ROMAN_ITEM.match(line)) if match), line)
+        found = next((candidate for candidate in (line, unnumbered) if stream.startswith(candidate, start)), None)
+        if found is not None:
+            in_sections += size
+            cursor, continues_leftover = start + len(found), False
+            continue
+        heading = unnumbered.lower()
+        if heading in contexts:
+            in_context += size
+            continues_leftover = False
+            continue
+        if continues_leftover and leftovers[-1].page == page:
+            leftovers[-1].text += " " + line
+        else:
+            leftovers.append(Leftover(page, line))
+        continues_leftover = True
+    return Coverage(total, in_sections, in_context, devanagari, leftovers)
