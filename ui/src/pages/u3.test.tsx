@@ -10,6 +10,7 @@ import coverageSummaryJson from "../test/fixtures/coverage-summary.json";
 import impactsJson from "../test/fixtures/impacts.json";
 import runsJson from "../test/fixtures/suggestion-runs.json";
 import { plain } from "../test/mappings";
+import { fill } from "../test/fill";
 import { renderApp } from "../test/render";
 import { backend, problem, resetBackend, REVIEWER, server } from "../test/server";
 
@@ -128,7 +129,7 @@ describe("change impacts", () => {
       .closest(".mantine-Card-root")! as HTMLElement;
     await user.click(within(card).getByRole("button", { name: "Carry forward" }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText(/Note/), "Still covered by the new version.");
+    await fill(user, within(dialog).getByLabelText(/Note/), "Still covered by the new version.");
     await user.click(within(dialog).getByRole("button", { name: "Carry forward" }));
     expect(await within(dialog).findByRole("link", { name: "the new pending mapping" }))
       .toHaveAttribute("href", "/mappings/9f9f9f9f-0000-4000-8000-00000000009f");

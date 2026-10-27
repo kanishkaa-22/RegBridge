@@ -36,5 +36,9 @@ export default defineConfig({
     // 20 s per test (default 5 s): the slowest tests type whole forms, and a fresh clone's first run (nothing cached
     // yet) or a busy machine pushed them past 5 s (found by following the README in a fresh clone)
     testTimeout: 20_000,
+    // at most 4 test files at once: by default one per CPU (17 on an 18-thread machine), each with its own jsdom, and
+    // on a busy machine 21-28 tests timed out in 2 of 3 runs; with 4: 3 of 3 runs passed, faster (57-88 s against
+    // about 90 s), the slowest test 5.4 s (measured 2026-10-27)
+    maxWorkers: 4,
   },
 });

@@ -7,6 +7,7 @@ import confirmedJson from "../test/fixtures/import-confirmed.json";
 import pendingJson from "../test/fixtures/import-pending.json";
 import importsJson from "../test/fixtures/imports.json";
 import regulationsJson from "../test/fixtures/regulations.json";
+import { fill } from "../test/fill";
 import { renderApp } from "../test/render";
 import { backend, problem, resetBackend, REVIEWER, server } from "../test/server";
 import { uploaded } from "../test/imports";
@@ -19,16 +20,6 @@ const pending = pendingJson as unknown as Batch;
 const confirmed = confirmedJson as unknown as Batch;
 const REVIEWER_B = { ...REVIEWER, id: "0b4b4b5e-bbbb-4c4c-8d8d-00000000000b", email: "reviewer.b@regbridge.local",
   displayName: "Synthetic Reviewer B" };
-
-/**
- * Puts a whole text into a field in one input event (click, then paste). Typing key by key re-renders auto-growing
- * textareas on every key, which took these tests close to their time limit when the suite ran in parallel; the
- * value that reaches the form is the same, leading spaces included.
- */
-async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
-  await user.click(field);
-  await user.paste(text);
-}
 
 /** Mantine's FileInput: its label belongs to a button; the file goes into the hidden file input. */
 async function fileInput(): Promise<HTMLInputElement> {

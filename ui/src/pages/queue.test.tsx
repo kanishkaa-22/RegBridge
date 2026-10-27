@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fill } from "../test/fill";
 import { renderApp } from "../test/render";
 import { backend, problem, resetBackend, REVIEWER, server } from "../test/server";
 import {
@@ -113,7 +114,7 @@ describe("the review queue", () => {
     const dialog = await screen.findByRole("dialog");
     const reject = within(dialog).getByRole("button", { name: "Reject" });
     expect(reject).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/Reason/), "  Conflicts: 15 days where 14 are required.  ");
+    await fill(user, within(dialog).getByLabelText(/Reason/), "  Conflicts: 15 days where 14 are required.  ");
     await user.click(reject);
     await waitFor(() =>
       expect(decisions).toEqual([

@@ -6,6 +6,7 @@ import {
   aiService, apiKeysPage, createdKey, createdUser, lockedReviewer, NEW_API_KEY, reviewerA, reviewerC, seeder,
   serviceAccountsPage, TEMPORARY_PASSWORD, userHistory, usersPage,
 } from "../test/admin";
+import { fill } from "../test/fill";
 import { renderApp } from "../test/render";
 import { ADMIN, backend, problem, resetBackend, REVIEWER, server } from "../test/server";
 
@@ -97,8 +98,8 @@ describe("users", () => {
     await user.click(screen.getByRole("button", { name: "Create user" }));
     const dialog = await screen.findByRole("dialog", { name: "Create user" });
     expect(within(dialog).getByRole("button", { name: "Create user" })).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/^Email/), " reviewer.d@example.in ");
-    await user.type(within(dialog).getByLabelText(/^Display name/), "Reviewer D");
+    await fill(user, within(dialog).getByLabelText(/^Email/), " reviewer.d@example.in ");
+    await fill(user, within(dialog).getByLabelText(/^Display name/), "Reviewer D");
     await user.click(within(dialog).getByRole("button", { name: "Create user" }));
 
     const shown = await screen.findByRole("dialog", { name: "User created" });
@@ -197,7 +198,7 @@ describe("service accounts", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Create API key" }));
     const dialog = await screen.findByRole("dialog", { name: "Create API key" });
-    await user.type(within(dialog).getByLabelText(/^Label/), "laptop");
+    await fill(user, within(dialog).getByLabelText(/^Label/), "laptop");
     await user.click(within(dialog).getByRole("button", { name: "Create API key" }));
     const shown = await screen.findByRole("dialog", { name: "API key created" });
     expect(sent).toEqual({ label: "laptop", validDays: 180 });

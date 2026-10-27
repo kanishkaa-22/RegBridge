@@ -9,6 +9,7 @@ import {
 } from "../test/applicability";
 import coverageCellsJson from "../test/fixtures/coverage-cells.json";
 import requirementsJson from "../test/fixtures/requirements.json";
+import { fill } from "../test/fill";
 import { renderApp } from "../test/render";
 import { backend, resetBackend, REVIEWER, server } from "../test/server";
 
@@ -70,7 +71,7 @@ describe("requirements", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(requirementsJson.items.length + 1);
     expect(asked[0]!.get("current")).toBe("true");
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Search the verbatim text"), "grievance");
+    await fill(user, screen.getByLabelText("Search the verbatim text"), "grievance");
     await user.click(screen.getByRole("button", { name: "Search" }));
     await waitFor(() => expect(asked.some((query) => query.get("q") === "grievance")).toBe(true));
     expect(asked.find((query) => query.get("q") === "grievance")!.getAll("sort")).toEqual(["rank,desc"]);
@@ -109,7 +110,7 @@ describe("one requirement", () => {
     await user.click(within(row).getByRole("button", { name: "Propose not applicable" }));
     const dialog = await screen.findByRole("dialog", { name: "Propose: not applicable" });
     expect(within(dialog).getByRole("button", { name: "Propose" })).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/^Reason/), "  Covered by a separate scheme.  ");
+    await fill(user, within(dialog).getByLabelText(/^Reason/), "  Covered by a separate scheme.  ");
     await user.click(within(dialog).getByRole("button", { name: "Propose" }));
     await waitFor(() => expect(writes).toEqual([{ path: "propose", body: {
       requirementId: requirement.id, productId: confirmed.product!.id, reason: "Covered by a separate scheme.",
@@ -145,7 +146,7 @@ describe("one requirement", () => {
     await user.click(within(await waitFor(() => productRow(confirmed.product!.code!))).getByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog", { name: "Reject not applicable" });
     expect(within(dialog).getByRole("button", { name: "Reject" })).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/^Reason/), "It does apply: the product sells to retail customers.");
+    await fill(user, within(dialog).getByLabelText(/^Reason/), "It does apply: the product sells to retail customers.");
     await user.click(within(dialog).getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(writes[0]).toEqual({ path: `${pendingByOther.id}/reject`,
       body: { comment: "It does apply: the product sells to retail customers." } }));
@@ -161,7 +162,7 @@ describe("one requirement", () => {
     await user.click(within(row).getByRole("button", { name: "Withdraw" }));
     const dialog = await screen.findByRole("dialog", { name: "Propose withdrawal" });
     expect(dialog).toHaveTextContent("keeps counting until a different reviewer confirms the withdrawal");
-    await user.type(within(dialog).getByLabelText(/^Reason/), "The product now covers this case.");
+    await fill(user, within(dialog).getByLabelText(/^Reason/), "The product now covers this case.");
     await user.click(within(dialog).getByRole("button", { name: "Propose withdrawal" }));
     await waitFor(() => expect(writes).toEqual([{ path: `${confirmedHere.id}/withdraw`,
       body: { reason: "The product now covers this case." } }]));
