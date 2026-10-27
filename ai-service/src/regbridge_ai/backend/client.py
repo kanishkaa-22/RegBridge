@@ -67,6 +67,11 @@ class BackendClient:
     def suggestion_runs(self) -> list[dict]:
         return self._all("/api/suggestion-runs")
 
+    def document_pages(self, document_id: str, from_page: int | None = None, to_page: int | None = None) -> list[dict]:
+        """A stored document's extracted text, page by page (pageNumber, textSource, text), optionally from..to."""
+        params = {key: value for key, value in (("from", from_page), ("to", to_page)) if value is not None}
+        return self._all(f"/api/documents/{document_id}/pages", params)
+
     # ---------------- writes ----------------
 
     def submit_run(self, body: dict) -> tuple[int, dict]:

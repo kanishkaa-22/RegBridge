@@ -113,6 +113,23 @@ class VerbatimCheckTest {
 	}
 
 	@Test
+	void aTextThatOccursTwiceIsTakenOnTheGivenPageAndTheNoteNamesTheOther() {
+		String repeated = "Every claim shall be settled within thirty days of the last document.";
+		VerbatimCheck.Document document = document("Section 1. " + repeated, "Something else.", "Section 2. " + repeated);
+
+		VerbatimCheck.Result onGivenPage = VerbatimCheck.check(document, repeated, 3);
+		assertThat(onGivenPage.pageFrom()).isEqualTo(3);
+		assertThat(onGivenPage.note()).isEqualTo("The same text is also on page 1.");
+
+		VerbatimCheck.Result noPage = VerbatimCheck.check(document, repeated);
+		assertThat(noPage.pageFrom()).isEqualTo(1);
+		assertThat(noPage.note()).isEqualTo("The same text is also on page 3.");
+
+		VerbatimCheck.Result otherPage = VerbatimCheck.check(document, repeated, 2);
+		assertThat(otherPage.pageFrom()).as("not on the given page: the first occurrence").isEqualTo(1);
+	}
+
+	@Test
 	void foundOnAnOcrPageSaysSo() {
 		VerbatimCheck.Document document = VerbatimCheck.prepare(List.of(
 				new Page(1, Source.ocr_layer, "17. Grievance redressal shall be free of charge.")));

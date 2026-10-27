@@ -1,5 +1,6 @@
 package com.regbridge.core.imports;
 
+import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.security.AuthenticatedUser;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -7,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -71,6 +73,16 @@ public class DocumentController {
 						ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
 				.header("X-Content-Type-Options", "nosniff")
 				.body(content.bytes());
+	}
+
+	/**
+	 * GET /api/documents/{id}/pages?from=&to=&page=&size=&sort=pageNumber,asc: the document's extracted text, page by
+	 * page (people and the AI service, which proposes import sections from it). 404 unknown document.
+	 */
+	@GetMapping("/{id}/pages")
+	public PageResponse<DocumentPageItem> pages(@PathVariable UUID id, @RequestParam(required = false) Integer from,
+			@RequestParam(required = false) Integer to, Pageable pageable) {
+		return service.pages(id, from, to, pageable);
 	}
 
 	/**

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.testsupport.WithAuthenticatedUser;
 import com.regbridge.core.testsupport.WithWebSecurity;
 import com.regbridge.core.user.UserRole;
@@ -123,6 +124,21 @@ class DocumentControllerTest {
 				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
 				.andExpect(header().string("Content-Disposition",
 						org.hamcrest.Matchers.startsWith("attachment; filename=")));
+	}
+
+	@Test
+	void pagesPassTheirRangeAndPagingAndShowEachPagesTextAndSource() throws Exception {
+		when(service.pages(eq(DOCUMENT), eq(2), eq(3), any())).thenReturn(new PageResponse<>(
+				List.of(new DocumentPageItem(2, DocumentText.Source.text_layer, "12.3. The decision ...", true)),
+				0, 20, 1, 1, false, List.of("pageNumber,asc")));
+
+		mvc.perform(get("/api/documents/" + DOCUMENT + "/pages").param("from", "2").param("to", "3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items[0].pageNumber").value(2))
+				.andExpect(jsonPath("$.items[0].textSource").value("text_layer"))
+				.andExpect(jsonPath("$.items[0].text").value("12.3. The decision ..."))
+				.andExpect(jsonPath("$.items[0].synthetic").value(true))
+				.andExpect(jsonPath("$.sort[0]").value("pageNumber,asc"));
 	}
 
 	@Test

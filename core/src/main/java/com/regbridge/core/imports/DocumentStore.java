@@ -31,6 +31,13 @@ public interface DocumentStore {
 	/** Metadata and the batches using it, 1 statement. */
 	Optional<DocumentItem> find(UUID id);
 
+	/** Whether a document with this id is stored, 1 statement. */
+	boolean exists(UUID id);
+
+	/** One page of the document's extracted pages (V11), optionally within from..to, 1 or 2 statements. */
+	org.springframework.data.domain.Page<DocumentPageItem> pages(UUID id, Integer from, Integer to,
+			com.regbridge.core.common.web.SortOptions.Resolved sort, org.springframework.data.domain.Pageable pageable);
+
 	/** The stored bytes with their type and name, 1 statement. */
 	Optional<Content> content(UUID id);
 

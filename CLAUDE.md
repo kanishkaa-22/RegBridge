@@ -235,6 +235,19 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   from the confirming reviewer for every not_found / not_checked item (422 verbatim-sign-off-missing naming them; a
   sign-off for any other item is 400). An item whose text the maker corrected from OCR (correctedFromOcr, only on a
   document with OCR pages, else 400) records that and who corrected it.
+- Page text API (b3): GET /api/documents/{id}/pages (paged; from / to; sort pageNumber; people and the AI service;
+  404 unknown document, 400 to before from; 2 or 3 statements): pageNumber, textSource, text.
+- Section splitting (b3, ai-service/src/regbridge_ai/sections.py, regbridge-ai propose-sections <documentId>
+  [--from-page] [--to-page] [--json], a dry run: printed, nothing submitted; submitting is b4): repeated edge lines and
+  mostly-Devanagari lines dropped; chapter headings and side headings (a short line without closing punctuation just
+  before a numbered paragraph) are context; a numbered paragraph ("Para 12.3") and each roman sub-item ("Para 8(ii)")
+  is a section, lettered points / bullets / notes stay inside; numbers only in sequence; a heading over its
+  sub-items is context; stops at a schedule / annexure heading and at a repeal chapter; text joined with spaces, a
+  line-end hyphen kept and noted. On the master circular's Section 2 (pages 138-151: Chapters I-VIII, paragraphs
+  1-30): 96 proposals, all found by VerbatimCheck on their proposed page. Section 1 (Parts A-C, pages 99-137) is not
+  proposed: table-shaped, numbering repeats ("2." twice on page 113).
+- VerbatimCheck takes a text that occurs more than once where it starts on the item's own page (else the first
+  occurrence) and notes the other pages ("The same text is also on page 107.").
 - The English version of a bilingual IRDAI document is the verbatim source for requirement text.
 - Requirement text is stored verbatim and never altered
 - Every insert, update and delete writes an audit log entry (via database triggers)
@@ -537,7 +550,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   - admins: /api/admin/** (users, service accounts, API keys)
   - service: POST /api/suggestion-runs, GET /api/training-examples(/not-applicable), and of the browse API only the
     five lists it matches against (GET /api/products, /requirements, /artifacts, /mappings, /applicability) plus GET
-    /api/suggestion-runs(/{id}); never details, histories, reports or any write
+    /api/suggestion-runs(/{id}) and GET /api/documents/{id}/pages (to propose import sections); never details,
+    histories, reports or any write
   - any other /api path: denied (401 anonymous, 403 logged in). The services still check roles for writes, and the
     V3/V5/V8 triggers refuse what a role must never do.
 - Trying the API by hand (Git Bash; PowerShell 5.1 strips the quotes inside JSON arguments to curl.exe). curl treats
@@ -630,6 +644,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   (dashboard, /ai-runs)
 - Mapping accuracy: GET /api/ai-metrics and the AI runs page's audit precision and miss rate (first look, from 10
   decisions)
+- Real data b3: GET /api/documents/{id}/pages, the section splitter and regbridge-ai propose-sections (dry run),
+  VerbatimCheck preferring the item's page; docs/real-data/sources.md (links and SHA-256 only)
 - Real data b1 + b2: document text per page (V11), page images, the verbatim check with sign-offs (V12), corrections
   from OCR (V13); the import UI shows each section's check (badge, page image link, note, sign-off), the document's
   extraction, and asks the confirming reviewer for a reason per section the check could not confirm

@@ -2,13 +2,19 @@ package com.regbridge.core.imports;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.regbridge.core.common.db.PagedQueries;
+import com.regbridge.core.common.web.SortOptions;
 import jakarta.persistence.EntityManager;
 import org.hibernate.query.NativeQuery;
 import org.hibernate.type.StandardBasicTypes;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.JsonNode;
@@ -66,6 +72,45 @@ public class DatabaseDocumentStore implements DocumentStore {
 					statement.setString(3, page.source().name());
 					statement.setString(4, page.text());
 				});
+	}
+
+	@Override
+	public boolean exists(UUID id) {
+		return !entityManager.createNativeQuery("select 1 from source_document where id = :id")
+				.setParameter("id", id).getResultList().isEmpty();
+	}
+
+	@Override
+	public Page<DocumentPageItem> pages(UUID id, Integer from, Integer to, SortOptions.Resolved sort,
+			Pageable pageable) {
+		Map<String, Object> parameters = new HashMap<>();
+		parameters.put("id", id);
+		StringBuilder where = new StringBuilder("where p.document_id = :id\n");
+		if (from != null) {
+			where.append("and p.page_number >= :from\n");
+			parameters.put("from", from);
+		}
+		if (to != null) {
+			where.append("and p.page_number <= :to\n");
+			parameters.put("to", to);
+		}
+		NativeQuery<?> query = entityManager.createNativeQuery(
+				"select p.page_number, p.text_source, p.content, d.is_synthetic from document_page p\n"
+						+ "join source_document d on d.id = p.document_id\n" + where + sort.orderBy())
+				.unwrap(NativeQuery.class)
+				.addScalar("page_number", StandardBasicTypes.INTEGER)
+				.addScalar("text_source", StandardBasicTypes.STRING)
+				.addScalar("content", StandardBasicTypes.STRING)
+				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN);
+		parameters.forEach(query::setParameter);
+		List<DocumentPageItem> content = query.setFirstResult((int) pageable.getOffset())
+				.setMaxResults(pageable.getPageSize())
+				.getResultList().stream().map(row -> (Object[]) row)
+				.map(r -> new DocumentPageItem((Integer) r[0], DocumentText.Source.valueOf((String) r[1]), (String) r[2],
+						(Boolean) r[3]))
+				.toList();
+		return PagedQueries.page(content, pageable,
+				() -> PagedQueries.nativeCount(entityManager, "select count(*) from document_page p " + where, parameters));
 	}
 
 	@Override

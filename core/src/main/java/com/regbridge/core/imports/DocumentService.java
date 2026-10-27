@@ -8,15 +8,20 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.common.db.TransactionSettings;
 import com.regbridge.core.common.web.InvalidInputException;
+import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
+import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import com.regbridge.core.user.ReviewerAccess;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -108,6 +113,26 @@ public class DocumentService {
 	@Transactional(readOnly = true)
 	public DocumentStore.Content content(UUID id) {
 		return store.content(id).orElseThrow(() -> new ResourceNotFoundException("document", id));
+	}
+
+	/** Page text: the only sort key is pageNumber (also the default; the page number is unique within a document). */
+	static final SortOptions PAGES_SORT = SortOptions.of("p.page_number",
+			List.of(SortOptions.key("pageNumber", "p.page_number")), Sort.by("pageNumber"));
+
+	/**
+	 * A document's extracted pages, optionally from..to (inclusive): 404 for an unknown document, 400 for a range that
+	 * ends before it starts; empty for a document whose text was never extracted. 2 or 3 statements.
+	 */
+	@Transactional(readOnly = true)
+	public PageResponse<DocumentPageItem> pages(UUID id, Integer from, Integer to, Pageable pageable) {
+		if (from != null && to != null && to < from) {
+			throw new InvalidInputException("'to' (%d) is before 'from' (%d).".formatted(to, from));
+		}
+		SortOptions.Resolved sort = PAGES_SORT.resolve(pageable.getSort());
+		if (!store.exists(id)) {
+			throw new ResourceNotFoundException("document", id);
+		}
+		return PageResponse.of(store.pages(id, from, to, sort, pageable), sort.applied());
 	}
 
 	/** One page of a stored PDF as a PNG (PageImages): 404 unknown document or page, 422 when it can't be shown. */

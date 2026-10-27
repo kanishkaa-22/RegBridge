@@ -1740,6 +1740,96 @@
         "tags" : [ "document-controller" ]
       }
     },
+    "/api/documents/{id}/pages" : {
+      "get" : {
+        "description" : "**Allowed callers:** viewer, reviewer, admin, service.",
+        "operationId" : "documentPages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 20,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDocumentPageItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        }, {
+          "apiKey" : [ ]
+        } ],
+        "tags" : [ "document-controller" ]
+      }
+    },
     "/api/documents/{id}/pages/{page}/image" : {
       "get" : {
         "description" : "**Allowed callers:** viewer, reviewer, admin.",
@@ -4443,6 +4533,26 @@
         },
         "required" : [ "id", "name" ]
       },
+      "DocumentPageItem" : {
+        "type" : "object",
+        "properties" : {
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
+          "textSource" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "text_layer", "ocr_layer", "none", null ]
+          }
+        },
+        "required" : [ "pageNumber", "synthetic", "text", "textSource" ]
+      },
       "DocumentRef" : {
         "type" : "object",
         "properties" : {
@@ -5763,6 +5873,43 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CoverageCell"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "sort", "totalItems", "totalPages" ]
+      },
+      "PageResponseDocumentPageItem" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentPageItem"
             }
           },
           "page" : {

@@ -107,8 +107,17 @@ public final class VerbatimCheck {
 		return new Document(pages);
 	}
 
-	/** Checks one item's text against a prepared document. */
+	/** Checks one item's text against a prepared document (no page given: the first occurrence counts). */
 	public static Result check(Document document, String itemText) {
+		return check(document, itemText, null);
+	}
+
+	/**
+	 * Checks one item's text against a prepared document. A text that occurs more than once (a bilingual circular can
+	 * repeat a paragraph in two sections) is taken where it starts on the given page, if it does there, else at its
+	 * first occurrence; the note names the other pages it is on.
+	 */
+	public static Result check(Document document, String itemText, Integer page) {
 		if (!document.hasText()) {
 			return new Result(Status.not_checked, null, null, false,
 					"The document has no extracted text to compare with: compare the item with the page by eye.");
@@ -119,14 +128,24 @@ public final class VerbatimCheck {
 			String haystack = hyphensJoined ? document.joined : document.hyphensKept;
 			List<Integer> starts = hyphensJoined ? document.starts : document.keptStarts;
 			for (String needle : hyphensJoined ? List.of(joined) : List.of(kept, joined)) {
-				int at = haystack.indexOf(needle);
-				if (needle.isEmpty() || at < 0) {
+				if (needle.isEmpty() || haystack.indexOf(needle) < 0) {
 					continue;
 				}
-				int from = document.pageIndexAt(starts, at);
-				int to = document.pageIndexAt(starts, at + needle.length() - 1);
+				List<Integer> occurrences = new ArrayList<>();
+				for (int at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + 1)) {
+					occurrences.add(at);
+				}
+				int chosen = occurrences.stream()
+						.filter(at -> document.pageNumbers.get(document.pageIndexAt(starts, at)).equals(page))
+						.findFirst().orElse(occurrences.getFirst());
+				int from = document.pageIndexAt(starts, chosen);
+				int to = document.pageIndexAt(starts, chosen + needle.length() - 1);
+				List<Integer> elsewhere = occurrences.stream().filter(at -> at != chosen)
+						.map(at -> document.pageNumbers.get(document.pageIndexAt(starts, at))).distinct().toList();
 				return new Result(Status.found, document.pageNumbers.get(from), document.pageNumbers.get(to),
-						document.ocr.subList(from, to + 1).contains(true), null);
+						document.ocr.subList(from, to + 1).contains(true), elsewhere.isEmpty() ? null
+								: "The same text is also on page" + (elsewhere.size() == 1 ? " " : "s ")
+										+ String.join(", ", elsewhere.stream().map(String::valueOf).toList()) + ".");
 			}
 		}
 		return closest(document, joined);

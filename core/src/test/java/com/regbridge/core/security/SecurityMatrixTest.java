@@ -124,6 +124,7 @@ class SecurityMatrixTest {
 			entry("POST /api/documents", REVIEWERS),
 			entry("GET /api/documents/{id}", PEOPLE),
 			entry("GET /api/documents/{id}/content", PEOPLE),
+			entry("GET /api/documents/{id}/pages", PEOPLE_AND_SERVICE),
 			entry("GET /api/documents/{id}/pages/{page}/image", PEOPLE),
 			entry("GET /api/imports", PEOPLE),
 			entry("GET /api/imports/{id}", PEOPLE),

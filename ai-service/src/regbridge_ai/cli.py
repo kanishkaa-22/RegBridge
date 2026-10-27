@@ -1,5 +1,5 @@
 """regbridge-ai: suggest mappings (dry run or submit), explain one pair, train and evaluate model versions, list
-them, download the embedding model."""
+them, propose a regulation document's sections, download the embedding model."""
 import argparse
 import json
 import sys
@@ -19,6 +19,7 @@ from regbridge_ai.rank.features import FeatureBuilder
 from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
+from regbridge_ai.sections import split as split_sections
 from regbridge_ai import simulate as simulation
 from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
@@ -56,6 +57,12 @@ def main(argv: list[str] | None = None) -> int:
                    help="fixed+conflict: anchored training + audit sample + conflict rule on cold-start relevance "
                         "(default, as in production); fixed: without that conflict rule; first: the original design")
     m.add_argument("--out", default="simulation-output", help="folder for simulation.md and simulation.csv")
+    p = sub.add_parser("propose-sections", help="proposed sections of a stored regulation document (dry run: printed, "
+                                            "nothing submitted)")
+    p.add_argument("document_id")
+    p.add_argument("--from-page", type=int, help="first page to read (e.g. where the English version's chapters start)")
+    p.add_argument("--to-page", type=int, help="last page to read")
+    p.add_argument("--json", action="store_true", help="print the proposals as JSON")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
     try:
@@ -79,6 +86,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         with BackendClient(settings.backend_url, settings.api_key.get_secret_value(), settings.http_timeout) as client:
             check_environment(settings, client.environment())
+            if args.command == "propose-sections":
+                return _propose_sections(client, args)
             catalog = load_catalog(client, settings.today or today_in_india())
             embedder = _embedder(settings)
             model = registry.champion() or cold_start_model(embedder.name, settings.cold_start_threshold)
@@ -119,6 +128,30 @@ def main(argv: list[str] | None = None) -> int:
     except (DataKindMismatch, MixedDataKindError, EnvironmentMismatch) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 3
+
+
+def _propose_sections(client: BackendClient, args) -> int:
+    """The splitter's proposals for a document, printed for a reviewer (b4 will submit them as an import batch)."""
+    pages = [{"page": page["pageNumber"], "text": page["text"] or ""}
+             for page in client.document_pages(args.document_id, args.from_page, args.to_page)
+             if page.get("textSource") != "none"]
+    if not pages:
+        print("The document has no extracted text in that range (not extracted, or no pages there).", file=sys.stderr)
+        return 1
+    proposals, notes = split_sections(pages)
+    if args.json:
+        print(json.dumps({"proposals": [proposal.__dict__ for proposal in proposals], "notes": notes},
+                         indent=2, ensure_ascii=False))
+        return 0
+    print(f"{len(proposals)} proposed sections from pages {pages[0]['page']}-{pages[-1]['page']} (dry run: nothing "
+          "submitted)")
+    for proposal in proposals:
+        print(f"{proposal.section:<16} p{proposal.page:<4} {proposal.text[:90]}")
+        for note in proposal.notes:
+            print(f"{'':<22}note: {note}")
+    for note in notes:
+        print(f"note: {note}")
+    return 0
 
 
 def load_catalog(client: BackendClient, today) -> Catalog:

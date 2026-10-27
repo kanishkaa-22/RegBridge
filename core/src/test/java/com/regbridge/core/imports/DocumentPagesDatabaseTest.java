@@ -8,8 +8,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.regbridge.core.imports.DocumentTextTest.TestPage;
+import com.regbridge.core.testsupport.StatementCounter;
 import com.regbridge.core.testsupport.OwnerSql;
 import com.regbridge.core.testsupport.WithPostgres;
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +41,9 @@ class DocumentPagesDatabaseTest {
 	/** Safety nets run as the schema owner: they test the trigger or constraint, not a permission. */
 	@Autowired
 	private OwnerSql owner;
+
+	@Autowired
+	private EntityManagerFactory entityManagerFactory;
 
 	private UUID reviewerA;
 
@@ -114,6 +119,39 @@ class DocumentPagesDatabaseTest {
 		owner.update("delete from source_document where id = ?", item.id());
 		assertThat(jdbc.queryForObject("select count(*) from document_page where document_id = ?", Long.class, item.id()))
 				.isZero();
+	}
+
+	@Test
+	void pagesAreListedInOrderWithinARangeAndCostAFixedNumberOfStatements() {
+		DocumentItem item = upload(DocumentTextTest.pdf(new TestPage(false, "One " + UUID.randomUUID()),
+				new TestPage(true, "Two"), new TestPage(false), new TestPage(false, "Four")));
+
+		var all = documents.pages(item.id(), null, null, org.springframework.data.domain.PageRequest.of(0, 20));
+		assertThat(all.items()).extracting(DocumentPageItem::pageNumber).containsExactly(1, 2, 3, 4);
+		assertThat(all.items()).extracting(DocumentPageItem::textSource).containsExactly(DocumentText.Source.text_layer,
+				DocumentText.Source.ocr_layer, DocumentText.Source.none, DocumentText.Source.text_layer);
+		assertThat(all.items().get(1).text()).isEqualTo("Two");
+		assertThat(all.items()).allMatch(DocumentPageItem::synthetic);
+		assertThat(all.sort()).containsExactly("pageNumber,asc", "id,asc");   // the id tiebreaker, as on every list
+
+		var range = documents.pages(item.id(), 2, 3, org.springframework.data.domain.PageRequest.of(0, 1));
+		assertThat(range.items()).extracting(DocumentPageItem::pageNumber).containsExactly(2);
+		assertThat(range.totalItems()).isEqualTo(2);
+
+		StatementCounter counter = new StatementCounter(entityManagerFactory);
+		assertThat(counter.count(() -> documents.pages(item.id(), null, null,
+				org.springframework.data.domain.PageRequest.of(0, 20))).statements()).isEqualTo(2);
+		assertThat(counter.count(() -> documents.pages(item.id(), 1, 4,
+				org.springframework.data.domain.PageRequest.of(0, 2))).statements()).isEqualTo(3);
+	}
+
+	@Test
+	void anUnknownDocumentIs404AndARangeThatEndsBeforeItStartsIs400() {
+		assertThatThrownBy(() -> documents.pages(UUID.randomUUID(), null, null,
+				org.springframework.data.domain.PageRequest.of(0, 20)))
+				.isInstanceOf(com.regbridge.core.common.web.ResourceNotFoundException.class);
+		assertThatThrownBy(() -> documents.pages(UUID.randomUUID(), 5, 2, org.springframework.data.domain.PageRequest.of(0, 20)))
+				.isInstanceOf(com.regbridge.core.common.web.InvalidInputException.class).hasMessageContaining("before 'from'");
 	}
 
 	private DocumentItem upload(byte[] pdf) {

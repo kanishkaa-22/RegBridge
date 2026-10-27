@@ -550,6 +550,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description **Allowed callers:** viewer, reviewer, admin, service. */
+        get: operations["documentPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}/pages/{page}/image": {
         parameters: {
             query?: never;
@@ -1389,6 +1406,14 @@ export interface components {
             id: string;
             name: string | null;
         };
+        DocumentPageItem: {
+            /** Format: int32 */
+            pageNumber: number;
+            synthetic: boolean;
+            text: string | null;
+            /** @enum {string|null} */
+            textSource: "text_layer" | "ocr_layer" | "none" | null;
+        };
         DocumentRef: {
             contentType: string | null;
             fileName: string | null;
@@ -1838,6 +1863,19 @@ export interface components {
         PageResponseCoverageCell: {
             hasNext: boolean;
             items: components["schemas"]["CoverageCell"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            sort: string[];
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseDocumentPageItem: {
+            hasNext: boolean;
+            items: components["schemas"]["DocumentPageItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3557,6 +3595,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Problem Details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    documentPages: {
+        parameters: {
+            query?: {
+                from?: number;
+                to?: number;
+                /** @description Zero-based page index (0..N) */
+                page?: number;
+                /** @description The size of the page to be returned */
+                size?: number;
+                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+                sort?: string[];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseDocumentPageItem"];
                 };
             };
             /** @description Problem Details */

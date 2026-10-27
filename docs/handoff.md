@@ -23,7 +23,22 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (b); b1 (text extraction, page images) and b2 (verbatim check) done, b3 next
+## Now: real data, phase (b); b1-b3 done (b3: section splitting), phase (c) plan next, then b4
+- 2026-10-27: product decided: ICICI Lombard Elevate (retail health, indemnity), UIN ICIHLIP27057V062627, policy
+  wording (111 pages), CIS (16), prospectus (70); none encrypted (extraction allowed; checked); hashes match
+  sources.txt; the Care files moved to unused. The circular's download link is on irdai.gov.in (confirmed).
+  docs/real-data/sources.md has the links and hashes. Second reviewer named "reviewer2, reviewer2@example.com" (an
+  example.com address: probably a placeholder; the user creates accounts).
+- b3 done: GET /api/documents/{id}/pages (people + service), ai-service sections.py + propose-sections (dry run),
+  VerbatimCheck prefers the item's page for repeated text (found on the circular: Para 22 appears in Section 1 too).
+  Tuned on the circular in scratch only: Section 2 (pages 138-151) gives 96 proposals, 96 found on their page. Section 1
+  (Parts A-C) not proposed: its numbering repeats; a decision for the user.
+- UI tests on a busy machine: the full suite timed out in 21-28 tests in 2 of 3 runs (Vitest ran 17 files at once on
+  this 18-thread machine, each with its own jsdom, beside a busy Chrome). maxWorkers 4 in vite.config.ts: 3 of 3 runs
+  passed in 57-88 s (faster than before), the slowest test 5.4 s. Typed inputs now go in one event in five test files
+  (src/test/fill.ts).
+
+## Before: real data, phase (b); b1 (text extraction, page images) and b2 (verbatim check) done, b3 next
 - Phase (a) done by the user (2026-10-25): real instance with the REAL badge, switch links both ways, demo
   credentials refused there, the real admin, the AI service key in .env.real.
 - Sources (D:\Desktop\RegBridge-real-sources, never in Git): the master circular is now a 1.9 MB text-based copy

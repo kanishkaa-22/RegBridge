@@ -149,7 +149,8 @@ public class ImportService {
 			boolean corrected = item.action() != ImportItemAction.retire && item.position() <= requested.size()
 					&& Boolean.TRUE.equals(requested.get(item.position() - 1).correctedFromOcr());
 			queries.insertItem(batchId, item,
-					item.action() == ImportItemAction.retire ? null : VerbatimCheck.check(text, item.verbatimText()),
+					item.action() == ImportItemAction.retire ? null
+							: VerbatimCheck.check(text, item.verbatimText(), item.page()),
 					"application/pdf".equals(document.contentType()), corrected ? maker.getId() : null,
 					document.synthetic());
 		}
