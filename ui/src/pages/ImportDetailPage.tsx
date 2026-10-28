@@ -16,6 +16,7 @@ import { importDetailExample } from "../help/pageGuides";
 import { WordDiff } from "../impact/WordDiff";
 import { IMPORT_STATUS_COLOR } from "./ImportsPage";
 import { extractionText, needsSignOff, pageImageUrl, VERBATIM_COLOR, verbatimLabel } from "../imports/verbatim";
+import { ContextBlock } from "../components/ContextBlock";
 
 type Batch = components["schemas"]["ImportBatchDetail"];
 type Verdict = "confirm" | "reject" | "cancel";
@@ -167,6 +168,7 @@ export function ImportDetailPage() {
                   </Term>
                 </Table.Td>
                 <Table.Td maw={640}>
+                  <ContextBlock context={item.context} page="importDetail" />
                   {item.action === "changed" && item.diff.length > 0
                     ? <WordDiff diff={item.diff} />
                     : <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{item.verbatimText}</Text>}

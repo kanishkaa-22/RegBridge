@@ -88,7 +88,8 @@ describe("imports", () => {
     const note = "line-end hyphen kept in \"com-municated\": check against the page";
     const variant: Batch = { ...pending, origin: "ai_suggested",
       createdBy: { id: "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc", name: "Synthetic AI service" },
-      items: pending.items.map((item, index) => (index === 0 ? { ...item, origin: "ai_suggested", makerNote: note }
+      items: pending.items.map((item, index) => (index === 0 ? { ...item, origin: "ai_suggested", makerNote: note,
+        context: [{ kind: "lead_in" as const, label: "Regulation 14", text: "The insurer shall, in every claim:" }] }
         : { ...item, origin: "ai_suggested" })) };
     server.use(http.get("/api/imports/:id", () => HttpResponse.json(variant)));
     renderApp(`/imports/${pending.id}`);
@@ -97,6 +98,8 @@ describe("imports", () => {
     const table = await screen.findByRole("table", { name: "Sections in this import" });
     expect(within(table).getByText(`: ${note}`, { exact: false })).toBeInTheDocument();
     expect(within(table).getByText("Note from Synthetic AI service")).toBeInTheDocument();
+    expect(within(table).getByText("Context (not part of the requirement's text)")).toBeInTheDocument();
+    expect(within(table).getByText("Regulation 14 lead-in:")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).not.toHaveAttribute("aria-disabled");
     const cancel = screen.getByRole("button", { name: "Cancel import" });
     expect(cancel).toHaveAttribute("aria-disabled", "true");
@@ -230,7 +233,7 @@ describe("a new import", () => {
     await waitFor(() => expect(created).toEqual({
       documentId: uploaded.id, regulationId: regulation.id, newRegulation: null,
       items: [{ section: "Regulation 14(6)", verbatimText: "  The insurer shall inform the claimant.", page: null, new: null,
-        matchRequirementId: null, correctedFromOcr: null, makerNote: null }],
+        matchRequirementId: null, correctedFromOcr: null, makerNote: null, context: [] }],
       retireSections: ["Regulation 9(1)"],
     }));
     expect(await screen.findByRole("table", { name: "Sections in this import" })).toBeInTheDocument();

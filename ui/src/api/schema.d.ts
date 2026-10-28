@@ -1284,6 +1284,12 @@ export interface components {
             /** Format: int64 */
             supersededRequirementsWithItems: number;
         };
+        ContextPiece: {
+            /** @enum {string|null} */
+            kind: "chapter" | "heading" | "refers_to" | "lead_in" | null;
+            label: string | null;
+            text: string | null;
+        };
         CoverageCell: {
             applicability: string | null;
             applicabilityDecision: components["schemas"]["ApplicabilityDecisionRef"] | null;
@@ -1346,6 +1352,7 @@ export interface components {
             retireSections: string[];
         };
         CreateImportRequestItem: {
+            context: components["schemas"]["ContextPiece"][];
             correctedFromOcr: boolean | null;
             makerNote: string | null;
             /** Format: uuid */
@@ -1556,6 +1563,7 @@ export interface components {
             /** @enum {string|null} */
             action: "new" | "changed" | "unchanged" | "retire" | null;
             confidence: number | null;
+            context: components["schemas"]["ContextPiece"][];
             correctedFromOcrBy: components["schemas"]["ImportBatchDetailPerson"] | null;
             /** Format: uuid */
             createdRequirementId: string | null;
@@ -1766,6 +1774,7 @@ export interface components {
             synthetic: boolean;
         };
         MappingQueueItemRequirementSummary: {
+            context: components["schemas"]["ContextPiece"][];
             current: boolean;
             /** Format: uuid */
             id: string;
@@ -2169,6 +2178,7 @@ export interface components {
             synthetic: boolean;
         };
         RequirementDetail: {
+            context: components["schemas"]["ContextPiece"][];
             current: boolean;
             /** Format: uuid */
             id: string;
@@ -2208,6 +2218,7 @@ export interface components {
             verbatimText: string | null;
         };
         RequirementListItem: {
+            context: components["schemas"]["ContextPiece"][];
             current: boolean;
             /** Format: uuid */
             id: string;
@@ -2408,6 +2419,7 @@ export interface components {
         };
         TrainingExampleRequirementRef: {
             citation: string | null;
+            context: components["schemas"]["ContextPiece"][];
             current: boolean;
             /** Format: uuid */
             familyId: string | null;

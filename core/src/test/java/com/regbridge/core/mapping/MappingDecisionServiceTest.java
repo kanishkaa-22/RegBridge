@@ -377,7 +377,7 @@ class MappingDecisionServiceTest {
 						new BigDecimal("0.930"),
 						mapping.getReviewer() == null ? null : mapping.getReviewer().getDisplayName(),
 						mapping.getReviewedAt(), mapping.getComment(),
-						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true,
+						"SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", null, true,
 						"SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet", true,
 						null, null, null, null, null, null, null, null, REQUIREMENT_ID, ARTIFACT_ID, null)));
 	}

@@ -2,6 +2,7 @@
   "id": "87f86f8d-d329-5507-b51e-403e6c048810",
   "section": "Regulation 11(3)",
   "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+  "context": [],
   "source": "SYN-IRA (Protection of Policyholders' Interests) Regulations, 2025 [FICTITIOUS]",
   "url": "https://regulator.example.invalid/regulations/2025/ppi-regulations.pdf#page=7",
   "retrievalDate": "2026-02-03T04:10:00Z",
@@ -77,6 +78,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -113,6 +115,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "context": [],
         "current": true
       },
       "artifact": {

@@ -2,18 +2,6 @@
   "minimumDecisions": 10,
   "perModelVersion": [
     {
-      "model": "regbridge-ranker",
-      "modelVersion": "0+cold.bge-small.f1",
-      "synthetic": true,
-      "auditApproved": 0,
-      "auditRejected": 0,
-      "auditPending": 1,
-      "reviewTime": {
-        "medianSeconds": null,
-        "timedDecisions": 0
-      }
-    },
-    {
       "model": "synthetic-mapper",
       "modelVersion": "0.1",
       "synthetic": true,

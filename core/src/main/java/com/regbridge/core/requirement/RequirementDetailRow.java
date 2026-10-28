@@ -8,6 +8,7 @@ public record RequirementDetailRow(
 		UUID id,
 		String section,
 		String verbatimText,
+		String context,
 		String source,
 		String url,
 		Instant retrievalDate,

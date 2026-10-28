@@ -455,7 +455,7 @@ class MappingControllerTest {
 		UUID created = UUID.fromString("0e2a1d6b-7c11-4c0e-9d55-3c0d6c2f9a10");
 		MappingQueueItem item = new MappingQueueItem(created, MappingStatus.pending, MappingOrigin.carried_forward, null,
 				null, null, null,
-				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", true),
+				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 11(3)", "text", List.of(), true),
 				new ArtifactSummary(ARTIFACT_ID, "SYN-ECP", ArtifactType.form, "ECP-W01", 2, "Wording"), true,
 				"Synthetic Reviewer A", USER, "New wording covered too.", MAPPING, null, List.of(), null);
 		when(carryForwardService.carryForward(MAPPING, USER, new CarryForwardRequest("New wording covered too.")))
@@ -487,7 +487,7 @@ class MappingControllerTest {
 		return new MappingQueueItem(MAPPING, MappingStatus.approved, MappingOrigin.ai_suggested,
 				new BigDecimal("0.930"), "Synthetic Reviewer A", Instant.parse("2026-09-27T10:15:02.123456Z"),
 				"CIS covers all listed items.",
-				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", true),
+				new RequirementSummary(REQUIREMENT_ID, "SYN-IRA/REG/2025/03", "Regulation 8(2)", "text", List.of(), true),
 				new ArtifactSummary(ARTIFACT_ID, "SYN-CVP", ArtifactType.form, "CVP-C01", 1, "Customer Information Sheet"), true,
 				"Synthetic AI service", AI_SERVICE, null, null, "CVP-C01 lists every item the CIS must show.",
 				List.of("number_mismatch: 15 days vs 14 days"),

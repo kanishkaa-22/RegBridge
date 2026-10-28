@@ -15,6 +15,7 @@ import { DecisionDialog, type Decision } from "../mapping/DecisionDialog";
 import { FlagBadges } from "../mapping/flags";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { queueExample } from "../help/pageGuides";
+import { ContextBlock } from "../components/ContextBlock";
 
 export const PAGE_SIZE = 20;
 
@@ -201,6 +202,7 @@ export function QueuePage() {
                     <Text size="xs" c="dimmed">
                       <Term page="queue" term="Citation line">{item.requirement?.regulationCitation}</Term>
                     </Text>
+                    <ContextBlock context={item.requirement?.context ?? []} page="queue" compact />
                     <Text size="sm">{excerpt(item.requirement?.verbatimText)}</Text>
                   </Table.Td>
                   <Table.Td>

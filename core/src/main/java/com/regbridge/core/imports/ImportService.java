@@ -21,6 +21,7 @@ import com.regbridge.core.mapping.CommentRequiredException;
 import com.regbridge.core.mapping.CommentTooLongException;
 import com.regbridge.core.mapping.SyntheticRealMixException;
 import com.regbridge.core.requirement.Regulation;
+import com.regbridge.core.requirement.ContextPiece;
 import com.regbridge.core.requirement.Regulator;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.NotAllowedToReviewException;
@@ -122,7 +123,9 @@ public class ImportService {
 		List<CreateImportRequest.Item> requested = request.items() == null ? List.of() : request.items();
 		List<DocumentText.Page> pages = queries.documentPages(document.id());
 		boolean ocrPages = pages.stream().anyMatch(page -> page.source() == DocumentText.Source.ocr_layer);
+		List<List<ContextPiece>> contexts = new ArrayList<>();
 		for (CreateImportRequest.Item item : requested) {
+			contexts.add(item == null ? List.of() : ContextPiece.valid(item.context(), item.section()));
 			if (item != null && item.makerNote() != null
 					&& (item.makerNote().isBlank() || item.makerNote().length() > MAX_MAKER_NOTE)) {
 				throw new InvalidInputException("Item '%s': 'makerNote' must have text and at most %d characters."
@@ -156,18 +159,19 @@ public class ImportService {
 				});
 		UUID batchId = queries.insertBatch(document.id(), regulation == null ? null : regulation.getId(), newRegulation,
 				regulator == null ? null : regulator.getId(), maker.getId(), aiSuggested, document.synthetic());
-		// 7. The verbatim check of every item that brings text, against the document's extracted pages; an item
-		//    corrected from OCR records its maker (request item k is classified at position k + 1)
+		// 7. The verbatim check of every item that brings text (and of its context pieces), against the document's
+		//    extracted pages; an item corrected from OCR records its maker (request item k is classified at position k + 1)
 		VerbatimCheck.Document text = VerbatimCheck.prepare(pages);
 		for (ImportClassifier.Classified item : items) {
 			CreateImportRequest.Item asked = item.action() != ImportItemAction.retire && item.position() <= requested.size()
 					? requested.get(item.position() - 1) : null;
 			boolean corrected = asked != null && Boolean.TRUE.equals(asked.correctedFromOcr());
+			List<ContextPiece> context = asked == null ? List.of() : contexts.get(item.position() - 1);
 			queries.insertItem(batchId, item,
 					item.action() == ImportItemAction.retire ? null
-							: VerbatimCheck.check(text, item.verbatimText(), item.page()),
+							: VerbatimCheck.check(text, item.verbatimText(), item.page(), context),
 					"application/pdf".equals(document.contentType()), corrected ? maker.getId() : null,
-					asked == null || asked.makerNote() == null ? null : asked.makerNote().strip(), aiSuggested,
+					asked == null || asked.makerNote() == null ? null : asked.makerNote().strip(), context, aiSuggested,
 					document.synthetic());
 		}
 		return reads.get(batchId);
@@ -252,7 +256,7 @@ public class ImportService {
 				UUID created = queries.insertRequirement(regulationId, snapshotId, item.section(), item.verbatimText(),
 						regulation.getTitle(), document.sourceUrl() + (item.page() == null ? "" : "#page=" + item.page()),
 						document.retrievedAt(), item.action() == ImportItemAction.changed ? item.matchedRequirementId() : null,
-						batchId, batch.isSynthetic());
+						batchId, item.context(), batch.isSynthetic());
 				queries.recordCreatedRequirement(item.id(), created);
 			}
 		}

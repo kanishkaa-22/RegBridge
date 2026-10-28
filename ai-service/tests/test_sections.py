@@ -80,16 +80,100 @@ def test_paragraphs_sub_paragraphs_and_roman_items_get_labels_and_context():
         page(3), page(4),
     ])
 
-    assert labels(proposals) == ["Para 8", "Para 8(i)", "Para 8(ii)", "Para 9", "Para 10.1", "Para 10.2"]
-    assert proposals[0].context == "Chapter III - Proposal for sale of policies"
-    assert proposals[0].text == "Matters to be included in proposal form Every proposal form shall contain provisions to capture:"
-    assert proposals[2].text == "nominations as per regulation 18;"
-    assert proposals[2].context.startswith("Chapter III - Proposal for sale of policies; Para 8: Matters to be included")
-    assert proposals[5].text == "Requirements shall be called for at one time. a. not piecemeal; b. in writing."
-    assert (proposals[4].page, proposals[5].page) == (2, 2)
-    assert "Para 10" not in labels(proposals), "a heading over its sub-paragraphs is context"
-    assert proposals[4].context.endswith("Para 10: Processing of the proposal:")
+    # Para 8 is a heading and a lead-in only, Para 10 a heading: both are context of their items, never sections
+    assert labels(proposals) == ["Para 8(i)", "Para 8(ii)", "Para 9", "Para 10.1", "Para 10.2"]
+    by_label = {proposal.section: proposal for proposal in proposals}
+    assert by_label["Para 8(ii)"].text == "nominations as per regulation 18;"
+    assert by_label["Para 8(ii)"].context == [
+        {"kind": "chapter", "label": "Chapter III", "text": "PROPOSAL FOR SALE OF POLICIES"},
+        {"kind": "heading", "label": "Para 8", "text": "Matters to be included in proposal form"},
+        {"kind": "lead_in", "label": "Para 8", "text": "Every proposal form shall contain provisions to capture:"}]
+    assert by_label["Para 10.2"].text == ("Requirements shall be called for at one time. a. not piecemeal; "
+                                          "b. in writing.")
+    assert (by_label["Para 10.1"].page, by_label["Para 10.2"].page) == (2, 2)
+    assert by_label["Para 10.1"].context[-1] == {"kind": "heading", "label": "Para 10",
+                                                 "text": "Processing of the proposal"}
     assert notes == []
+
+
+def test_a_heading_and_its_cross_reference_are_context_and_an_open_lead_in_belongs_to_the_items():
+    """Shaped like the circular's Para 3: inline heading with a cross-reference, its own duty, a lead-in, items."""
+    proposals, _ = split([
+        page(1, "3. Prospectus (refer Regulation 9 (c) of the Regulations)– A prospectus of insurance",
+             "product shall be legible. Minimum Information to be given at the time of sale:",
+             "3.1. scope of benefits.", "3.2. extent of insurance cover.",
+             "4. Life Verification Certification", "Insurers shall put in place biometric systems.",
+             "5. Training:", "Insurer shall provide periodical training."),
+        page(2), page(3),
+    ])
+    by_label = {proposal.section: proposal for proposal in proposals}
+    assert by_label["Para 3"].text == "A prospectus of insurance product shall be legible."
+    assert by_label["Para 3"].context == [
+        {"kind": "heading", "label": "Para 3", "text": "Prospectus"},
+        {"kind": "refers_to", "label": "Para 3", "text": "refer Regulation 9 (c) of the Regulations"}]
+    assert by_label["Para 3.2"].text == "extent of insurance cover."
+    assert by_label["Para 3.2"].context[-1] == {"kind": "lead_in", "label": "Para 3",
+                                                "text": "Minimum Information to be given at the time of sale:"}
+    assert by_label["Para 4"].text == "Insurers shall put in place biometric systems."
+    assert by_label["Para 4"].context == [{"kind": "heading", "label": "Para 4",
+                                           "text": "Life Verification Certification"}]
+    assert by_label["Para 5"].context == [{"kind": "heading", "label": "Para 5", "text": "Training"}]
+
+
+def test_a_closed_lead_in_stays_the_paragraphs_own_text_and_introduces_its_items():
+    proposals, _ = split([page(1, "5. Suitability requirements for Life insurance products",
+                               "5.1. Suitability assessment shall be done for savings products.",
+                               "i. 'Suitability information' is the information of a prospect.",
+                               "6.1. Every insurer shall ensure that:", "x"), page(2), page(3)])
+    by_label = {proposal.section: proposal for proposal in proposals}
+    assert by_label["Para 5.1"].text == "Suitability assessment shall be done for savings products."
+    assert [piece["text"] for piece in by_label["Para 5.1(i)"].context] == [
+        "Suitability requirements for Life insurance products",
+        "Suitability assessment shall be done for savings products."]
+
+
+def test_heading_patterns():
+    for text in ("Website", "Training:", "Prospectus (refer Regulation 9 (c) of the Regulations)",
+                 "General Principles governing issuance of life, General and Health insurance policies"):
+        assert sections.is_heading(text), text
+    for text in ("Every insurer shall ensure that:", "scope of benefits.", "Insurers shall endeavour to",
+                 "Orders of Judicial bodies are to be complied", "one two three four five six seven eight nine ten "
+                 "eleven twelve thirteen", "lowercase start"):
+        assert not sections.is_heading(text), text
+    for line, head in (("Fair treatment to customers: All prospects", "Fair treatment to customers"),
+                       ("Prospectus (refer Regulation 9 (c))– A prospectus", "Prospectus (refer Regulation 9 (c))"),
+                       ("Mis-selling : Insurers or distribution channels", "Mis-selling")):
+        assert sections.INLINE_HEADING.match(line).group("head") == head, line
+    for line in ("Mis-selling Insurers or channels", "Every insurer shall ensure that: all", "x"):
+        assert not sections.INLINE_HEADING.match(line), line
+    for text in ("Insurers shall do it", "it may be", "are to be paid", "shall endeavor to"):
+        assert sections.MODAL.search(text), text
+    for text in ("Shallow waters", "Benefit Illustration for Life insurance products", "Maybe",
+                 "Matters to be included in proposal form"):
+        assert not sections.MODAL.search(text), text
+
+
+def test_cross_references_lead_ins_and_numbering():
+    assert sections.split_reference("Prospectus (refer Regulation 9 (c) of the Regulations)") == (
+        "Prospectus", "refer Regulation 9 (c) of the Regulations")
+    assert sections.split_reference("Matters to be stated in policies [refer regulation 11(b)]") == (
+        "Matters to be stated in policies", "refer regulation 11(b)")
+    assert sections.split_reference("Training:") == ("Training", None)
+    for text in ("(refer Regulation 9", "[ refers to 11(b)]", "(Referring to the Act)"):
+        assert sections.REFERENCE_START.search(text), text
+    for text in ("(reference number)", "refer to it", "(c) of the Regulations"):
+        assert not sections.REFERENCE_START.search(text), text
+    assert sections.split_lead_in("It shall be legible. Minimum Information:") == (
+        "Minimum Information:", "It shall be legible.")
+    assert sections.split_lead_in("Insurers shall endeavour to") == ("Insurers shall endeavour to", "")
+    assert sections.split_lead_in("It shall be done. It is final.") == ("It is final.",
+                                                                        "It shall be done. It is final.")
+    assert sections.SENTENCE_BREAK.split("One. Two; Three") == ["One.", "Two;", "Three"]
+    assert sections.SENTENCE_BREAK.split("i.e. this and 11.5 that") == ["i.e. this and 11.5 that"]
+    for run in ("3.1.", "CHAPTER III", "Chapter IX", "ii.", "(a)", "12. 12.1.", "(iv)"):
+        assert sections.NUMBERING.fullmatch(run), run
+    for run in ("Second duty.", "3.1. scope", "CHAPTER", "abc."):
+        assert not sections.NUMBERING.fullmatch(run), run
 
 
 def test_side_headings_are_context_and_never_text_of_the_paragraph_before():
@@ -102,9 +186,14 @@ def test_side_headings_are_context_and_never_text_of_the_paragraph_before():
     ])
     by_label = {proposal.section: proposal for proposal in proposals}
     assert by_label["Para 18"].text == "Insurers shall enable their IT systems to interact with the Digilocker."
-    assert by_label["Para 18"].context == "Use of Digilocker facility"
+    assert by_label["Para 18"].context == [{"kind": "heading", "label": "Heading",
+                                            "text": "Use of Digilocker facility"}]
     assert not any("Use of Digilocker facility" in proposal.text for proposal in proposals)
-    assert by_label["Para 19"].context == "Chapter V - Servicing of policyholders and settlement of claims; Servicing of Policyholders"
+    assert by_label["Para 19"].context == [
+        {"kind": "chapter", "label": "Chapter V", "text": "Servicing of Policyholders and Settlement of Claims"},
+        {"kind": "heading", "label": "Heading", "text": "Servicing of Policyholders"}]
+    assert sections.context_text(by_label["Para 19"].context) == (
+        "Chapter V: Servicing of Policyholders and Settlement of Claims; Servicing of Policyholders")
 
 
 def test_repeated_footers_are_dropped_across_a_page_break_and_line_end_hyphens_are_kept_and_noted():
@@ -146,7 +235,9 @@ def test_a_side_heading_over_a_heading_only_paragraph_stays_in_its_sub_paragraph
     proposals, _ = split([page(1, "CHAPTER VI", "Grievances", "Ombudsman Awards", "25. Awards",
                                "25.1. Awards shall be paid within 30 days.", "25.2. Interest shall be paid.")])
     assert labels(proposals) == ["Para 25.1", "Para 25.2"]
-    assert proposals[0].context == "Chapter VI - Grievances; Ombudsman Awards; Para 25: Awards"
+    assert proposals[0].context == [{"kind": "chapter", "label": "Chapter VI", "text": "Grievances"},
+                                    {"kind": "heading", "label": "Heading", "text": "Ombudsman Awards"},
+                                    {"kind": "heading", "label": "Para 25", "text": "Awards"}]
 
 
 # ---------------- text coverage ----------------
@@ -158,24 +249,25 @@ def test_coverage_is_complete_when_every_line_is_in_a_section_or_a_heading():
     proposals, _ = split(pages)
     covered = sections.coverage(pages, proposals)
     assert covered.leftovers == []
-    assert covered.in_sections + covered.in_context == covered.total
-    assert covered.in_context == sum(map(len, ("CHAPTERIII", "PROPOSAL", "Useofforms", "9.Matters:")))
+    assert covered.in_sections + covered.in_context + covered.labels == covered.total
+    assert covered.in_context == sum(map(len, ("PROPOSAL", "Useofforms", "Matters")))
+    assert covered.labels == sum(map(len, ("CHAPTERIII", "8.", "9.", ":", "i.", "ii.", "10.", "11.")))
     assert covered.devanagari == 2 * len(HINDI)
     assert covered.share == covered.in_sections / covered.total
     assert sections.Coverage(0, 0, 0, 0, []).share == 1.0
 
 
 def test_coverage_lists_dropped_text_as_passages_per_page():
-    pages = [page(1, "Section 2 Broad requirements to be complied with by the Insurers", "1. First duty.",
+    pages = [page(1, "Section 2: these duties apply to every insurer.", "1. First duty.",
                   "2. Second duty."),
              page(2, "3. Third duty."), page(3, "4. Fourth duty.")]
     proposals, _ = split(pages)
     dropped = [proposal for proposal in proposals if proposal.section != "Para 2"]     # as if the splitter lost it
     covered = sections.coverage(pages, dropped)
     assert [(leftover.page, leftover.text) for leftover in covered.leftovers] == [
-        (1, "Section 2 Broad requirements to be complied with by the Insurers"), (1, "2. Second duty.")]
-    left_out = len("Section2BroadrequirementstobecompliedwithbytheInsurers") + len("2.Secondduty.")
-    assert covered.in_sections == covered.total - left_out
+        (1, "Section 2: these duties apply to every insurer."), (1, "2. Second duty.")]
+    left_out = len("Section2:thesedutiesapplytoeveryinsurer.") + len("2.Secondduty.")
+    assert covered.in_sections == covered.total - left_out - len("1.3.4.")
 
     joined = sections.coverage([page(1, "1. First.", "Not numbered one.", "Not numbered two."), page(2), page(3)],
                                [sections.Proposal("Para 1", "First.", 1)])
@@ -206,12 +298,13 @@ def test_propose_sections_prints_the_proposals_of_the_requested_pages(capsys, mo
     out = capsys.readouterr().out
     assert "1 proposed sections from pages 7-7 (dry run: nothing submitted)" in out
     assert "Para 8" in out and "Insurers shall reply within 14 days." in out
-    assert "text coverage: 100.0% of the text" in out and "leftover passages (in no proposed section): 0" in out
+    assert "text coverage: 93.9% of the text (31 of 33 characters" in out and "2 numbering and punctuation" in out
+    assert "leftover passages (in no proposed section): 0" in out
 
     assert cli.main(["propose-sections", "doc-1", "--sample", "1", "--seed", "7"]) == 0
     out = capsys.readouterr().out
     assert "random sample of 1 proposals to check against the PDF (--sample 1 --seed 7):" in out
-    assert "Para 8 - page 7\n  Insurers shall reply within 14 days." in out
+    assert "Para 8 - page 7\n  TEXT     Insurers shall reply within 14 days." in out
 
 
 # ---------------- submitting (b4: the AI service as maker of an import batch) ----------------
@@ -224,7 +317,8 @@ def test_import_body_has_one_item_per_proposal_with_its_notes_and_exactly_one_ta
     assert body["documentId"] == "doc-1" and body["regulationId"] == "reg-1" and body["newRegulation"] is None
     assert body["retireSections"] == []
     assert body["items"][0] == {"section": "Para 1", "verbatimText": "First duty.", "page": 3,
-                                "matchRequirementId": None, "new": None, "correctedFromOcr": None, "makerNote": None}
+                                "matchRequirementId": None, "new": None, "correctedFromOcr": None, "makerNote": None,
+                                "context": []}
     assert body["items"][1]["makerNote"] == "line-end hyphen kept; second note"
     long_note = body["items"][2]["makerNote"]
     assert len(long_note) == sections.MAX_MAKER_NOTE and long_note.endswith("...")
@@ -268,7 +362,8 @@ def test_submit_creates_an_import_for_a_new_regulation_and_reports_it(capsys, mo
                               "correctedFromOcr": None,
                               "verbatimText": "Insurers shall reply within 14 days and the decision shall be "
                                               "com-municated.",
-                              "makerNote": 'line-end hyphen kept in "com-municated": check against the page'}]
+                              "makerNote": 'line-end hyphen kept in "com-municated": check against the page',
+                              "context": []}]
     out = capsys.readouterr().out
     assert "1 proposed sections from pages 7-7 (submitting them as an import for a reviewer)" in out
     assert ("import batch-1 created (pending, ai_suggested): 1 new, 0 changed, 0 unchanged; verbatim check: found 1. "

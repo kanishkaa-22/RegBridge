@@ -131,3 +131,32 @@ def test_other_data_kind_is_never_paired(seed):
                             dt.date(2026, 10, 17))
     _, _, suggestions = run(catalog, threshold=0.0)
     assert all(s.candidate.product.code != "SYN-CGL" for s in suggestions)
+
+
+def test_a_requirements_context_informs_scope_and_meaning_but_never_its_figures_or_quoted_sentence():
+    """Shaped like the circular's Para 4.2 (fictitious wording): the life-only scope is only in its heading."""
+    context = [{"kind": "heading", "label": "Para 4", "text": "Benefit Illustration for Life insurance products"},
+               {"kind": "lead_in", "label": "Para 4", "text": "Insurers shall give it within 30 days:"}]
+    requirement = {"id": "r1", "regulationId": "g1", "regulationCitation": "SYN/CIR/1", "section": "Para 4.2",
+                   "verbatimText": "Such benefit illustration shall form part of the policy document.",
+                   "current": True, "synthetic": True, "context": context}
+    product = {"id": "p1", "code": "SYN-HLT", "name": "[FICTITIOUS] Health", "lineOfBusiness": "health_indemnity",
+               "synthetic": True}
+    artifact = {"id": "a1", "productId": "p1", "productCode": "SYN-HLT", "type": "form", "code": "HLT-W01",
+                "version": 1, "title": "Policy wording",
+                "body": "The policy document includes the benefit illustration within 15 days.",
+                "attributes": {}, "effectiveDate": "2025-01-01", "expirationDate": None, "synthetic": True}
+    with_context = Catalog.build([requirement], [product], [artifact], [], [], dt.date(2026, 10, 28))
+    without = Catalog.build([{**requirement, "context": []}], [product], [artifact], [], [], dt.date(2026, 10, 28))
+
+    def candidate(catalog):
+        builder = FeatureBuilder(catalog, HashingEmbedder())
+        return builder.candidates(catalog.requirements[0], catalog.products[0], 10)[0]
+
+    scoped, plain = candidate(with_context), candidate(without)
+    assert with_context.requirements[0].context.startswith("Benefit Illustration for Life insurance products")
+    assert scoped.scope.flags and scoped.scope.flags[0].startswith("possible_scope: Para 4.2 applies to Life insurance")
+    assert plain.scope.flags == ()
+    assert scoped.quantities.conflicts == [] == plain.quantities.conflicts      # the lead-in's 30 days is not a figure
+    assert scoped.best_pair[0] == "Such benefit illustration shall form part of the policy document."
+    assert scoped.features["emb_max"] != plain.features["emb_max"]                 # its meaning includes the context

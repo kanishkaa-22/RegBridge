@@ -20,7 +20,7 @@ from regbridge_ai.rank.features import FeatureBuilder
 from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
-from regbridge_ai.sections import coverage as section_coverage, import_body, split as split_sections
+from regbridge_ai.sections import context_text, coverage as section_coverage, import_body, split as split_sections
 from regbridge_ai import simulate as simulation
 from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
@@ -219,7 +219,8 @@ def print_section_report(pages: list[dict], proposals: list, notes: list[str], c
         print(f"note: {note}")
     print(f"\ntext coverage: {covered.share:.1%} of the text ({covered.in_sections} of {covered.total} characters, "
           f"spaces, repeated headers and footers not counted) is inside a proposed section; "
-          f"{covered.in_context} characters are headings kept as context"
+          f"{covered.in_context} characters are context (headings, cross-references, lead-ins), {covered.labels} "
+          f"numbering and punctuation"
           + (f"; {covered.devanagari} characters of Devanagari lines not read" if covered.devanagari else ""))
     print(f"leftover passages (in no proposed section): {len(covered.leftovers)}")
     for leftover in covered.leftovers:
@@ -231,9 +232,10 @@ def print_section_report(pages: list[dict], proposals: list, notes: list[str], c
         print(f"\nrandom sample of {len(chosen)} proposals to check against the PDF (--sample {sample} --seed {seed}):")
         for index in chosen:
             proposal = proposals[index]
-            print(f"\n{proposal.section} - page {proposal.page}"
-                  + (f" - {proposal.context}" if proposal.context else ""))
-            print(f"  {proposal.text}")
+            print(f"\n{proposal.section} - page {proposal.page}")
+            for piece in proposal.context:
+                print(f"  context  {context_text([piece])}")
+            print(f"  TEXT     {proposal.text}")
 
 
 def load_catalog(client: BackendClient, today) -> Catalog:

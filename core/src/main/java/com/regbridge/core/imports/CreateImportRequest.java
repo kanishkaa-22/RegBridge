@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.regbridge.core.requirement.ContextPiece;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -34,18 +35,26 @@ public record CreateImportRequest(
 	 *                           service: correcting against the page image is a person's act
 	 * @param makerNote          optional: a note for the checker about this item (at most 2000 characters), e.g. the AI
 	 *                           service's "line-end hyphen kept in ...: check against the page"
+	 * @param context            optional: the words printed around the text that it needs to be understood (headings,
+	 *                           cross-references, lead-ins), each as printed; never part of verbatimText (V15). Checked
+	 *                           against the document like the text; stored on the requirement at confirmation
 	 */
 	@Schema(name = "CreateImportRequestItem")
 	public record Item(String section, String verbatimText, Integer page, UUID matchRequirementId,
-			@JsonProperty("new") Boolean forceNew, Boolean correctedFromOcr, String makerNote) {
+			@JsonProperty("new") Boolean forceNew, Boolean correctedFromOcr, String makerNote, List<ContextPiece> context) {
 
 		public Item(String section, String verbatimText, Integer page, UUID matchRequirementId, Boolean forceNew) {
-			this(section, verbatimText, page, matchRequirementId, forceNew, null, null);
+			this(section, verbatimText, page, matchRequirementId, forceNew, null, null, null);
 		}
 
 		public Item(String section, String verbatimText, Integer page, UUID matchRequirementId, Boolean forceNew,
 				Boolean correctedFromOcr) {
-			this(section, verbatimText, page, matchRequirementId, forceNew, correctedFromOcr, null);
+			this(section, verbatimText, page, matchRequirementId, forceNew, correctedFromOcr, null, null);
+		}
+
+		public Item(String section, String verbatimText, Integer page, UUID matchRequirementId, Boolean forceNew,
+				Boolean correctedFromOcr, String makerNote) {
+			this(section, verbatimText, page, matchRequirementId, forceNew, correctedFromOcr, makerNote, null);
 		}
 	}
 }

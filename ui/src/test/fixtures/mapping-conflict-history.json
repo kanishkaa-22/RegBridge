@@ -41,7 +41,7 @@
     {
       "auditId": 3418,
       "action": "INSERT",
-      "at": "2026-10-17T17:15:07.178603Z",
+      "at": "2026-10-28T11:03:01.273978Z",
       "actor": {
         "id": "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc",
         "name": "Synthetic AI service"

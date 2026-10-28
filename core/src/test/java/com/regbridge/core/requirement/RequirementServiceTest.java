@@ -106,7 +106,7 @@ class RequirementServiceTest {
 	void detailPassesTheVerbatimTextHistoryAndMappingsThroughUnchanged() {
 		UUID id = UUID.randomUUID();
 		UUID older = UUID.randomUUID();
-		RequirementDetailRow row = new RequirementDetailRow(id, "Regulation 11(3)", VERBATIM, "Source", "https://x.invalid",
+		RequirementDetailRow row = new RequirementDetailRow(id, "Regulation 11(3)", VERBATIM, null, "Source", "https://x.invalid",
 				Instant.EPOCH, true, older, true, UUID.randomUUID(), "SYN-IRA/REG/2025/03", "Regulations",
 				"regulations", "SYN-IRA", true);
 		List<RequirementDetail.Version> history = List.of(

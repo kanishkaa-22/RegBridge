@@ -1,5 +1,5 @@
 {
-  "id": "b22ce9af-f0a9-497c-9d67-e14acad4a4fd",
+  "id": "0f1bfc1a-fefa-4849-8df5-4ced1e00d56a",
   "status": "confirmed",
   "kind": "new_version",
   "origin": "manual",
@@ -10,7 +10,7 @@
   },
   "newRegulation": null,
   "document": {
-    "id": "94fdf52e-6590-4ee7-a074-25f533bcc300",
+    "id": "e4a23830-184b-4e25-a8d7-3500a0a9db69",
     "sha256": "da55b0dfbc9e289e6b6b2f4be199715ff06981dbab93d9378ed49beeacef4817",
     "fileName": "SYN-IRA-REG-2025-03-amendment-2026.txt",
     "contentType": "text/plain",
@@ -23,14 +23,14 @@
     "id": "17708d35-ebe2-5b24-afac-8dc575a1db47",
     "name": "Synthetic Reviewer A"
   },
-  "createdAt": "2026-10-27T17:21:03.940278Z",
+  "createdAt": "2026-10-28T10:58:31.208958Z",
   "reviewer": {
     "id": "62437ca3-149a-5837-bfa8-6b09250b5cd8",
     "name": "Synthetic Reviewer B"
   },
-  "reviewedAt": "2026-10-27T17:21:05.890556Z",
+  "reviewedAt": "2026-10-28T10:58:33.143114Z",
   "reviewComment": null,
-  "snapshotId": "bff5253d-7875-4fe7-98f7-f1b5dd4fd7b1",
+  "snapshotId": "f0fe5309-9174-44c4-a8b8-0aafa12a7dec",
   "counts": {
     "new": 1,
     "changed": 1,
@@ -40,7 +40,7 @@
   "newCoverageCells": 3,
   "items": [
     {
-      "id": "b6566729-d0f9-4363-8e3d-d373df9e691c",
+      "id": "25215626-980d-4b27-b98f-8fbe6ca89e0d",
       "position": 1,
       "section": "Regulation 14(5)",
       "action": "changed",
@@ -76,7 +76,7 @@
         "confirmedNotApplicable": 0,
         "pendingMappings": 1
       },
-      "createdRequirementId": "1281d44b-c253-4f50-9dc0-e0ba459013bc",
+      "createdRequirementId": "41359dea-d3d9-4458-9d64-6b17958595a7",
       "verbatim": {
         "status": "found",
         "pageTo": null,
@@ -85,10 +85,11 @@
         "signOff": null
       },
       "correctedFromOcrBy": null,
-      "makerNote": null
+      "makerNote": null,
+      "context": []
     },
     {
-      "id": "8bc979d8-301f-4f3f-98f5-5f13ced6a2c7",
+      "id": "21e22591-85c1-4ebd-b0a7-01dc1c1d68ca",
       "position": 2,
       "section": "Regulation 14(6)",
       "action": "new",
@@ -99,7 +100,7 @@
       "matchedRequirement": null,
       "diff": [],
       "impactPreview": null,
-      "createdRequirementId": "002e23ba-c0ac-412c-848f-5c99a3debcda",
+      "createdRequirementId": "907ac684-45df-46b2-b298-45ac54880396",
       "verbatim": {
         "status": "found",
         "pageTo": null,
@@ -108,7 +109,8 @@
         "signOff": null
       },
       "correctedFromOcrBy": null,
-      "makerNote": null
+      "makerNote": null,
+      "context": []
     }
   ],
   "notInBatch": [],

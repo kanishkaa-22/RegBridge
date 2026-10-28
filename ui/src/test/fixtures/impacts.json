@@ -7,7 +7,7 @@
       "progress": "pending",
       "urgency": "overdue",
       "changeDate": "2026-02-03",
-      "daysUntilChange": -258,
+      "daysUntilChange": -267,
       "regulation": {
         "id": "43c93915-b842-5a47-9e3d-bba5be953471",
         "citation": "SYN-IRA/REG/2025/03"
@@ -92,7 +92,7 @@
       "progress": "pending",
       "urgency": "overdue",
       "changeDate": "2026-02-03",
-      "daysUntilChange": -258,
+      "daysUntilChange": -267,
       "regulation": {
         "id": "43c93915-b842-5a47-9e3d-bba5be953471",
         "citation": "SYN-IRA/REG/2025/03"
@@ -177,7 +177,7 @@
       "progress": "none",
       "urgency": "overdue",
       "changeDate": "2026-02-03",
-      "daysUntilChange": -258,
+      "daysUntilChange": -267,
       "regulation": {
         "id": "43c93915-b842-5a47-9e3d-bba5be953471",
         "citation": "SYN-IRA/REG/2025/03"
@@ -262,7 +262,7 @@
       "progress": "approved",
       "urgency": "overdue",
       "changeDate": "2026-04-01",
-      "daysUntilChange": -201,
+      "daysUntilChange": -210,
       "regulation": {
         "id": "088757cf-ba79-547e-8377-52f2e3356bd5",
         "citation": "SYN-IRA/PFD/CIR/2025/41"
@@ -318,7 +318,7 @@
       "progress": "none",
       "urgency": "overdue",
       "changeDate": "2026-04-01",
-      "daysUntilChange": -201,
+      "daysUntilChange": -210,
       "regulation": {
         "id": "43c93915-b842-5a47-9e3d-bba5be953471",
         "citation": "SYN-IRA/REG/2025/03"
@@ -374,7 +374,7 @@
       "progress": "pending",
       "urgency": "overdue",
       "changeDate": "2026-04-01",
-      "daysUntilChange": -201,
+      "daysUntilChange": -210,
       "regulation": {
         "id": "43c93915-b842-5a47-9e3d-bba5be953471",
         "citation": "SYN-IRA/REG/2025/03"
@@ -430,7 +430,7 @@
       "progress": "none",
       "urgency": "due_soon",
       "changeDate": "2027-01-01",
-      "daysUntilChange": 74,
+      "daysUntilChange": 65,
       "regulation": {
         "id": "088757cf-ba79-547e-8377-52f2e3356bd5",
         "citation": "SYN-IRA/PFD/CIR/2025/41"

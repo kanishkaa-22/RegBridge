@@ -50,7 +50,7 @@ class TrainingExampleControllerTest {
 	private static final UUID FAMILY = UUID.fromString("b1f00000-0000-4000-8000-000000000001");
 	private static final String ATTRIBUTES = "{\"resolve_days\": 15}";
 	private static final RequirementRef REQ = new RequirementRef(REQUIREMENT, FAMILY, UUID.randomUUID(),
-			"SYN-IRA/REG/2025/03", "Regulation 11(3)", "The insurer shall resolve every grievance within fourteen days.", true);
+			"SYN-IRA/REG/2025/03", "Regulation 11(3)", "The insurer shall resolve every grievance within fourteen days.", List.of(), true);
 
 	@Autowired
 	private MockMvc mvc;

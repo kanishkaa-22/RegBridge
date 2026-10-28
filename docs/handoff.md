@@ -23,7 +23,28 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: lead-in context for list items (b5, plan proposed 2026-10-28, waiting for approval); then phase (c)
+## Now: b5 (requirement context) done; next: the user imports the circular (docs/real-data/import-circular.md), then phase (c)
+- b5 (approved 2026-10-28 with: headings are context, never section text; cross-references kept as "refers to"
+  pieces; Paras 8 and 15 context only; the whole context chain; context checked word for word): V15 import_item and
+  requirement context (labelled pieces, CHECK context_pieces_valid, fixed); import API context per item, verbatim-checked
+  (a piece not found = not_found with a note, needs a sign-off), copied to the requirement at confirmation; context on
+  the requirement list / detail, the mapping's requirement side and training examples; UI ContextBlock (requirement,
+  mapping and import detail; compact line in the queue and requirements list); splitter: heading rule (own line or up to
+  a colon / dash; at most 12 words, no verb of duty or being), cross-references out of headings, lead-ins (open ones
+  belong to the items), a paragraph a section only if it states a duty; side headings use the same heading test (fixed:
+  Para 15.2 ended with Para 16's side heading "General Principles governing issuance of life, General and Health
+  insurance policies"); coverage counts characters. Matcher: BM25 / glossary / scope on context + text, sentences
+  embedded with their context, figures and the quoted sentence from the text only; scope knows "insurance products /
+  business", "carrying on" and the line life (Paras 4 and 5 now flag possible_scope against a health product).
+- On the circular (scratch only, deleted): 94 sections, 250 context pieces, all found by the backend's VerbatimCheck on
+  the PDF; 76.7% of the characters in sections, 1,420 in context, 492 numbering and punctuation; leftovers: the
+  "Section 2" title and Chapter IX.
+- Checks: backend clean test 665; pytest 191; npm run check 204 (fixtures recaptured on a throwaway database with the
+  seed: requirement and mapping fixtures gain context; import fixtures from the E2E); E2E 6 of 6; screen check no CSP
+  violation, no page error; live on 8091: the demo amendment proposed by the AI with headings as context, confirmed in
+  Edge, the requirement page showing its context.
+
+## Before: lead-in context for list items (b5, plan proposed 2026-10-28)
 - 2026-10-28 (user): the 10 samples are exact against the PDF, but list items aren't self-contained (Para 3.3 is
   "extent of insurance cover."). Wanted: each list item's lead-in stored as context (shown in the UI, used by the
   AI matcher), never part of verbatim_text; a lead-in that states its own duty is also a section of its own.

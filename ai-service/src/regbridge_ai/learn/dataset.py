@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from regbridge_ai.catalog import Artifact, Catalog, Product, Requirement, parse_artifact
+from regbridge_ai.catalog import Artifact, Catalog, Product, Requirement, context_of, parse_artifact
 from regbridge_ai.rank.features import Candidate, FeatureBuilder
 from regbridge_ai.retrieve.embedder import Embedder
 
@@ -96,7 +96,8 @@ def build_dataset(examples: list[dict], not_applicable: list[dict], catalog: Cat
 
 def _requirement(e: dict) -> Requirement:
     r = e["requirement"]
-    return Requirement(r["id"], r["regulationId"], r["citation"], r["section"], r["verbatimText"], e["synthetic"])
+    return Requirement(r["id"], r["regulationId"], r["citation"], r["section"], r["verbatimText"], e["synthetic"],
+                       context_of(r.get("context")))
 
 
 def _artifact(e: dict) -> Artifact:

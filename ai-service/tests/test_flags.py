@@ -30,6 +30,9 @@ def test_exclusion_does_not_match(text):
     ("Every insurer issuing a motor insurance policy shall issue", "motor"),
     ("in respect of health insurance policies", "health"),
     ("applicable to all marine insurance policies", "marine"),
+    ("Benefit Illustration for Life insurance products", "Life"),
+    ("Every Insurer carrying on life insurance business shall provide", "life"),
+    ("for a health insurance product", "health"),
 ])
 def test_scope_matches(text, term):
     m = SCOPE.search(text)
@@ -40,6 +43,8 @@ def test_scope_matches(text, term):
     "Every insurer issuing a certificate of insurance",     # not "<line> insurance policy"
     "for the period of cover",
     "issuing a motor policy",                               # "insurance" is required for scope
+    "for life insurance companies",                         # not a policy, product or line of business
+    "carrying on insurance business",                       # no line named
 ])
 def test_scope_does_not_match(text):
     assert SCOPE.search(text) is None
@@ -100,6 +105,10 @@ def test_scope_and_exclusion_against_the_product_line():
     other_line = check_scope(motor_only, "Para 3.2", "SYN-CGL", "liability")
     assert other_line.flags == ("possible_scope: Para 3.2 applies to motor insurance policies; SYN-CGL is liability",)
     assert check_scope(motor_only, "Para 3.2", "SYN-CVP", "motor_commercial").fit == 1
+    life_only = "Benefit Illustration for Life insurance products Such benefit illustration shall form part of it."
+    assert check_scope(life_only, "Para 4.2", "SYN-HLT", "health_indemnity").flags == (
+        "possible_scope: Para 4.2 applies to Life insurance policies; SYN-HLT is health_indemnity",)
+    assert check_scope(life_only, "Para 4.2", "SYN-LIFE", "life_term").fit == 1
 
 
 def test_lines_and_flag_length():

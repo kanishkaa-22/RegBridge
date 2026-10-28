@@ -41,6 +41,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "context": [],
         "current": false
       },
       "artifact": {
@@ -77,6 +78,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "context": [],
         "current": true
       },
       "artifact": {

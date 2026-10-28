@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.regbridge.core.artifact.ArtifactType;
+import com.regbridge.core.requirement.ContextPiece;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -37,13 +38,14 @@ public record MappingQueueItem(
 		List<String> flags,
 		SuggestionRef suggestion) {
 
-	/** The requirement side; verbatimText is passed through unchanged. */
+	/** The requirement side; verbatimText is passed through unchanged, context is the words printed around it. */
 	@Schema(name = "MappingQueueItemRequirementSummary")
 	public record RequirementSummary(
 			UUID id,
 			String regulationCitation,
 			String section,
 			String verbatimText,
+			List<ContextPiece> context,
 			boolean current) {
 	}
 

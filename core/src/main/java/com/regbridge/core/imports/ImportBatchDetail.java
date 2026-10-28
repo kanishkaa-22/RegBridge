@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.regbridge.core.impact.WordDiff;
+import com.regbridge.core.requirement.ContextPiece;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -79,6 +80,8 @@ public record ImportBatchDetail(
 	 *                             when the text wasn't corrected from OCR
 	 * @param makerNote            the maker's note for the checker (e.g. the AI service's "line-end hyphen kept"); null
 	 *                             when there is none
+	 * @param context              the words printed around the text that it needs (headings, cross-references, lead-ins),
+	 *                             never part of verbatimText; empty when there are none
 	 */
 	@Schema(name = "ImportBatchDetailItem")
 	public record Item(
@@ -96,7 +99,8 @@ public record ImportBatchDetail(
 			UUID createdRequirementId,
 			Verbatim verbatim,
 			Person correctedFromOcrBy,
-			String makerNote) {
+			String makerNote,
+			List<ContextPiece> context) {
 	}
 
 	/**

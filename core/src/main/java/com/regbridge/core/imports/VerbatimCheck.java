@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import com.regbridge.core.requirement.ContextPiece;
+
 /**
  * Is an import item's text really in its document? Pure logic over the document's extracted pages (DocumentText).
  * <p>
@@ -110,6 +112,28 @@ public final class VerbatimCheck {
 	/** Checks one item's text against a prepared document (no page given: the first occurrence counts). */
 	public static Result check(Document document, String itemText) {
 		return check(document, itemText, null);
+	}
+
+	/**
+	 * Checks an item's text, then each piece of its context (V15), all against the same document: context is shown as
+	 * the regulator's words, so it must be printed there too. Text found but a piece not: not_found (the confirming
+	 * reviewer signs it off), with a note naming the piece; the page then stays the maker's (the note says where the
+	 * text is).
+	 */
+	public static Result check(Document document, String itemText, Integer page, List<ContextPiece> context) {
+		Result text = check(document, itemText, page);
+		if (text.status() != Status.found || context == null || context.isEmpty()) {
+			return text;
+		}
+		for (ContextPiece piece : context) {
+			Result result = check(document, piece.text(), text.pageFrom());
+			if (result.status() != Status.found) {
+				return new Result(Status.not_found, null, null, text.ocr() || result.ocr(),
+						"The section's text is on page %d, but its context piece %s (%s) is not: %s".formatted(
+								text.pageFrom(), piece.label(), piece.kind().name().replace('_', ' '), result.note()));
+			}
+		}
+		return text;
 	}
 
 	/**

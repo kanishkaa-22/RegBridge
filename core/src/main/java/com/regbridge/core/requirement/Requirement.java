@@ -11,6 +11,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * One obligation, stored word for word. The database forbids changing the text, so this
@@ -34,6 +36,11 @@ public class Requirement {
 
 	@Column(name = "verbatim_text", nullable = false)
 	private String verbatimText;
+
+	/** The words printed around the text that it needs (V15): jsonb, read with ContextPiece.parse; null for none. */
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "context")
+	private String context;
 
 	@Column(name = "source", nullable = false)
 	private String source;
@@ -64,6 +71,7 @@ public class Requirement {
 	public Regulation getRegulation() { return regulation; }
 	public String getSection() { return section; }
 	public String getVerbatimText() { return verbatimText; }
+	public String getContext() { return context; }
 	public String getSource() { return source; }
 	public String getUrl() { return url; }
 	public Instant getRetrievalDate() { return retrievalDate; }

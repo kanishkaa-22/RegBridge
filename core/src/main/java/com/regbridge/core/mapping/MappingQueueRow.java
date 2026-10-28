@@ -21,6 +21,7 @@ public record MappingQueueRow(
 		String regulationCitation,
 		String section,
 		String verbatimText,
+		String requirementContext,
 		boolean requirementCurrent,
 		String productCode,
 		ArtifactType artifactType,

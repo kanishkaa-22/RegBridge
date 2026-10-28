@@ -8,6 +8,7 @@ import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { requirementDetailExample } from "../help/pageGuides";
 import { WordDiff } from "../impact/WordDiff";
 import { FlagBadges } from "../mapping/flags";
+import { ContextBlock } from "../components/ContextBlock";
 
 const STATUS_COLOR: Record<string, string> = { pending: "yellow", approved: "green", rejected: "red" };
 
@@ -46,6 +47,7 @@ export function RequirementDetailPage() {
       </Text>
 
       <Card withBorder>
+        <ContextBlock context={requirement.context} page="requirementDetail" />
         <Text size="xs" c="dimmed" tt="uppercase">
           <Term page="requirementDetail" term="Verbatim text">Verbatim text</Term>
         </Text>

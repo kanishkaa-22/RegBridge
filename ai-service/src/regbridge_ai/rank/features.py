@@ -53,19 +53,27 @@ class FeatureBuilder:
         artifacts = list({a.id: a for a in [*catalog.artifacts, *extra_artifacts]}.values())
         self._art_text = {a.id: artifact_text(a) for a in artifacts}
         self._art_sentences = {k: sentences(t) for k, t in self._art_text.items()}
+        # the verbatim text alone (its sentences, its figures) and with its context (a list item's lead-in and
+        # headings: "Minimum Information to be given to customers at the time of sale: extent of insurance cover.")
         self._req_text = {r.id: strip_boilerplate(r.text) for r in requirements}
+        self._req_context = {r.id: strip_boilerplate(r.context) for r in requirements}
+        self._req_match = {k: f"{self._req_context[k]} {t}".strip() for k, t in self._req_text.items()}
         self._req_sentences = {k: sentences(t) for k, t in self._req_text.items()}
+        # each requirement sentence is embedded with its context before it; the rationale still quotes the sentence
+        self._req_embedded = {k: [f"{self._req_context[k]} {s}".strip() for s in ss]
+                              for k, ss in self._req_sentences.items()}
         everything = sorted({s for ss in self._art_sentences.values() for s in ss}
-                            | {s for ss in self._req_sentences.values() for s in ss})
+                            | {s for ss in self._req_embedded.values() for s in ss})
         vectors = embedder.embed(everything)
         self._vector = {s: vectors[i] for i, s in enumerate(everything)}
         self._art_index = {a.id: i for i, a in enumerate(artifacts)}
         self._bm25 = BM25([terms(self._art_text[a.id]) for a in artifacts])
-        self._req_terms = {k: terms(t) for k, t in self._req_text.items()}
+        self._req_terms = {k: terms(t) for k, t in self._req_match.items()}
         # stem -> the word as first written in the requirement (the rationale shows words, not stems)
-        self._surface = {k: _surface_forms(t) for k, t in self._req_text.items()}
+        self._surface = {k: _surface_forms(t) for k, t in self._req_match.items()}
         self._glossary = {**{k: glossary_terms(t) for k, t in self._art_text.items()},
-                          **{k: glossary_terms(t) for k, t in self._req_text.items()}}
+                          **{k: glossary_terms(t) for k, t in self._req_match.items()}}
+        # figures only from the verbatim text: a number in a heading or lead-in is not the requirement's
         self._qty: dict[str, list[Quantity]] = {**{k: quantities(t) for k, t in self._art_text.items()},
                                                 **{k: quantities(t) for k, t in self._req_text.items()}}
 
@@ -100,7 +108,8 @@ class FeatureBuilder:
     def _candidate(self, requirement: Requirement, product: Product, a: Artifact, bm25: float,
                    sim: tuple[float, float, tuple[str, str, float]]) -> Candidate:
         emb_max, emb_cover, best = sim
-        scope = check_scope(self._req_text[requirement.id], requirement.section, product.code, product.line_of_business)
+        scope = check_scope(self._req_match[requirement.id], requirement.section, product.code,
+                            product.line_of_business)
         qty = check_quantities(self._qty[requirement.id], self._qty[a.id])
         kind = a.kind if a.kind in KINDS else "form_other"
         features = {
@@ -121,7 +130,8 @@ class FeatureBuilder:
         rs, arts = self._req_sentences[req_id], self._art_sentences[art_id]
         if not rs or not arts:
             return 0.0, 0.0, ("", "", 0.0)
-        m = np.vstack([self._vector[s] for s in rs]) @ np.vstack([self._vector[s] for s in arts]).T
+        req_vectors = np.vstack([self._vector[s] for s in self._req_embedded[req_id]])
+        m = req_vectors @ np.vstack([self._vector[s] for s in arts]).T
         i, j = np.unravel_index(int(np.argmax(m)), m.shape)
         best = float(m[i, j])
         return best, float(m.max(axis=1).mean()), (rs[i], arts[j], round(best, 6))

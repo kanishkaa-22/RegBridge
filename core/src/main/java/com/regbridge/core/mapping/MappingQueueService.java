@@ -8,6 +8,7 @@ import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.mapping.MappingQueueItem.ArtifactSummary;
 import com.regbridge.core.mapping.MappingQueueItem.RequirementSummary;
+import com.regbridge.core.requirement.ContextPiece;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -94,6 +95,7 @@ public class MappingQueueService {
 						row.regulationCitation(),
 						row.section(),
 						row.verbatimText(),
+						ContextPiece.parse(row.requirementContext()),
 						row.requirementCurrent()),
 				new ArtifactSummary(
 						row.artifactId(),

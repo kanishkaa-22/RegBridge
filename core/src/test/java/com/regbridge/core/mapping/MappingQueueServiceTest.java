@@ -56,7 +56,7 @@ class MappingQueueServiceTest {
 		UUID id = UUID.randomUUID();
 		MappingQueueRow row = new MappingQueueRow(id, MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.870"), null, null, null,
-				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, true,
+				"SYN-IRA/REG/2025/03", "Regulation 14(2)", VERBATIM, null, true,
 				"SYN-CVP", ArtifactType.guideline, "CVP-G01", 1, "Motor Claims Survey and Settlement Guideline", true,
 				"Synthetic AI service", null, null, "CVP-G01 requires a surveyor within 72 hours.",
 				new String[] {"number_mismatch: 72 hours vs 3 days"}, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID, null);
@@ -99,7 +99,7 @@ class MappingQueueServiceTest {
 		MappingQueueRow row = new MappingQueueRow(UUID.randomUUID(), MappingStatus.rejected,
 				MappingOrigin.ai_suggested, new BigDecimal("0.610"),
 				"Synthetic Reviewer", reviewedAt, "Artifact covers a different obligation.",
-				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", false,
+				"SYN-IRA/REG/2025/01", "Para 4.1", "old wording", null, false,
 				"SYN-ECP", ArtifactType.form, "ECP-F02", 2, "Proposal Form", false,
 				"Synthetic Reviewer B", "Manual: proposal form asks for the grievance contact.", null, null, null, null,
 				null, null, REQUIREMENT_ID, ARTIFACT_ID, null);
@@ -204,7 +204,7 @@ class MappingQueueServiceTest {
 	private static MappingQueueRow rowWithSection(String section) {
 		return new MappingQueueRow(UUID.randomUUID(), MappingStatus.pending, MappingOrigin.ai_suggested,
 				new BigDecimal("0.800"), null, null, null,
-				"SYN-IRA/REG/2025/03", section, "text", true,
+				"SYN-IRA/REG/2025/03", section, "text", null, true,
 				"SYN-CGL", ArtifactType.rule, "CGL-R01", 1, "Rule", true, "Synthetic AI service", null, null, "x", null, RUN, "synthetic-mapper", "0.1", REQUIREMENT_ID, ARTIFACT_ID, null);
 	}
 

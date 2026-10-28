@@ -4170,6 +4170,22 @@
         },
         "required" : [ "artifactFamiliesWithItems", "supersededRequirementsWithItems" ]
       },
+      "ContextPiece" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "chapter", "heading", "refers_to", "lead_in", null ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "kind", "label", "text" ]
+      },
       "CoverageCell" : {
         "type" : "object",
         "properties" : {
@@ -4371,6 +4387,12 @@
       "CreateImportRequestItem" : {
         "type" : "object",
         "properties" : {
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "correctedFromOcr" : {
             "type" : [ "boolean", "null" ]
           },
@@ -4395,7 +4417,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "correctedFromOcr", "makerNote", "matchRequirementId", "new", "page", "section", "verbatimText" ]
+        "required" : [ "context", "correctedFromOcr", "makerNote", "matchRequirementId", "new", "page", "section", "verbatimText" ]
       },
       "CreateMappingRequest" : {
         "type" : "object",
@@ -4976,6 +4998,12 @@
           "confidence" : {
             "type" : [ "number", "null" ]
           },
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "correctedFromOcrBy" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/ImportBatchDetailPerson"
@@ -5039,7 +5067,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "action", "confidence", "correctedFromOcrBy", "createdRequirementId", "diff", "id", "impactPreview", "makerNote", "matchedRequirement", "origin", "page", "position", "section", "verbatim", "verbatimText" ]
+        "required" : [ "action", "confidence", "context", "correctedFromOcrBy", "createdRequirementId", "diff", "id", "impactPreview", "makerNote", "matchedRequirement", "origin", "page", "position", "section", "verbatim", "verbatimText" ]
       },
       "ImportBatchDetailPerson" : {
         "type" : "object",
@@ -5608,6 +5636,12 @@
       "MappingQueueItemRequirementSummary" : {
         "type" : "object",
         "properties" : {
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "current" : {
             "type" : "boolean"
           },
@@ -5625,7 +5659,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "current", "id", "regulationCitation", "section", "verbatimText" ]
+        "required" : [ "context", "current", "id", "regulationCitation", "section", "verbatimText" ]
       },
       "Me" : {
         "type" : "object",
@@ -6699,6 +6733,12 @@
       "RequirementDetail" : {
         "type" : "object",
         "properties" : {
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "current" : {
             "type" : "boolean"
           },
@@ -6749,7 +6789,7 @@
             }
           }
         },
-        "required" : [ "current", "id", "mappings", "regulation", "retrievalDate", "section", "source", "supersedesId", "synthetic", "url", "verbatimText", "versions" ]
+        "required" : [ "context", "current", "id", "mappings", "regulation", "retrievalDate", "section", "source", "supersedesId", "synthetic", "url", "verbatimText", "versions" ]
       },
       "RequirementDetailRegulationRef" : {
         "type" : "object",
@@ -6815,6 +6855,12 @@
       "RequirementListItem" : {
         "type" : "object",
         "properties" : {
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "current" : {
             "type" : "boolean"
           },
@@ -6847,7 +6893,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "current", "id", "rank", "regulationCitation", "regulationId", "retrievalDate", "section", "synthetic", "verbatimText" ]
+        "required" : [ "context", "current", "id", "rank", "regulationCitation", "regulationId", "retrievalDate", "section", "synthetic", "verbatimText" ]
       },
       "Requirements" : {
         "type" : "object",
@@ -7388,6 +7434,12 @@
           "citation" : {
             "type" : [ "string", "null" ]
           },
+          "context" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContextPiece"
+            }
+          },
           "current" : {
             "type" : "boolean"
           },
@@ -7410,7 +7462,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "citation", "current", "familyId", "id", "regulationId", "section", "verbatimText" ]
+        "required" : [ "citation", "context", "current", "familyId", "id", "regulationId", "section", "verbatimText" ]
       },
       "UncoveredByReason" : {
         "type" : "object",

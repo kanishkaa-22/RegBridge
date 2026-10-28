@@ -17,6 +17,7 @@ import { HighlightedText } from "../mapping/HighlightedText";
 import { HistoryTimeline } from "../mapping/HistoryTimeline";
 import { GuideButton, Term } from "../help/PageGuide";
 import { detailExample } from "../help/pageGuides";
+import { ContextBlock } from "../components/ContextBlock";
 
 /** Where each conflicting value sits in the two texts, and whether it was found as written. */
 export function conflictHighlights(conflicts: Conflict[], requirementText: string, artifactText: string) {
@@ -142,6 +143,7 @@ export function MappingDetailPage() {
                 <Badge color="orange" variant="light" my={4}>Superseded wording</Badge>
               </Term>
             )}
+            <ContextBlock context={item.requirement?.context ?? []} page="mappingDetail" />
             <HighlightedText text={requirementText} ranges={marks.requirement} label="Conflicting figure" />
         </Card>
         <Card withBorder>

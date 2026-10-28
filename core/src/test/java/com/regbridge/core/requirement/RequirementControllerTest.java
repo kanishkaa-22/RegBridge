@@ -57,7 +57,7 @@ class RequirementControllerTest {
 	@Test
 	void filtersAndSearchReachTheService() throws Exception {
 		when(service.list(eq(ID), eq(false), eq("claim survey"), any())).thenReturn(new PageResponse<>(
-				List.of(new RequirementListItem(ID, OLDER, "SYN-IRA/REG/2025/03", "Regulation 14(5)", "text", true,
+				List.of(new RequirementListItem(ID, OLDER, "SYN-IRA/REG/2025/03", "Regulation 14(5)", "text", List.of(), true,
 						Instant.parse("2025-03-20T10:00:00Z"), 0.0125f, true)),
 				0, 20, 1, 1, false, List.of("rank,desc", "id,asc")));
 
@@ -99,7 +99,7 @@ class RequirementControllerTest {
 
 	@Test
 	void detailHasFullTextVersionHistoryAndMappings() throws Exception {
-		when(service.detail(ID)).thenReturn(new RequirementDetail(ID, "Regulation 11(3)", "current wording",
+		when(service.detail(ID)).thenReturn(new RequirementDetail(ID, "Regulation 11(3)", "current wording", List.of(),
 				"Source", "https://example.invalid", Instant.parse("2025-03-20T10:00:00Z"), true, OLDER, true,
 				new RequirementDetail.RegulationRef(UUID.randomUUID(), "SYN-IRA/REG/2025/03", "Regulations",
 						"regulations", "SYN-IRA", true),

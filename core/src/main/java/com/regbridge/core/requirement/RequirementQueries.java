@@ -46,7 +46,8 @@ public class RequirementQueries {
 		String where = conditions.isEmpty() ? "" : "where " + String.join(" and ", conditions) + "\n";
 		return PagedQueries.jpql(entityManager, """
 				select new com.regbridge.core.requirement.RequirementListItem(
-				    r.id, g.id, g.citation, r.section, r.verbatimText, r.current, r.retrievalDate, r.synthetic)
+				    r.id, g.id, g.citation, r.section, r.verbatimText, r.context, r.current, r.retrievalDate,
+				    r.synthetic)
 				from Requirement r join r.regulation g
 				""" + where + sort.orderBy(),
 				"select count(r) from Requirement r join r.regulation g " + where,
@@ -77,7 +78,7 @@ public class RequirementQueries {
 		}
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				select r.id as id, r.regulation_id as regulation_id, g.citation as citation, r.section as section,
-				       r.verbatim_text as verbatim_text, r.is_current as is_current,
+				       r.verbatim_text as verbatim_text, r.context::text as context, r.is_current as is_current,
 				       r.retrieval_date as retrieval_date, ts_rank_cd(r.search_tsv, query) as rank,
 				       r.is_synthetic as is_synthetic
 				""" + from + sort.orderBy())
@@ -87,6 +88,7 @@ public class RequirementQueries {
 				.addScalar("citation", StandardBasicTypes.STRING)
 				.addScalar("section", StandardBasicTypes.STRING)
 				.addScalar("verbatim_text", StandardBasicTypes.STRING)
+				.addScalar("context", StandardBasicTypes.STRING)
 				.addScalar("is_current", StandardBasicTypes.BOOLEAN)
 				.addScalar("retrieval_date", StandardBasicTypes.INSTANT)
 				.addScalar("rank", StandardBasicTypes.FLOAT)
@@ -98,7 +100,8 @@ public class RequirementQueries {
 				.getResultList().stream()
 				.map(row -> (Object[]) row)
 				.map(row -> new RequirementListItem((UUID) row[0], (UUID) row[1], (String) row[2], (String) row[3],
-						(String) row[4], (Boolean) row[5], (Instant) row[6], (Float) row[7], (Boolean) row[8]))
+						(String) row[4], ContextPiece.parse((String) row[5]), (Boolean) row[6], (Instant) row[7],
+						(Float) row[8], (Boolean) row[9]))
 				.toList();
 		return PagedQueries.page(content, pageable,
 				() -> PagedQueries.nativeCount(entityManager, "select count(*) " + from, parameters));
@@ -108,7 +111,7 @@ public class RequirementQueries {
 	public Optional<RequirementDetailRow> findDetail(UUID id) {
 		return entityManager.createQuery("""
 				select new com.regbridge.core.requirement.RequirementDetailRow(
-				    r.id, r.section, r.verbatimText, r.source, r.url, r.retrievalDate, r.current, r.supersedesId,
+				    r.id, r.section, r.verbatimText, r.context, r.source, r.url, r.retrievalDate, r.current, r.supersedesId,
 				    r.synthetic, g.id, g.citation, g.title, g.docType, rg.code, g.synthetic)
 				from Requirement r join r.regulation g join g.regulator rg
 				where r.id = :id

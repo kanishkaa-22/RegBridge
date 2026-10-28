@@ -23,7 +23,7 @@ public interface MappingRepository extends Repository<Mapping, UUID> {
 			select new com.regbridge.core.mapping.MappingQueueRow(
 			    m.id, m.status, m.origin, m.confidence,
 			    u.displayName, m.reviewedAt, m.comment,
-			    g.citation, r.section, r.verbatimText, r.current,
+			    g.citation, r.section, r.verbatimText, r.context, r.current,
 			    p.code, a.type, a.artifactCode, a.version, a.title, m.synthetic,
 			    c.displayName, m.note, m.carriedForwardFrom,
 			    m.rationale, m.flags, s.id, s.modelName, s.modelVersion, r.id, a.id, c.id)

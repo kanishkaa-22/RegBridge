@@ -103,7 +103,7 @@ export function NewImportPage() {
           newRegulation: null,
           // verbatim: the text is sent exactly as entered (the server ignores whitespace-only differences)
           items: filled.map((row) => ({ section: row.section.trim(), verbatimText: row.verbatimText, page: null, new: null,
-            matchRequirementId: null, correctedFromOcr: row.correctedFromOcr ? true : null, makerNote: null })),
+            matchRequirementId: null, correctedFromOcr: row.correctedFromOcr ? true : null, makerNote: null, context: [] })),
           retireSections: retireList(retire),
         },
       }));

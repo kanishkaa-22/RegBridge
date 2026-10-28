@@ -176,7 +176,7 @@ class ImportServiceTest {
 		// the verbatim check ran (the mocked document has no extracted pages: nothing to compare with)
 		verify(queries).insertItem(eq(batchId), eq(new ImportClassifier.Classified(1, "Regulation 11(4)", "[FICTITIOUS] new",
 				null, ImportItemAction.new_, null)), argThat(result -> result.status() == VerbatimCheck.Status.not_checked),
-				anyBoolean(), isNull(), isNull(), eq(false), eq(true));
+				anyBoolean(), isNull(), isNull(), eq(List.of()), eq(false), eq(true));
 		verify(reads).get(batchId);
 	}
 
@@ -241,9 +241,9 @@ class ImportServiceTest {
 		when(repository.findByIdForUpdate(batch.getId())).thenReturn(Optional.of(batch));
 		ImportQueries.StoredItem found = stored(1, "Regulation 11(4)", ImportItemAction.new_, null);
 		ImportQueries.StoredItem notFound = new ImportQueries.StoredItem(UUID.randomUUID(), 2, "Regulation 11(5)", "text",
-				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_found);
+				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_found, List.of());
 		ImportQueries.StoredItem notChecked = new ImportQueries.StoredItem(UUID.randomUUID(), 3, "Regulation 11(6)", "text",
-				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_checked);
+				null, ImportItemAction.new_, null, VerbatimCheck.Status.not_checked, List.of());
 		when(queries.items(batch.getId())).thenReturn(List.of(found, notFound, notChecked));
 
 		assertThatThrownBy(() -> service.confirm(batch.getId(), reviewerB.getId(), null,
@@ -306,7 +306,7 @@ class ImportServiceTest {
 
 	private static ImportQueries.StoredItem stored(int position, String section, ImportItemAction action, UUID matched) {
 		return new ImportQueries.StoredItem(UUID.randomUUID(), position, section, "text", null, action, matched,
-				action == ImportItemAction.retire ? null : VerbatimCheck.Status.found);
+				action == ImportItemAction.retire ? null : VerbatimCheck.Status.found, List.of());
 	}
 
 	private static ImportClassifier.Current current(UUID id, String section) {

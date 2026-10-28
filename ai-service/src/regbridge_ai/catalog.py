@@ -22,6 +22,12 @@ class Requirement:
     section: str
     text: str
     synthetic: bool
+    context: str = ""      # the words printed around the text that it needs (headings, lead-ins), never part of it
+
+
+def context_of(pieces: list[dict] | None) -> str:
+    """A requirement's context pieces (GET /api/requirements' "context") as one text, outermost first."""
+    return " ".join(piece["text"] for piece in pieces or [] if piece.get("text"))
 
 
 @dataclass(frozen=True)
@@ -69,7 +75,7 @@ class Catalog:
     def build(cls, requirements: list[dict], products: list[dict], artifacts: list[dict], mappings: list[dict],
               not_applicable: list[dict], today: dt.date) -> "Catalog":
         reqs = sorted((Requirement(r["id"], r["regulationId"], r["regulationCitation"], r["section"], r["verbatimText"],
-                                   r["synthetic"]) for r in requirements if r["current"]),
+                                   r["synthetic"], context_of(r.get("context"))) for r in requirements if r["current"]),
                       key=lambda r: (r.citation, r.section, r.id))
         prods = sorted((Product(p["id"], p["code"], p["name"], p.get("lineOfBusiness") or "", p["synthetic"])
                         for p in products), key=lambda p: p.code)

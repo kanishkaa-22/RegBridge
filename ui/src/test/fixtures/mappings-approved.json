@@ -13,6 +13,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 8(2)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -49,6 +50,7 @@
         "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
         "section": "Para 4.1",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -85,6 +87,7 @@
         "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
         "section": "Para 4.1",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -121,6 +124,7 @@
         "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
         "section": "Para 4.1",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -157,6 +161,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 17(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -193,6 +198,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 17(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -229,6 +235,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "context": [],
         "current": false
       },
       "artifact": {
@@ -265,6 +272,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "context": [],
         "current": false
       },
       "artifact": {
@@ -301,6 +309,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fifteen days of its receipt.",
+        "context": [],
         "current": false
       },
       "artifact": {

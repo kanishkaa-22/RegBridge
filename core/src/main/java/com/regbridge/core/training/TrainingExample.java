@@ -11,6 +11,7 @@ import com.regbridge.core.artifact.ArtifactType;
 import com.regbridge.core.mapping.MappingOrigin;
 import com.regbridge.core.mapping.MappingQueueItem.SuggestionRef;
 import com.regbridge.core.mapping.MappingStatus;
+import com.regbridge.core.requirement.ContextPiece;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -39,7 +40,8 @@ public record TrainingExample(
 		boolean synthetic) {
 
 	/**
-	 * The requirement wording the decision was made on.
+	 * The requirement wording the decision was made on, with its context (the words printed around it that it needs,
+	 * never part of the wording; empty when none).
 	 *
 	 * @param familyId the first wording of this requirement (start of its supersedes chain): every wording of one
 	 *                 requirement has the same familyId, so evaluation can keep them in one group (no leakage)
@@ -52,6 +54,7 @@ public record TrainingExample(
 			String citation,
 			String section,
 			String verbatimText,
+			List<ContextPiece> context,
 			boolean current) {
 	}
 

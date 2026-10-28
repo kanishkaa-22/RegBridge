@@ -13,6 +13,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 14(2)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim, and the surveyor shall submit the report within fifteen days of appointment.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -49,6 +50,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 17(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -85,6 +87,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -123,6 +126,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 8(2)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -159,6 +163,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall acknowledge every grievance within three days of its receipt, stating the name and designation of the officer who will deal with it.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -195,6 +200,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 8(4)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The policy schedule shall state the premium payable separately for each section of cover, and shall show separately the goods and services tax and the stamp duty, if any, charged on the policy.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -231,6 +237,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 8(2)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall provide, along with every policy document, a Customer Information Sheet in the specified format setting out in simple language the scope of cover, the major exclusions, the sum insured or limit of indemnity, the deductibles, the free-look period where applicable, the procedure for making a claim and the contact details for grievance redressal.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -267,6 +274,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 14(5)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within thirty days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -303,6 +311,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 6(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every policyholder of a general insurance policy with a term of one year or more, other than a motor insurance policy, shall have a free-look period of fifteen days from the date of receipt of the policy document to review its terms and conditions and to return it if they are not acceptable. On such return, the insurer shall refund the premium within seven days, after deducting only the proportionate risk premium for the period on cover and the stamp duty charges.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -339,6 +348,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 8(4)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The policy schedule shall state the premium payable separately for each section of cover, and shall show separately the goods and services tax and the stamp duty, if any, charged on the policy.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -375,6 +385,7 @@
         "regulationCitation": "SYN-IRA/NL/CIR/MOT/2025/77",
         "section": "Para 3.2",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every insurer issuing a motor insurance policy shall issue a certificate of insurance in the specified form stating the registration details of the vehicle, the period of cover and the third-party liability cover required by law, and no policy shall be issued that excludes such third-party liability cover.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -411,6 +422,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 6(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every policyholder of a general insurance policy with a term of one year or more, other than a motor insurance policy, shall have a free-look period of fifteen days from the date of receipt of the policy document to review its terms and conditions and to return it if they are not acceptable. On such return, the insurer shall refund the premium within seven days, after deducting only the proportionate risk premium for the period on cover and the stamp duty charges.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -447,6 +459,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 14(5)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall settle or reject a claim within thirty days of receipt of the survey report or the last necessary document, whichever is later. Where payment is delayed beyond this period, the insurer shall pay interest at a rate of two per cent above the bank rate for the period of delay.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -483,6 +496,7 @@
         "regulationCitation": "SYN-IRA/NL/CIR/MOT/2025/77",
         "section": "Para 3.2",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Every insurer issuing a motor insurance policy shall issue a certificate of insurance in the specified form stating the registration details of the vehicle, the period of cover and the third-party liability cover required by law, and no policy shall be issued that excludes such third-party liability cover.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -519,6 +533,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 17(1)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where the policyholder cancels a policy, the insurer shall refund the premium on the basis of the short-period scale, and such scale shall be stated in the policy wording or the policy schedule.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -555,6 +570,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 14(2)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] Where a survey is required, the insurer shall appoint a surveyor within seventy-two hours of the intimation of the claim, and the surveyor shall submit the report within fifteen days of appointment.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -591,6 +607,7 @@
         "regulationCitation": "SYN-IRA/REG/2025/03",
         "section": "Regulation 11(3)",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] The insurer shall resolve every grievance within fourteen days of its receipt and, where the grievance is rejected in whole or in part, shall inform the complainant of the reasons together with the details of the further escalation available.",
+        "context": [],
         "current": true
       },
       "artifact": {
@@ -627,6 +644,7 @@
         "regulationCitation": "SYN-IRA/PFD/CIR/2025/41",
         "section": "Para 4.1",
         "verbatimText": "[FICTITIOUS TEXT FOR TESTING] No insurer shall offer a general insurance product, or revise the premium rates, terms or conditions of a product already offered, unless the product has been filed with the Authority under the use-and-file procedure and the filing is recorded in the product register maintained by the insurer's Product Management Committee. A revision of base premium rates exceeding fifteen per cent, upwards or downwards, within a financial year shall require a fresh filing before use.",
+        "context": [],
         "current": true
       },
       "artifact": {

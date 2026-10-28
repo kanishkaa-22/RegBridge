@@ -168,12 +168,12 @@ class ImportControllerTest {
 				List.of(new ImportBatchDetail.Item(ITEM, 1, "Regulation 11(1)", ImportItemAction.changed, 7, "manual", null,
 								"two days", new ImportBatchDetail.SectionRef(UUID.randomUUID(), "Regulation 11(1)", true),
 								WordDiff.diff("three days", "two days"), new ImportBatchDetail.ImpactPreview(1, 0, 1), null,
-								new ImportBatchDetail.Verbatim(VerbatimCheck.Status.found, 7, false, null, null), null, null),
+								new ImportBatchDetail.Verbatim(VerbatimCheck.Status.found, 7, false, null, null), null, null, List.of()),
 						new ImportBatchDetail.Item(UUID.randomUUID(), 2, "Regulation 11(4)", ImportItemAction.new_, null,
 								"manual", null, "quarterly", null, null, null, null,
 								new ImportBatchDetail.Verbatim(VerbatimCheck.Status.not_found, null, false,
 										"Not in the document's text, not even its beginning: check the section and the document.",
-										null), null, null)),
+										null), null, null, List.of())),
 				List.of(), true);
 	}
 }

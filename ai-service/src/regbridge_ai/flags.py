@@ -17,10 +17,12 @@ EXCLUSION = re.compile(
     r"\b(?:other than|except(?:ing)?(?: for)?|excluding|(?:does|shall) not apply to)\s+(?:an?\s+|the\s+)?"
     r"(?P<term>[a-z'][a-z' -]{1,40}?)\s+(?:insurance\s+)?polic(?:y|ies)\b", re.IGNORECASE)
 # A requirement written for one line only: "every insurer issuing a motor insurance policy", "in respect of
-# health insurance policies".
+# health insurance policies", "Benefit Illustration for Life insurance products", "carrying on life insurance
+# business" (the circular's wording, often in a heading: the scope check reads the requirement's context too).
 SCOPE = re.compile(
-    r"\b(?:issuing|issues|issue of|in respect of|applicable to|for)\s+(?:an?\s+|the\s+|every\s+|all\s+)?"
-    r"(?P<term>[a-z'][a-z' -]{1,40}?)\s+insurance\s+polic(?:y|ies)\b", re.IGNORECASE)
+    r"\b(?:issuing|issues|issue of|in respect of|applicable to|carrying on|for)\s+"
+    r"(?:an?\s+|the\s+|every\s+|all\s+)?"
+    r"(?P<term>[a-z'][a-z' -]{1,40}?)\s+insurance\s+(?:polic(?:y|ies)|products?|business)\b", re.IGNORECASE)
 
 # Lines of business: the words that name each line, and the product line_of_business prefixes that belong to it.
 LINES = {
@@ -33,6 +35,8 @@ LINES = {
     "marine": (("marine", "cargo"), ("marine",)),
     "travel": (("travel",), ("travel",)),
     "engineering": (("engineering",), ("engineering",)),
+    # life insurers' duties appear in IRDAI's general circulars too ("Benefit Illustration for Life insurance products")
+    "life": (("life",), ("life",)),
 }
 
 

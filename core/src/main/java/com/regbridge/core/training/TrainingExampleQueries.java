@@ -15,6 +15,7 @@ import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.mapping.MappingOrigin;
 import com.regbridge.core.mapping.MappingQueueItem.SuggestionRef;
 import com.regbridge.core.mapping.MappingStatus;
+import com.regbridge.core.requirement.ContextPiece;
 import com.regbridge.core.training.NotApplicableExample.ProductRef;
 import com.regbridge.core.training.TrainingExample.ArtifactRef;
 import com.regbridge.core.training.TrainingExample.RequirementRef;
@@ -42,7 +43,7 @@ public class TrainingExampleQueries {
 
 	private static final String REQUIREMENT_COLUMNS = """
 			r.id as requirement_id, f.family_id, g.id as regulation_id, g.citation, r.section, r.verbatim_text,
-			       r.is_current""";
+			       r.context::text as requirement_context, r.is_current""";
 
 	record Filter(MappingStatus status, Instant decidedAfter) {
 	}
@@ -117,10 +118,10 @@ public class TrainingExampleQueries {
 					r[6] == null ? List.of() : List.of((String[]) r[6]), (UUID) r[7],
 					r[8] == null ? null : new SuggestionRef((UUID) r[8], (String) r[9], (String) r[10]),
 					requirement(r, 11),
-					new ArtifactRef((UUID) r[18], (UUID) r[19], (String) r[20], (String) r[21],
-							ArtifactType.valueOf((String) r[22]), (String) r[23], (Integer) r[24], (String) r[25],
-							(String) r[26], (String) r[27], (LocalDate) r[28], (LocalDate) r[29]),
-					(Boolean) r[30]));
+					new ArtifactRef((UUID) r[19], (UUID) r[20], (String) r[21], (String) r[22],
+							ArtifactType.valueOf((String) r[23]), (String) r[24], (Integer) r[25], (String) r[26],
+							(String) r[27], (String) r[28], (LocalDate) r[29], (LocalDate) r[30]),
+					(Boolean) r[31]));
 		}
 		return PagedQueries.page(content, pageable,
 				() -> PagedQueries.nativeCount(entityManager, "select count(*) from mapping m\n" + where, parameters));
@@ -165,8 +166,8 @@ public class TrainingExampleQueries {
 				.getResultList()) {
 			Object[] r = (Object[]) row;
 			content.add(new NotApplicableExample((UUID) r[0], (Instant) r[1], (String) r[2], (Boolean) r[3],
-					requirement(r, 4), new ProductRef((UUID) r[11], (String) r[12], (String) r[13], (String) r[14]),
-					(Boolean) r[15]));
+					requirement(r, 4), new ProductRef((UUID) r[12], (String) r[13], (String) r[14], (String) r[15]),
+					(Boolean) r[16]));
 		}
 		return PagedQueries.page(content, pageable, () -> PagedQueries.nativeCount(entityManager,
 				"select count(*) from applicability_decision d\n" + where, parameters));
@@ -180,12 +181,13 @@ public class TrainingExampleQueries {
 				.addScalar("citation", StandardBasicTypes.STRING)
 				.addScalar("section", StandardBasicTypes.STRING)
 				.addScalar("verbatim_text", StandardBasicTypes.STRING)
+				.addScalar("requirement_context", StandardBasicTypes.STRING)
 				.addScalar("is_current", StandardBasicTypes.BOOLEAN);
 	}
 
-	/** The 7 requirement columns starting at index i. */
+	/** The 8 requirement columns starting at index i. */
 	private static RequirementRef requirement(Object[] r, int i) {
 		return new RequirementRef((UUID) r[i], (UUID) r[i + 1], (UUID) r[i + 2], (String) r[i + 3], (String) r[i + 4],
-				(String) r[i + 5], (Boolean) r[i + 6]);
+				(String) r[i + 5], ContextPiece.parse((String) r[i + 6]), (Boolean) r[i + 7]);
 	}
 }

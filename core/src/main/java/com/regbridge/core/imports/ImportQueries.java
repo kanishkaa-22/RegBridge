@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.regbridge.core.common.db.PagedQueries;
 import com.regbridge.core.common.web.SortOptions;
+import com.regbridge.core.requirement.ContextPiece;
 import com.regbridge.core.requirement.Regulation;
 import com.regbridge.core.requirement.Regulator;
 import jakarta.persistence.EntityManager;
@@ -29,7 +30,8 @@ public class ImportQueries {
 
 	/** One item as stored, for confirmation; verbatimStatus null for retire items and items older than V12. */
 	public record StoredItem(UUID id, int position, String section, String verbatimText, Integer page,
-			ImportItemAction action, UUID matchedRequirementId, VerbatimCheck.Status verbatimStatus) {
+			ImportItemAction action, UUID matchedRequirementId, VerbatimCheck.Status verbatimStatus,
+			List<ContextPiece> context) {
 
 		/** The verbatim check could not confirm it: the confirming reviewer must sign it off. */
 		boolean needsSignOff() {
@@ -182,14 +184,14 @@ public class ImportQueries {
 	 * otherwise the maker's page (never a guess: for text not found, the closest passage's page is only in the note).
 	 */
 	public void insertItem(UUID batchId, ImportClassifier.Classified item, VerbatimCheck.Result verbatim, boolean pdf,
-			UUID correctedFromOcrBy, String makerNote, boolean aiSuggested, boolean synthetic) {
+			UUID correctedFromOcrBy, String makerNote, List<ContextPiece> context, boolean aiSuggested, boolean synthetic) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into import_item (batch_id, position, section, verbatim_text, page, action, matched_requirement_id,
 				                         origin, is_synthetic, verbatim_status, verbatim_page_to, verbatim_ocr, verbatim_note,
-				                         corrected_from_ocr, corrected_by, maker_note)
+				                         corrected_from_ocr, corrected_by, maker_note, context)
 				values (:batchId, :position, :section, :text, :page, cast(:action as import_item_action), :matched,
 				        :origin, :synthetic, :verbatimStatus, :verbatimPageTo, :verbatimOcr, :verbatimNote,
-				        :correctedFromOcr, :correctedBy, :makerNote)
+				        :correctedFromOcr, :correctedBy, :makerNote, cast(:context as jsonb))
 				""")
 				.unwrap(NativeQuery.class);
 		boolean found = pdf && verbatim != null && verbatim.status() == VerbatimCheck.Status.found;
@@ -207,6 +209,7 @@ public class ImportQueries {
 		query.setParameter("correctedFromOcr", correctedFromOcrBy != null);
 		query.setParameter("correctedBy", correctedFromOcrBy, StandardBasicTypes.UUID);
 		query.setParameter("makerNote", makerNote, StandardBasicTypes.STRING);
+		query.setParameter("context", ContextPiece.toJson(context), StandardBasicTypes.STRING);
 		query.setParameter("origin", origin(aiSuggested));
 		query.setParameter("action", item.action().label());
 		query.setParameter("matched", item.matchedRequirementId(), StandardBasicTypes.UUID);
@@ -240,7 +243,7 @@ public class ImportQueries {
 	public List<StoredItem> items(UUID batchId) {
 		List<?> rows = entityManager.createNativeQuery("""
 				select id, position, section, verbatim_text, page, action::text as action, matched_requirement_id,
-				       verbatim_status
+				       verbatim_status, context::text as context
 				from import_item where batch_id = :batchId order by position""")
 				.unwrap(NativeQuery.class)
 				.addScalar("id", StandardBasicTypes.UUID)
@@ -251,11 +254,13 @@ public class ImportQueries {
 				.addScalar("action", StandardBasicTypes.STRING)
 				.addScalar("matched_requirement_id", StandardBasicTypes.UUID)
 				.addScalar("verbatim_status", StandardBasicTypes.STRING)
+				.addScalar("context", StandardBasicTypes.STRING)
 				.setParameter("batchId", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).map(r -> new StoredItem((UUID) r[0], (Integer) r[1],
 				(String) r[2], (String) r[3], (Integer) r[4], ImportItemAction.ofLabel((String) r[5]), (UUID) r[6],
-				r[7] == null ? null : VerbatimCheck.Status.valueOf((String) r[7]))).toList();
+				r[7] == null ? null : VerbatimCheck.Status.valueOf((String) r[7]), ContextPiece.parse((String) r[8])))
+				.toList();
 	}
 
 	/** The new regulation of a batch, from its own columns (applied at confirmation). */
@@ -297,12 +302,13 @@ public class ImportQueries {
 	}
 
 	public UUID insertRequirement(UUID regulationId, UUID snapshotId, String section, String verbatimText,
-			String source, String url, Instant retrievalDate, UUID supersedesId, UUID batchId, boolean synthetic) {
+			String source, String url, Instant retrievalDate, UUID supersedesId, UUID batchId, List<ContextPiece> context,
+			boolean synthetic) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into requirement (regulation_id, snapshot_id, section, verbatim_text, source, url, retrieval_date,
-				                         supersedes_id, is_current, import_batch_id, is_synthetic)
+				                         supersedes_id, is_current, import_batch_id, context, is_synthetic)
 				values (:regulationId, :snapshotId, :section, :text, :source, :url, :retrievalDate, :supersedesId, true,
-				        :batchId, :synthetic)
+				        :batchId, cast(:context as jsonb), :synthetic)
 				returning id""", UUID.class)
 				.unwrap(NativeQuery.class);
 		query.setParameter("regulationId", regulationId);
@@ -312,6 +318,7 @@ public class ImportQueries {
 		query.setParameter("source", source);
 		query.setParameter("url", url);
 		query.setParameter("retrievalDate", retrievalDate, StandardBasicTypes.INSTANT);
+		query.setParameter("context", ContextPiece.toJson(context), StandardBasicTypes.STRING);
 		query.setParameter("supersedesId", supersedesId, StandardBasicTypes.UUID);
 		query.setParameter("batchId", batchId);
 		query.setParameter("synthetic", synthetic);
@@ -399,7 +406,7 @@ public class ImportQueries {
 				          and x.status = 'pending') as pending,
 				       i.id, i.verbatim_status, i.verbatim_page_to, i.verbatim_ocr, i.verbatim_note,
 				       c.reason as check_reason, c.checked_by, cu.display_name as checked_by_name, c.checked_at,
-				       i.corrected_by, ou.display_name as corrected_by_name, i.maker_note
+				       i.corrected_by, ou.display_name as corrected_by_name, i.maker_note, i.context::text as context
 				from import_item i
 				left join requirement m on m.id = i.matched_requirement_id
 				left join import_item_check c on c.item_id = i.id
@@ -435,6 +442,7 @@ public class ImportQueries {
 				.addScalar("corrected_by", StandardBasicTypes.UUID)
 				.addScalar("corrected_by_name", StandardBasicTypes.STRING)
 				.addScalar("maker_note", StandardBasicTypes.STRING)
+				.addScalar("context", StandardBasicTypes.STRING)
 				.setParameter("id", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).toList();

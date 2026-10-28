@@ -57,6 +57,19 @@ export const RULES = {
 
 // ---------------- shared definitions (used on several pages) ----------------
 
+/** A requirement's context (V15): shown above its text on every page that shows the text. */
+const CONTEXT: Definition = {
+  short: "The words printed around the requirement that it needs to be understood; not part of its text.",
+  text:
+    "A list item such as \"extent of insurance cover.\" means little alone. Its context is what the document prints " +
+    "around it, each piece labelled with where it comes from: the chapter's title, the paragraph's heading " +
+    "(\"Para 3 heading: Prospectus\"), a cross-reference in that heading (\"Para 3 refers to: refer Regulation 9 (c) of " +
+    "the Regulations\") and the lead-in the item completes (\"Para 3 lead-in: Minimum Information to be given to " +
+    "customers at the time of sale:\"). Every piece is checked word for word against the document when imported, " +
+    "and the AI uses it to understand the requirement; but only the verbatim text is the requirement, and only the " +
+    "verbatim text is compared with artifacts for conflicting figures.",
+};
+
 const CITATION: Definition = {
   short: "The regulator's reference number for the regulation or circular, for example SYN-IRA/NL/CIR/MOT/2025/77.",
   text:
@@ -271,6 +284,7 @@ export const PAGE_GUIDES = {
     title: "Review queue",
     answers: "Which proposed requirement-artifact pairs (mappings) wait for a decision, and which have been decided?",
     entries: [
+      { term: "Context", kind: "line", ...CONTEXT },
       { term: "Requirement", kind: "column", short: "The regulatory obligation: section, citation and the start of its verbatim text.", text: "The regulatory obligation. First line: the section, a link to the mapping's detail page. Second line: the citation of the regulation. Third line: the start of the requirement's verbatim text (stored exactly as published, never edited)." },
       { term: "Section link", kind: "line", short: "The section of the regulation; opens the mapping's detail page.", text: SECTION + " Click it for the full texts side by side, the AI's reasoning and the history." },
       { term: "Citation line", kind: "line", ...CITATION },
@@ -322,6 +336,7 @@ export const PAGE_GUIDES = {
     title: "Mapping detail",
     answers: "Does this artifact address the requirement and comply with it, why did the AI suggest it, and who did what with it?",
     entries: [
+      { term: "Context", kind: "line", ...CONTEXT },
       { term: "Status badge", kind: "badge", short: "pending (waiting for a decision), approved or rejected (final).", text: "pending (waiting for a decision), approved or rejected (final). " + RULES.approved },
       { term: "Origin badge", kind: "badge", short: "How the mapping was created: ai suggested, manual, carried forward or imported.", text: "ai suggested (by the AI service), manual (proposed by a reviewer), carried forward (an earlier decision proposed again on a newer version; " + RULES.carryForward + ") or imported." },
       { term: "Model and confidence", kind: "line", short: "The model version that made the suggestion and its estimated chance of approval.", text: MODEL_VERSION.text + " " + CONFIDENCE.text },
@@ -581,6 +596,7 @@ export const PAGE_GUIDES = {
       { term: "Superseded badge", kind: "badge", short: "This wording has been replaced by newer wording.", text: "This is an older wording of the section, kept unchanged for the record (requirement text is never altered; new wording is a new row). Shown when superseded wording is included." },
       { term: "Regulation", kind: "column", short: "The regulation or circular the requirement belongs to, by citation.", text: "The regulation or circular, by its citation. " + CITATION.text },
       { term: "Citation", kind: "line", ...CITATION },
+      { term: "Context", kind: "line", ...CONTEXT },
       { term: "Verbatim text", kind: "column", short: "The start of the requirement exactly as published, never edited.", text: "The requirement's text exactly as the regulator published it (the English version for bilingual IRDAI documents); the detail page has all of it." },
       { term: "Retrieved", kind: "column", short: "When this wording was retrieved from its source.", text: "When this wording was retrieved from the regulator's source (India time)." },
       { term: "Search the verbatim text", kind: "filter", short: "Keyword search in the requirements' text, best matches first.", text: "Searches the verbatim text for the words you type (stemmed, so 'claims' finds 'claim'), best matches first." },
@@ -605,6 +621,7 @@ export const PAGE_GUIDES = {
     entries: [
       { term: "Superseded badge", kind: "badge", short: "This wording has been replaced by newer wording.", text: "This wording has been replaced; it is kept unchanged for the record. Decisions on it (approved mappings, not-applicable decisions) appear among the change impacts." },
       { term: "Citation", kind: "line", ...CITATION },
+      { term: "Context", kind: "line", ...CONTEXT },
       { term: "Verbatim text", kind: "section", short: "The requirement exactly as published, never edited.", text: "The requirement's text exactly as the regulator published it (the English version of a bilingual IRDAI document). It is never edited: changed wording is stored as a new version." },
       { term: "Source", kind: "line", short: "Where the text was retrieved from, and when.", text: "The source document and its address, and the date the text was retrieved." },
       { term: "Version history", kind: "section", short: "Every wording of this section, oldest first, with what changed each time.", text: "Every wording of this section, oldest first: the first in full, each later one as a word diff from the one before (struck through in red = removed, underlined in green = added). Opening an older wording shows its own applicability and mappings." },
@@ -685,6 +702,7 @@ export const PAGE_GUIDES = {
       { term: "Action badge", kind: "badge", short: "changed (orange), new (green), unchanged (grey) or retired (red).", text: "How each section was classified against the regulation's current wording: changed, new, unchanged (whitespace ignored) or retire." },
       { term: "Section", kind: "column", short: "The section, as entered; after confirmation it links to the new requirement.", text: "The section, matched to the regulation's current sections by name (whitespace and case ignored). Once confirmed, it opens the requirement it created." },
       { term: "Action", kind: "column", short: "What confirming does with this section.", text: "new: becomes a current requirement. changed: the new wording supersedes the old one. unchanged: nothing. retire: stops being current." },
+      { term: "Context", kind: "line", ...CONTEXT },
       { term: "Text", kind: "column", short: "The verbatim text; for a changed section, the word diff from the current wording.", text: "For a changed section the word diff from the current wording (struck through in red = removed, underlined in green = added); otherwise the text as entered." },
       { term: "Maker's note", kind: "line", short: "A note from the import's maker about this section, for the confirming reviewer.", text: "Written by whoever created the import. The AI service notes, for example, a hyphen at a line end that it kept (\"com-municated\"): the printed line breaks there, and only the page shows whether the word has a hyphen of its own. Compare with the page image before confirming." },
       { term: "Text extraction", kind: "line", short: "Whether the document's text could be read, so each section is checked against it automatically.", text: "At upload, the document's text is read page by page. Extracted: every section is checked against it. A PDF whose own permissions forbid extracting text is respected: nothing is extracted, and every section is compared with the pages by eye (the pages can still be viewed). HTML has no pages; an unreadable file can't be checked; documents stored before this existed aren't checked." },

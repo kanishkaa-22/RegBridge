@@ -101,6 +101,35 @@ describe("one requirement", () => {
     expect(within(mappings).getAllByRole("row")).toHaveLength(requirement.mappings.length + 1);
   });
 
+  it("a list item's context is shown above its text, labelled, and never as part of it", async () => {
+    // the real requirement, as if it were a list item with the words printed around it
+    const context = [
+      { kind: "heading" as const, label: "Para 3", text: "Prospectus" },
+      { kind: "refers_to" as const, label: "Para 3", text: "refer Regulation 9 (c) of the Regulations" },
+      { kind: "lead_in" as const, label: "Para 3", text: "Minimum Information to be given to customers at the time of sale:" },
+    ];
+    serveDecisions([]);
+    server.use(
+      http.get("/api/requirements/:id", () => HttpResponse.json({ ...requirement, context })),
+      http.get("/api/requirements", () => HttpResponse.json({ ...requirementsJson,
+        items: requirementsJson.items.map((row, index) => (index === 0 ? { ...row, context } : row)) })),
+    );
+    renderApp(`/requirements/${requirement.id}`);
+
+    expect(await screen.findByText("Context (not part of the requirement's text)")).toBeInTheDocument();
+    expect(screen.getByText("Para 3 heading:")).toBeInTheDocument();
+    expect(screen.getByText("Para 3 refers to:")).toBeInTheDocument();
+    expect(screen.getByText("Para 3 lead-in:")).toBeInTheDocument();
+    expect(screen.getByText("Minimum Information to be given to customers at the time of sale:", { exact: false }))
+      .toBeInTheDocument();
+    expect(screen.getAllByText(requirement.verbatimText!).length).toBeGreaterThan(0);
+
+    renderApp("/requirements");
+    const table = await screen.findByRole("table", { name: "Requirements" });
+    expect(within(table).getByText(/Prospectus \/ refer Regulation 9 \(c\) of the Regulations \/ Minimum Information/))
+      .toBeInTheDocument();
+  });
+
   it("every product applies until decided; a reviewer proposes not applicable with a reason", async () => {
     const writes = serveDecisions([]);
     renderApp(`/requirements/${requirement.id}`);

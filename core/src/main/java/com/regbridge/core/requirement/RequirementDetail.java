@@ -9,7 +9,8 @@ import com.regbridge.core.mapping.MappingQueueItem;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * GET /api/requirements/{id}: the full verbatim text, its regulation, the version history
+ * GET /api/requirements/{id}: the full verbatim text, its context (the words printed around it that it needs, never
+ * part of the text; empty when none), its regulation, the version history
  * (supersedes chain, oldest first, including this version, each with its word diff from the previous one) and the
  * mappings pointing to it.
  */
@@ -17,6 +18,7 @@ public record RequirementDetail(
 		UUID id,
 		String section,
 		String verbatimText,
+		List<ContextPiece> context,
 		String source,
 		String url,
 		Instant retrievalDate,

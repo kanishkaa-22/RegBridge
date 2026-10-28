@@ -14,6 +14,7 @@ import com.regbridge.core.common.web.PageResponse;
 import com.regbridge.core.common.web.ResourceNotFoundException;
 import com.regbridge.core.common.web.SortOptions;
 import com.regbridge.core.impact.WordDiff;
+import com.regbridge.core.requirement.ContextPiece;
 import com.regbridge.core.imports.ImportBatchDetail.ImpactPreview;
 import com.regbridge.core.imports.ImportBatchDetail.Person;
 import com.regbridge.core.imports.ImportBatchDetail.SectionRef;
@@ -73,7 +74,7 @@ public class ImportReadService {
 					action == ImportItemAction.changed ? WordDiff.diff((String) r[9], (String) r[6]) : List.of(),
 					affects ? new ImpactPreview((Long) r[12], (Long) r[13], (Long) r[14]) : null,
 					(UUID) r[11], verbatim, r[24] == null ? null : new Person((UUID) r[24], (String) r[25]),
-					(String) r[26]));
+					(String) r[26], ContextPiece.parse((String) r[27])));
 		}
 		List<SectionRef> notInBatch = queries.notInBatch(id);
 		boolean isNew = (Boolean) h[2];

@@ -70,7 +70,8 @@ public class RequirementService {
 	public RequirementDetail detail(UUID id) {
 		RequirementDetailRow row = queries.findDetail(id)
 				.orElseThrow(() -> new ResourceNotFoundException("requirement", id));
-		return new RequirementDetail(row.id(), row.section(), row.verbatimText(), row.source(), row.url(),
+		return new RequirementDetail(row.id(), row.section(), row.verbatimText(), ContextPiece.parse(row.context()),
+				row.source(), row.url(),
 				row.retrievalDate(), row.current(), row.supersedesId(), row.synthetic(),
 				new RequirementDetail.RegulationRef(row.regulationId(), row.regulationCitation(),
 						row.regulationTitle(), row.regulationDocType(), row.regulatorCode(), row.regulationSynthetic()),

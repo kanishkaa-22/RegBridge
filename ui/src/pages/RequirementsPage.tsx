@@ -6,6 +6,7 @@ import { formatDate } from "../app/format";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { GuideButton, HelpHeader, Term } from "../help/PageGuide";
 import { requirementsExample } from "../help/pageGuides";
+import { ContextBlock } from "../components/ContextBlock";
 
 const PAGE_SIZE = 20;
 const excerpt = (text: string | null | undefined, length = 180) =>
@@ -100,7 +101,10 @@ export function RequirementsPage() {
                     )}
                   </Table.Td>
                   <Table.Td><Text size="xs"><Term page="requirements" term="Citation">{item.regulationCitation}</Term></Text></Table.Td>
-                  <Table.Td maw={560}><Text size="sm">{excerpt(item.verbatimText)}</Text></Table.Td>
+                  <Table.Td maw={560}>
+                    <ContextBlock context={item.context} page="requirements" compact />
+                    <Text size="sm">{excerpt(item.verbatimText)}</Text>
+                  </Table.Td>
                   <Table.Td><Text size="xs">{formatDate(item.retrievalDate)}</Text></Table.Td>
                 </Table.Tr>
               ))}
