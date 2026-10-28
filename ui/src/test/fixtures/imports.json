@@ -1,15 +1,16 @@
 {
   "items": [
     {
-      "id": "7c15a04e-5be6-46ca-a088-635d9f778171",
+      "id": "b22ce9af-f0a9-497c-9d67-e14acad4a4fd",
       "status": "pending",
       "kind": "new_version",
+      "origin": "manual",
       "regulationId": "43c93915-b842-5a47-9e3d-bba5be953471",
       "citation": "SYN-IRA/REG/2025/03",
-      "documentId": "96fa70bb-0915-4f68-9b39-ef331250e8e6",
+      "documentId": "94fdf52e-6590-4ee7-a074-25f533bcc300",
       "documentSha256": "da55b0dfbc9e289e6b6b2f4be199715ff06981dbab93d9378ed49beeacef4817",
       "createdByName": "Synthetic Reviewer A",
-      "createdAt": "2026-10-25T15:02:18.508745Z",
+      "createdAt": "2026-10-27T17:21:03.940278Z",
       "reviewerName": null,
       "reviewedAt": null,
       "counts": {

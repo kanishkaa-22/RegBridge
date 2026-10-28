@@ -22,10 +22,16 @@ type Verdict = "confirm" | "reject" | "cancel";
 const ACTION_COLOR: Record<string, string> = { new: "green", changed: "orange", unchanged: "gray", retire: "red" };
 const MAX_COMMENT = 2000;
 
-/** Who may do what with a pending batch: the creator may only cancel; anyone else (a reviewer) confirms or rejects. */
+/**
+ * Who may do what with a pending batch: the creator may only cancel; anyone else (a reviewer) confirms or rejects. An
+ * AI-proposed batch can't be cancelled (the AI service never decides): a reviewer rejects it.
+ */
 export function batchBlocked(batch: Batch, meId: string | undefined, verdict: Verdict): string | null {
   const own = batch.createdBy?.id === meId;
   if (verdict === "cancel") {
+    if (batch.origin === "ai_suggested") {
+      return "The AI service proposed this import: it can't be cancelled; reject it instead, with a reason.";
+    }
     return own ? null : "Only the reviewer who created the import can cancel it; you can reject it instead.";
   }
   return own ? "You created this import: a different reviewer must confirm or reject it (maker-checker)." : null;
@@ -82,6 +88,11 @@ export function ImportDetailPage() {
             <Term page="importDetail" term="Status badge" badge>
               <Badge variant="light" color={IMPORT_STATUS_COLOR[batch.status ?? ""] ?? "gray"}>{batch.status}</Badge>
             </Term>
+            {batch.origin === "ai_suggested" && (
+              <Term page="importDetail" term="AI-proposed badge" badge>
+                <Badge variant="outline" color="violet">AI-proposed</Badge>
+              </Term>
+            )}
             <GuideButton id="importDetail" example={importDetailExample(batch)} />
           </Group>
           <Text size="sm" c="dimmed">
@@ -159,6 +170,11 @@ export function ImportDetailPage() {
                   {item.action === "changed" && item.diff.length > 0
                     ? <WordDiff diff={item.diff} />
                     : <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{item.verbatimText}</Text>}
+                  {item.makerNote && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      <Term page="importDetail" term="Maker's note">Note from {batch.createdBy?.name}</Term>: {item.makerNote}
+                    </Text>
+                  )}
                 </Table.Td>
                 <Table.Td maw={320}>
                   <VerbatimCell item={item} batch={batch} />

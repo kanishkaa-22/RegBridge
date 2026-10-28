@@ -80,6 +80,12 @@ class BackendClient:
         self._check(response, "/api/suggestion-runs")
         return response.status_code, response.json()
 
+    def create_import(self, body: dict) -> dict:
+        """POST /api/imports as the AI service: a pending, ai_suggested import batch that a reviewer decides (201)."""
+        response = self._http.post("/api/imports", json=body)
+        self._check(response, "/api/imports")
+        return response.json()
+
     # ---------------- helpers ----------------
 
     def _all(self, path: str, params: dict | None = None) -> list[dict]:

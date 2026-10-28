@@ -51,6 +51,8 @@ public final class AccessRules {
 	static final Set<Caller> PEOPLE = EnumSet.of(Caller.viewer, Caller.reviewer, Caller.admin);
 	static final Set<Caller> PEOPLE_AND_SERVICE = LOGGED_IN;
 	static final Set<Caller> REVIEWERS = EnumSet.of(Caller.reviewer, Caller.admin);
+	/** Makers of import batches: reviewers, and the AI service (its batches are ai_suggested; V14). */
+	static final Set<Caller> REVIEWERS_AND_SERVICE = EnumSet.of(Caller.reviewer, Caller.admin, Caller.service);
 	static final Set<Caller> ADMINS = EnumSet.of(Caller.admin);
 	static final Set<Caller> SERVICE = EnumSet.of(Caller.service);
 
@@ -105,7 +107,7 @@ public final class AccessRules {
 			get("/api/imports", PEOPLE),
 			get("/api/imports/{id}", PEOPLE),
 			get("/api/imports/{id}/history", PEOPLE),
-			post("/api/imports", REVIEWERS),
+			post("/api/imports", REVIEWERS_AND_SERVICE),
 			post("/api/imports/{id}/confirm", REVIEWERS),
 			post("/api/imports/{id}/reject", REVIEWERS),
 			post("/api/imports/{id}/cancel", REVIEWERS),
@@ -126,6 +128,7 @@ public final class AccessRules {
 			post("/api/admin/users/{id}/reactivate", ADMINS),
 			post("/api/admin/users/{id}/reset-password", ADMINS),
 			post("/api/admin/users/{id}/unlock", ADMINS),
+			post("/api/admin/regulators", ADMINS),
 			post("/api/admin/service-accounts", ADMINS),
 			post("/api/admin/service-accounts/{id}/api-keys", ADMINS),
 			get("/api/admin/api-keys", ADMINS),

@@ -12,7 +12,7 @@ import { can } from "../auth/permissions";
 import { must } from "../components/dialogs";
 import { extractionText } from "../imports/verbatim";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { GuideButton } from "../help/PageGuide";
+import { GuideButton, Term } from "../help/PageGuide";
 import { PAGE_GUIDES } from "../help/pageGuides";
 
 type DocumentItem = components["schemas"]["DocumentItem"];
@@ -103,7 +103,7 @@ export function NewImportPage() {
           newRegulation: null,
           // verbatim: the text is sent exactly as entered (the server ignores whitespace-only differences)
           items: filled.map((row) => ({ section: row.section.trim(), verbatimText: row.verbatimText, page: null, new: null,
-            matchRequirementId: null, correctedFromOcr: row.correctedFromOcr ? true : null })),
+            matchRequirementId: null, correctedFromOcr: row.correctedFromOcr ? true : null, makerNote: null })),
           retireSections: retireList(retire),
         },
       }));
@@ -132,6 +132,9 @@ export function NewImportPage() {
           <Text size="sm" mt="xs">
             Stored: <b>{stored.fileName}</b> (SHA-256 {stored.sha256?.slice(0, 12)}...).{" "}
             <Anchor href={`/api/documents/${stored.id}/content`} size="sm">Download</Anchor>
+            <Text component="span" size="sm" c="dimmed" display="block">
+              <Term page="newImport" term="Document id">Document id</Term>: {stored.id}
+            </Text>
             {stored.textExtraction !== undefined && (
               <Text component="span" size="sm" c="dimmed" display="block">
                 Text: {extractionText({ ...stored, sizeBytes: 0, sourceUrl: null, textExtraction: stored.textExtraction ?? null,

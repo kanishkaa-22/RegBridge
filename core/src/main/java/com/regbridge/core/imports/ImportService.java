@@ -25,6 +25,7 @@ import com.regbridge.core.requirement.Regulator;
 import com.regbridge.core.user.AppUser;
 import com.regbridge.core.user.NotAllowedToReviewException;
 import com.regbridge.core.user.ReviewerAccess;
+import com.regbridge.core.user.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +35,16 @@ import org.springframework.transaction.annotation.Transactional;
  * else changes until a different reviewer confirms. Confirmation writes, in one transaction: the regulation
  * (if new), a source_snapshot of the document, and the requirement rows (new ones current, changed wording
  * superseding the old row, retired sections no longer current), which is when coverage and change impact see
- * them. Every rule is checked here first; the V7 constraints and triggers are the safety net.
+ * them. Every rule is checked here first; the V7 constraints and triggers are the safety net. The maker is a reviewer
+ * (origin manual) or the AI service (ai_suggested, V14): it only creates batches, never confirms, rejects or cancels,
+ * so an AI batch is always decided by a person.
  */
 @Service
 public class ImportService {
 
 	static final int MAX_COMMENT_LENGTH = 2000;
 	static final Duration LOCK_TIMEOUT = Duration.ofSeconds(3);
+	static final int MAX_MAKER_NOTE = 2000;
 
 	private final ReviewerAccess reviewerAccess;
 	private final ImportQueries queries;
@@ -76,7 +80,8 @@ public class ImportService {
 		}
 
 		// 2. Who and what
-		AppUser maker = reviewerAccess.requireReviewer(userId);
+		AppUser maker = reviewerAccess.requireImportMaker(userId);
+		boolean aiSuggested = maker.getRole() == UserRole.service;
 		ImportQueries.DocumentHead document = queries.document(request.documentId())
 				.orElseThrow(() -> new ResourceNotFoundException("document", request.documentId()));
 		if (maker.isSynthetic() && !document.synthetic()) {
@@ -118,6 +123,15 @@ public class ImportService {
 		List<DocumentText.Page> pages = queries.documentPages(document.id());
 		boolean ocrPages = pages.stream().anyMatch(page -> page.source() == DocumentText.Source.ocr_layer);
 		for (CreateImportRequest.Item item : requested) {
+			if (item != null && item.makerNote() != null
+					&& (item.makerNote().isBlank() || item.makerNote().length() > MAX_MAKER_NOTE)) {
+				throw new InvalidInputException("Item '%s': 'makerNote' must have text and at most %d characters."
+						.formatted(item.section(), MAX_MAKER_NOTE));
+			}
+			if (item != null && Boolean.TRUE.equals(item.correctedFromOcr()) && aiSuggested) {
+				throw new InvalidInputException("Item '%s': 'correctedFromOcr' records a person's correction against the "
+						.formatted(item.section()) + "page image; the AI service can't set it.");
+			}
 			if (item != null && Boolean.TRUE.equals(item.correctedFromOcr()) && !ocrPages) {
 				throw new InvalidInputException("Item '%s': 'correctedFromOcr' is only for a document with OCR pages; this "
 						.formatted(item.section()) + "document's text is its own.");
@@ -141,17 +155,19 @@ public class ImportService {
 					throw new ImportPendingExistsException(target, pending);
 				});
 		UUID batchId = queries.insertBatch(document.id(), regulation == null ? null : regulation.getId(), newRegulation,
-				regulator == null ? null : regulator.getId(), maker.getId(), document.synthetic());
+				regulator == null ? null : regulator.getId(), maker.getId(), aiSuggested, document.synthetic());
 		// 7. The verbatim check of every item that brings text, against the document's extracted pages; an item
 		//    corrected from OCR records its maker (request item k is classified at position k + 1)
 		VerbatimCheck.Document text = VerbatimCheck.prepare(pages);
 		for (ImportClassifier.Classified item : items) {
-			boolean corrected = item.action() != ImportItemAction.retire && item.position() <= requested.size()
-					&& Boolean.TRUE.equals(requested.get(item.position() - 1).correctedFromOcr());
+			CreateImportRequest.Item asked = item.action() != ImportItemAction.retire && item.position() <= requested.size()
+					? requested.get(item.position() - 1) : null;
+			boolean corrected = asked != null && Boolean.TRUE.equals(asked.correctedFromOcr());
 			queries.insertItem(batchId, item,
 					item.action() == ImportItemAction.retire ? null
 							: VerbatimCheck.check(text, item.verbatimText(), item.page()),
 					"application/pdf".equals(document.contentType()), corrected ? maker.getId() : null,
+					asked == null || asked.makerNote() == null ? null : asked.makerNote().strip(), aiSuggested,
 					document.synthetic());
 		}
 		return reads.get(batchId);
@@ -293,6 +309,9 @@ public class ImportService {
 		String note = optionalComment(comment);
 		AppUser maker = reviewerAccess.requireReviewer(userId);
 		ImportBatch batch = lockForDecision(batchId, maker);
+		if (batch.getCreatedBy().getRole() == UserRole.service) {
+			throw NotImportCreatorException.aiProposed(batchId);
+		}
 		if (!batch.getCreatedBy().getId().equals(maker.getId())) {
 			throw new NotImportCreatorException(batchId, batch.getCreatedBy().getDisplayName());
 		}

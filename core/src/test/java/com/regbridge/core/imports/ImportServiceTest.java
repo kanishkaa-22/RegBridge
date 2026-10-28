@@ -160,7 +160,7 @@ class ImportServiceTest {
 		order.verify(transactionSettings).auditActor(reviewerA.getId());
 		order.verify(queries).lock(regulation.getId().toString());
 		order.verify(queries).pendingBatchForRegulation(regulation.getId());
-		verify(queries, never()).insertBatch(any(), any(), any(), any(), any(), anyBoolean());
+		verify(queries, never()).insertBatch(any(), any(), any(), any(), any(), anyBoolean(), anyBoolean());
 	}
 
 	@Test
@@ -168,14 +168,15 @@ class ImportServiceTest {
 		givenCreatable();
 		UUID batchId = UUID.randomUUID();
 		when(queries.pendingBatchForRegulation(regulation.getId())).thenReturn(Optional.empty());
-		when(queries.insertBatch(document.id(), regulation.getId(), null, null, reviewerA.getId(), true)).thenReturn(batchId);
+		when(queries.insertBatch(document.id(), regulation.getId(), null, null, reviewerA.getId(), false, true))
+				.thenReturn(batchId);
 
 		service.create(reviewerA.getId(), request());
 
 		// the verbatim check ran (the mocked document has no extracted pages: nothing to compare with)
 		verify(queries).insertItem(eq(batchId), eq(new ImportClassifier.Classified(1, "Regulation 11(4)", "[FICTITIOUS] new",
 				null, ImportItemAction.new_, null)), argThat(result -> result.status() == VerbatimCheck.Status.not_checked),
-				anyBoolean(), isNull(), eq(true));
+				anyBoolean(), isNull(), isNull(), eq(false), eq(true));
 		verify(reads).get(batchId);
 	}
 

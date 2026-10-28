@@ -138,7 +138,7 @@ def join(lines: list[str]) -> tuple[str, list[str]]:
         if not text:
             text = line
         elif LINE_END_HYPHEN.search(text):
-            word = text.rsplit(" ", 1)[-1] + line.split(" ", 1)[0]
+            word = (text.rsplit(" ", 1)[-1] + line.split(" ", 1)[0]).rstrip(".,;:)")
             notes.append(f"line-end hyphen kept in \"{word}\": check against the page")
             text += line
         else:
@@ -308,3 +308,25 @@ def coverage(pages: list[dict], proposals: list[Proposal]) -> Coverage:
             leftovers.append(Leftover(page, line))
         continues_leftover = True
     return Coverage(total, in_sections, in_context, devanagari, leftovers)
+
+
+MAX_MAKER_NOTE = 2000          # the backend's limit (ImportService.MAX_MAKER_NOTE)
+
+
+def import_body(document_id: str, proposals: list[Proposal], regulation_id: str | None = None,
+                new_regulation: dict | None = None) -> dict:
+    """The body of POST /api/imports for the proposals: one item per proposal with its verbatim text and page, the
+    splitter's notes as the maker's note for the checker. Exactly one of regulation_id (a new version of an existing
+    regulation) and new_regulation (regulatorCode, citation, title, url, optional docType, publishedDate,
+    effectiveDate). Nothing is retired: which sections a new version repeals is a reviewer's call."""
+    if (regulation_id is None) == (new_regulation is None):
+        raise ValueError("give exactly one of regulation_id and new_regulation")
+    items = []
+    for proposal in proposals:
+        note = "; ".join(proposal.notes) or None
+        if note is not None and len(note) > MAX_MAKER_NOTE:
+            note = note[:MAX_MAKER_NOTE - 3] + "..."
+        items.append({"section": proposal.section, "verbatimText": proposal.text, "page": proposal.page,
+                      "matchRequirementId": None, "new": None, "correctedFromOcr": None, "makerNote": note})
+    return {"documentId": document_id, "regulationId": regulation_id, "newRegulation": new_regulation,
+            "items": items, "retireSections": []}

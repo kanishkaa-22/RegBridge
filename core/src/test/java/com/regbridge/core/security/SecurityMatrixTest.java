@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.regbridge.core.admin.ApiKeyAdminService;
+import com.regbridge.core.admin.RegulatorAdminService;
 import com.regbridge.core.admin.UserAdminService;
 import com.regbridge.core.admin.UserHistoryService;
 import com.regbridge.core.applicability.ApplicabilityReadService;
@@ -129,7 +130,7 @@ class SecurityMatrixTest {
 			entry("GET /api/imports", PEOPLE),
 			entry("GET /api/imports/{id}", PEOPLE),
 			entry("GET /api/imports/{id}/history", PEOPLE),
-			entry("POST /api/imports", REVIEWERS),
+			entry("POST /api/imports", REVIEWERS + " service"),
 			entry("POST /api/imports/{id}/confirm", REVIEWERS),
 			entry("POST /api/imports/{id}/reject", REVIEWERS),
 			entry("POST /api/imports/{id}/cancel", REVIEWERS),
@@ -148,6 +149,7 @@ class SecurityMatrixTest {
 			entry("POST /api/admin/users/{id}/reactivate", ADMIN),
 			entry("POST /api/admin/users/{id}/reset-password", ADMIN),
 			entry("POST /api/admin/users/{id}/unlock", ADMIN),
+			entry("POST /api/admin/regulators", ADMIN),
 			entry("POST /api/admin/service-accounts", ADMIN),
 			entry("POST /api/admin/service-accounts/{id}/api-keys", ADMIN),
 			entry("GET /api/admin/api-keys", ADMIN),
@@ -181,6 +183,7 @@ class SecurityMatrixTest {
 	private RequestMappingHandlerMapping handlerMapping;
 
 	@MockitoBean private ApiKeyAdminService apiKeyAdminService;
+	@MockitoBean private RegulatorAdminService regulatorAdminService;
 	@MockitoBean private EnvironmentService environmentService;
 	@MockitoBean private UserAdminService userAdminService;
 	@MockitoBean private UserHistoryService userHistoryService;

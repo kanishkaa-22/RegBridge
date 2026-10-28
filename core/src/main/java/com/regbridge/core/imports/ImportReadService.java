@@ -72,13 +72,14 @@ public class ImportReadService {
 					matchedId == null ? null : new SectionRef(matchedId, (String) r[8], (Boolean) r[10]),
 					action == ImportItemAction.changed ? WordDiff.diff((String) r[9], (String) r[6]) : List.of(),
 					affects ? new ImpactPreview((Long) r[12], (Long) r[13], (Long) r[14]) : null,
-					(UUID) r[11], verbatim, r[24] == null ? null : new Person((UUID) r[24], (String) r[25])));
+					(UUID) r[11], verbatim, r[24] == null ? null : new Person((UUID) r[24], (String) r[25]),
+					(String) r[26]));
 		}
 		List<SectionRef> notInBatch = queries.notInBatch(id);
 		boolean isNew = (Boolean) h[2];
 		UUID regulationId = (UUID) h[3];
 		return new ImportBatchDetail(
-				(UUID) h[0], ImportStatus.valueOf((String) h[1]), isNew ? "new_regulation" : "new_version",
+				(UUID) h[0], ImportStatus.valueOf((String) h[1]), isNew ? "new_regulation" : "new_version", (String) h[31],
 				regulationId == null ? null : new ImportBatchDetail.RegulationRef(regulationId, (String) h[4], (String) h[5]),
 				isNew ? new ImportBatchDetail.NewRegulationRef((String) h[6], (String) h[7], (String) h[8], (String) h[9],
 						(LocalDate) h[10], (LocalDate) h[11], (String) h[12]) : null,

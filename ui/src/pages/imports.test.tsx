@@ -83,6 +83,34 @@ describe("imports", () => {
     await waitFor(() => expect(cancelled).toEqual({ comment: null }));
   });
 
+  it("an AI-proposed import: badged, its notes shown, any reviewer may confirm it, nobody cancels it", async () => {
+    // the real pending batch, as if the AI service had proposed it with a note on its first section
+    const note = "line-end hyphen kept in \"com-municated\": check against the page";
+    const variant: Batch = { ...pending, origin: "ai_suggested",
+      createdBy: { id: "72bda4cd-8b65-54ca-a88c-f2beef0eb6dc", name: "Synthetic AI service" },
+      items: pending.items.map((item, index) => (index === 0 ? { ...item, origin: "ai_suggested", makerNote: note }
+        : { ...item, origin: "ai_suggested" })) };
+    server.use(http.get("/api/imports/:id", () => HttpResponse.json(variant)));
+    renderApp(`/imports/${pending.id}`);
+
+    expect(await screen.findByText("AI-proposed")).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Sections in this import" });
+    expect(within(table).getByText(`: ${note}`, { exact: false })).toBeInTheDocument();
+    expect(within(table).getByText("Note from Synthetic AI service")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).not.toHaveAttribute("aria-disabled");
+    const cancel = screen.getByRole("button", { name: "Cancel import" });
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    expect(cancel).toHaveAccessibleDescription(/proposed this import: it can't be cancelled; reject it instead/);
+  });
+
+  it("the import list marks AI-proposed imports", async () => {
+    server.use(http.get("/api/imports", () => HttpResponse.json({ ...importsJson,
+      items: importsJson.items.map((row, index) => (index === 0 ? { ...row, origin: "ai_suggested" } : row)) })));
+    renderApp("/imports");
+    const table = await screen.findByRole("table", { name: "Imports" });
+    expect(within(table).getAllByText("AI-proposed")).toHaveLength(1);
+  });
+
   it("a second reviewer confirms it; a rejection needs a reason; a stale import is explained", async () => {
     backend.user = REVIEWER_B;
     const sent: { path: string; body: unknown }[] = [];
@@ -202,7 +230,7 @@ describe("a new import", () => {
     await waitFor(() => expect(created).toEqual({
       documentId: uploaded.id, regulationId: regulation.id, newRegulation: null,
       items: [{ section: "Regulation 14(6)", verbatimText: "  The insurer shall inform the claimant.", page: null, new: null,
-        matchRequirementId: null, correctedFromOcr: null }],
+        matchRequirementId: null, correctedFromOcr: null, makerNote: null }],
       retireSections: ["Regulation 9(1)"],
     }));
     expect(await screen.findByRole("table", { name: "Sections in this import" })).toBeInTheDocument();

@@ -27,4 +27,16 @@ public class ReviewerAccess {
 		}
 		return user;
 	}
+
+	/**
+	 * The maker of an import batch: a reviewer (requireReviewer's rules), or an active service account (the AI service,
+	 * whose batches are ai_suggested; it never decides one).
+	 */
+	public AppUser requireImportMaker(UUID userId) {
+		AppUser user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+		if (user.getRole() == UserRole.service && user.isActive()) {
+			return user;
+		}
+		return requireReviewer(userId);
+	}
 }

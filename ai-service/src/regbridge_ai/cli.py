@@ -4,7 +4,7 @@ import argparse
 import json
 import random
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from regbridge_ai.backend.client import BackendClient, BackendError
@@ -20,7 +20,7 @@ from regbridge_ai.rank.features import FeatureBuilder
 from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
-from regbridge_ai.sections import coverage as section_coverage, split as split_sections
+from regbridge_ai.sections import coverage as section_coverage, import_body, split as split_sections
 from regbridge_ai import simulate as simulation
 from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
@@ -58,8 +58,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="fixed+conflict: anchored training + audit sample + conflict rule on cold-start relevance "
                         "(default, as in production); fixed: without that conflict rule; first: the original design")
     m.add_argument("--out", default="simulation-output", help="folder for simulation.md and simulation.csv")
-    p = sub.add_parser("propose-sections", help="proposed sections of a stored regulation document (dry run: printed, "
-                                            "nothing submitted)")
+    p = sub.add_parser("propose-sections", help="proposed sections of a stored regulation document (printed; with "
+                                            "--submit, created as an import batch for a reviewer to decide)")
     p.add_argument("document_id")
     p.add_argument("--from-page", type=int, help="first page to read (e.g. where the English version's chapters start)")
     p.add_argument("--to-page", type=int, help="last page to read")
@@ -67,6 +67,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sample", type=int, default=0, help="also print N randomly chosen proposals in full, to check by "
                                                           "hand against the PDF")
     p.add_argument("--seed", type=int, help="seed of the random sample (printed with it; default: a new one)")
+    p.add_argument("--submit", action="store_true", help="create the proposals as a pending import batch (origin "
+                                                         "ai_suggested); a reviewer checks and confirms or rejects it")
+    p.add_argument("--regulation-id", help="with --submit: the existing regulation this document is a new version of")
+    p.add_argument("--regulator-code", help="with --submit, for a new regulation: its regulator's code, e.g. IRDAI")
+    p.add_argument("--citation", help="new regulation: its citation (reference number)")
+    p.add_argument("--title", help="new regulation: its title")
+    p.add_argument("--url", help="new regulation: where it is published (http or https)")
+    p.add_argument("--doc-type", help="new regulation, optional: e.g. master_circular")
+    p.add_argument("--published-date", help="new regulation, optional: YYYY-MM-DD")
+    p.add_argument("--effective-date", help="new regulation, optional: YYYY-MM-DD")
     sub.add_parser("download-model", help="download the embedding model into the cache (once)")
     args = parser.parse_args(argv)
     try:
@@ -134,8 +144,34 @@ def main(argv: list[str] | None = None) -> int:
         return 3
 
 
+def _import_target(args) -> tuple[str | None, dict | None]:
+    """--regulation-id (a new version) or the new regulation's fields; ValueError naming what is missing."""
+    fields = {"regulatorCode": args.regulator_code, "citation": args.citation, "title": args.title, "url": args.url,
+              "docType": args.doc_type, "publishedDate": args.published_date, "effectiveDate": args.effective_date}
+    given = [name for name, value in fields.items() if value is not None]
+    if args.regulation_id is not None:
+        if given:
+            raise ValueError("--regulation-id imports a new version of an existing regulation; leave out the new "
+                             "regulation's fields")
+        return args.regulation_id, None
+    missing = [flag for flag, name in (("--regulator-code", "regulatorCode"), ("--citation", "citation"),
+                                       ("--title", "title"), ("--url", "url")) if fields[name] is None]
+    if missing:
+        raise ValueError("--submit needs --regulation-id (a new version of an existing regulation) or a new "
+                         "regulation with " + ", ".join(missing))
+    return None, fields
+
+
 def _propose_sections(client: BackendClient, args) -> int:
-    """The splitter's proposals for a document, printed for a reviewer (b4 will submit them as an import batch)."""
+    """The splitter's proposals for a document, printed for a reviewer; with --submit, created as an ai_suggested import
+    batch that a reviewer checks and decides (the AI service never confirms, rejects or cancels)."""
+    target = None
+    if args.submit:
+        try:
+            target = _import_target(args)
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 2
     pages = [{"page": page["pageNumber"], "text": page["text"] or ""}
              for page in client.document_pages(args.document_id, args.from_page, args.to_page)
              if page.get("textSource") != "none"]
@@ -149,17 +185,32 @@ def _propose_sections(client: BackendClient, args) -> int:
                           "coverage": {**covered.__dict__, "share": round(covered.share, 4),
                                        "leftovers": [leftover.__dict__ for leftover in covered.leftovers]}},
                          indent=2, ensure_ascii=False))
+        if target is None:
+            return 0
+    else:
+        print_section_report(pages, proposals, notes, covered, args.sample, args.seed, dry_run=target is None)
+    if target is None:
         return 0
-    print_section_report(pages, proposals, notes, covered, args.sample, args.seed)
+    if not proposals:
+        print("No sections proposed: nothing submitted.", file=sys.stderr)
+        return 1
+    batch = client.create_import(import_body(args.document_id, proposals, *target))
+    checks = Counter((item.get("verbatim") or {}).get("status") or "none" for item in batch["items"])
+    counts = batch["counts"]
+    print(f"\nimport {batch['id']} created ({batch['status']}, {batch['origin']}): {counts['new']} new, "
+          f"{counts['changed']} changed, {counts['unchanged']} unchanged; verbatim check: "
+          + ", ".join(f"{status} {count}" for status, count in sorted(checks.items()))
+          + f". A reviewer checks and decides it at /imports/{batch['id']}.",
+          file=sys.stderr if args.json else sys.stdout)
     return 0
 
 
 def print_section_report(pages: list[dict], proposals: list, notes: list[str], covered, sample: int = 0,
-                         seed: int | None = None) -> None:
+                         seed: int | None = None, dry_run: bool = True) -> None:
     """The proposals, the text coverage with every leftover passage, and optionally a random sample to check by hand
     against the PDF (the seed is printed, so the same sample can be drawn again)."""
-    print(f"{len(proposals)} proposed sections from pages {pages[0]['page']}-{pages[-1]['page']} (dry run: nothing "
-          "submitted)")
+    print(f"{len(proposals)} proposed sections from pages {pages[0]['page']}-{pages[-1]['page']} "
+          + ("(dry run: nothing submitted)" if dry_run else "(submitting them as an import for a reviewer)"))
     for proposal in proposals:
         print(f"{proposal.section:<16} p{proposal.page:<4} {proposal.text[:90]}")
         for note in proposal.notes:

@@ -15,6 +15,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * confirming it does, and previews of the effect.
  *
  * @param kind             "new_version" (of an existing regulation) or "new_regulation"
+ * @param origin           "manual" (a reviewer entered it) or "ai_suggested" (the AI service proposed it from the
+ *                         document's text; a person always decides it)
  * @param regulation       the existing regulation, or (once confirmed) the one created; null while a new one is pending
  * @param newRegulation    the metadata of a new regulation; null for a new version
  * @param newCoverageCells coverage cells the new sections will add (new items x products of the same kind)
@@ -24,6 +26,7 @@ public record ImportBatchDetail(
 		UUID id,
 		ImportStatus status,
 		String kind,
+		String origin,
 		RegulationRef regulation,
 		NewRegulationRef newRegulation,
 		DocumentRef document,
@@ -74,6 +77,8 @@ public record ImportBatchDetail(
 	 * @param verbatim             the automatic verbatim check; null for retire items and items older than the check
 	 * @param correctedFromOcrBy   who corrected OCR errors in this text against the page image (the batch's maker); null
 	 *                             when the text wasn't corrected from OCR
+	 * @param makerNote            the maker's note for the checker (e.g. the AI service's "line-end hyphen kept"); null
+	 *                             when there is none
 	 */
 	@Schema(name = "ImportBatchDetailItem")
 	public record Item(
@@ -90,7 +95,8 @@ public record ImportBatchDetail(
 			ImpactPreview impactPreview,
 			UUID createdRequirementId,
 			Verbatim verbatim,
-			Person correctedFromOcrBy) {
+			Person correctedFromOcrBy,
+			String makerNote) {
 	}
 
 	/**

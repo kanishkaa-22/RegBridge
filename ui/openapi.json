@@ -171,6 +171,48 @@
         "tags" : [ "api-key-admin-controller" ]
       }
     },
+    "/api/admin/regulators" : {
+      "post" : {
+        "description" : "**Allowed callers:** admin.",
+        "operationId" : "regulatorAdminCreate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRegulator"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegulatorItem"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "4XX" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "regulator-admin-controller" ]
+      }
+    },
     "/api/admin/service-accounts" : {
       "post" : {
         "description" : "**Allowed callers:** admin.",
@@ -2151,7 +2193,7 @@
         "tags" : [ "import-controller" ]
       },
       "post" : {
-        "description" : "**Allowed callers:** reviewer, admin.",
+        "description" : "**Allowed callers:** reviewer, admin, service.",
         "operationId" : "importCreate",
         "requestBody" : {
           "content" : {
@@ -2187,6 +2229,8 @@
         "security" : [ {
           "csrf" : [ ],
           "session" : [ ]
+        }, {
+          "apiKey" : [ ]
         } ],
         "tags" : [ "import-controller" ]
       }
@@ -4330,6 +4374,9 @@
           "correctedFromOcr" : {
             "type" : [ "boolean", "null" ]
           },
+          "makerNote" : {
+            "type" : [ "string", "null" ]
+          },
           "matchRequirementId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
@@ -4348,7 +4395,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "correctedFromOcr", "matchRequirementId", "new", "page", "section", "verbatimText" ]
+        "required" : [ "correctedFromOcr", "makerNote", "matchRequirementId", "new", "page", "section", "verbatimText" ]
       },
       "CreateMappingRequest" : {
         "type" : "object",
@@ -4366,6 +4413,21 @@
           }
         },
         "required" : [ "artifactId", "note", "requirementId" ]
+      },
+      "CreateRegulator" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "name", "website" ]
       },
       "CreateServiceAccount" : {
         "type" : "object",
@@ -4844,6 +4906,9 @@
               "$ref" : "#/components/schemas/SectionRef"
             }
           },
+          "origin" : {
+            "type" : [ "string", "null" ]
+          },
           "regulation" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/ImportBatchDetailRegulationRef"
@@ -4877,7 +4942,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "counts", "createdAt", "createdBy", "document", "id", "items", "kind", "newCoverageCells", "newRegulation", "notInBatch", "regulation", "reviewComment", "reviewedAt", "reviewer", "snapshotId", "status", "synthetic" ]
+        "required" : [ "counts", "createdAt", "createdBy", "document", "id", "items", "kind", "newCoverageCells", "newRegulation", "notInBatch", "origin", "regulation", "reviewComment", "reviewedAt", "reviewer", "snapshotId", "status", "synthetic" ]
       },
       "ImportBatchDetailCounts" : {
         "type" : "object",
@@ -4939,6 +5004,9 @@
               "type" : "null"
             } ]
           },
+          "makerNote" : {
+            "type" : [ "string", "null" ]
+          },
           "matchedRequirement" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/SectionRef"
@@ -4971,7 +5039,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "action", "confidence", "correctedFromOcrBy", "createdRequirementId", "diff", "id", "impactPreview", "matchedRequirement", "origin", "page", "position", "section", "verbatim", "verbatimText" ]
+        "required" : [ "action", "confidence", "correctedFromOcrBy", "createdRequirementId", "diff", "id", "impactPreview", "makerNote", "matchedRequirement", "origin", "page", "position", "section", "verbatim", "verbatimText" ]
       },
       "ImportBatchDetailPerson" : {
         "type" : "object",
@@ -5083,6 +5151,9 @@
           "kind" : {
             "type" : [ "string", "null" ]
           },
+          "origin" : {
+            "type" : [ "string", "null" ]
+          },
           "regulationId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
@@ -5102,7 +5173,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "citation", "counts", "createdAt", "createdByName", "documentId", "documentSha256", "id", "kind", "regulationId", "reviewedAt", "reviewerName", "status", "synthetic" ]
+        "required" : [ "citation", "counts", "createdAt", "createdByName", "documentId", "documentSha256", "id", "kind", "origin", "regulationId", "reviewedAt", "reviewerName", "status", "synthetic" ]
       },
       "ImportControllerConfirmRequest" : {
         "type" : "object",
@@ -6581,6 +6652,31 @@
           }
         },
         "required" : [ "citation", "currentRequirementCount", "docType", "effectiveDate", "id", "publishedDate", "regulatorCode", "repealedDate", "synthetic", "title" ]
+      },
+      "RegulatorItem" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "jurisdiction" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "synthetic" : {
+            "type" : "boolean"
+          },
+          "website" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "id", "jurisdiction", "name", "synthetic", "website" ]
       },
       "RegulatorSummary" : {
         "type" : "object",

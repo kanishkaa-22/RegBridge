@@ -23,7 +23,24 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (b); b1-b3 done, coverage check added, b4 next, then phase (c)
+## Now: real data, phase (b) done with b4; phase (c) next (needs the Elevate effective date from the user)
+- b4 (2026-10-27): the AI service as maker of import batches. V14 (import_batch.origin, ai_suggested <=> service
+  maker; the service never a checker; item origin = batch's; import_item.maker_note), POST /api/imports for the
+  service account, regbridge-ai propose-sections --submit, POST /api/admin/regulators (added: a real database has no
+  regulator, so the circular couldn't be imported as a new regulation otherwise), UI: AI-proposed badge, maker notes,
+  cancel refused for AI batches (reject instead), the document id after upload. docs/real-data/import-circular.md is
+  the user's step-by-step for the first real import (migrate to V14, IRDAI regulator, upload, dry run, submit,
+  check, confirm). On Section 2 the splitter notes two kept line-end hyphens, "Quasi-Judicial" and
+  "non-participating": both genuinely hyphenated, so no rejection is expected.
+- b4 checks: backend clean test 659 passed; pytest 181; npm run check 203; E2E 6 of 6 (import fixtures recaptured:
+  origin, makerNote); screen check on a throwaway database (port 8091): no CSP violation, no page error. Live over
+  HTTP there: the demo amendment uploaded by Reviewer A, propose-sections --submit with the demo API key created a
+  pending ai_suggested batch (3 sections, all found), a second submit got 409 import-pending-exists, the service's
+  confirm got 403; in Edge, Reviewer A could confirm it and Cancel was blocked with its reason.
+- Not in b4: product import batches (phase c; the same origin rule will apply), retiring sections from an AI batch (a
+  reviewer's call), a UI for regulators (Swagger UI for now).
+
+## Before: real data, phase (b); b1-b3 done, coverage check added, b4 next, then phase (c)
 - 2026-10-27 decisions (user): b3 approved. Before b4: a text-coverage check in propose-sections (done: on Section 2,
   81.9% of the characters inside proposals, 854 characters headings kept as context, leftovers only the "Section 2"
   title (54) and Chapter IX's repeal list (2,821), i.e. every line of Chapters I-VIII accounted for; a side heading over

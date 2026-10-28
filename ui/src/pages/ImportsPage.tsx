@@ -71,6 +71,11 @@ export function ImportsPage() {
                   <Table.Td>
                     <Anchor component={Link} to={`/imports/${batch.id}`} size="sm">{formatDateTime(batch.createdAt)}</Anchor>
                     <Text size="xs" c="dimmed">{batch.createdByName}</Text>
+                    {batch.origin === "ai_suggested" && (
+                      <Term page="imports" term="AI-proposed badge" badge>
+                        <Badge size="xs" variant="outline" color="violet">AI-proposed</Badge>
+                      </Term>
+                    )}
                   </Table.Td>
                   <Table.Td><Text size="sm"><Term page="imports" term="Citation">{batch.citation}</Term></Text></Table.Td>
                   <Table.Td>

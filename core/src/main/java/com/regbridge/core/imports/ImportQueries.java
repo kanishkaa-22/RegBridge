@@ -150,14 +150,14 @@ public class ImportQueries {
 	// ---------------- writes: create ----------------
 
 	public UUID insertBatch(UUID documentId, UUID regulationId, CreateImportRequest.NewRegulation newRegulation,
-			UUID newRegulatorId, UUID createdBy, boolean synthetic) {
+			UUID newRegulatorId, UUID createdBy, boolean aiSuggested, boolean synthetic) {
 		boolean isNew = newRegulation != null;
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into import_batch (document_id, is_new_regulation, regulation_id, new_regulator_id, new_citation,
 				                          new_title, new_doc_type, new_published_date, new_effective_date, new_url,
-				                          created_by, is_synthetic)
+				                          created_by, origin, is_synthetic)
 				values (:documentId, :isNew, :regulationId, :regulatorId, :citation, :title, :docType, :published,
-				        :effective, :url, :createdBy, :synthetic)
+				        :effective, :url, :createdBy, :origin, :synthetic)
 				returning id
 				""", UUID.class)
 				.unwrap(NativeQuery.class);
@@ -172,6 +172,7 @@ public class ImportQueries {
 		query.setParameter("effective", isNew ? newRegulation.effectiveDate() : null, StandardBasicTypes.LOCAL_DATE);
 		query.setParameter("url", isNew ? newRegulation.url().strip() : null, StandardBasicTypes.STRING);
 		query.setParameter("createdBy", createdBy);
+		query.setParameter("origin", origin(aiSuggested));
 		query.setParameter("synthetic", synthetic);
 		return (UUID) query.getSingleResult();
 	}
@@ -181,14 +182,14 @@ public class ImportQueries {
 	 * otherwise the maker's page (never a guess: for text not found, the closest passage's page is only in the note).
 	 */
 	public void insertItem(UUID batchId, ImportClassifier.Classified item, VerbatimCheck.Result verbatim, boolean pdf,
-			UUID correctedFromOcrBy, boolean synthetic) {
+			UUID correctedFromOcrBy, String makerNote, boolean aiSuggested, boolean synthetic) {
 		NativeQuery<?> query = entityManager.createNativeQuery("""
 				insert into import_item (batch_id, position, section, verbatim_text, page, action, matched_requirement_id,
 				                         origin, is_synthetic, verbatim_status, verbatim_page_to, verbatim_ocr, verbatim_note,
-				                         corrected_from_ocr, corrected_by)
+				                         corrected_from_ocr, corrected_by, maker_note)
 				values (:batchId, :position, :section, :text, :page, cast(:action as import_item_action), :matched,
-				        'manual', :synthetic, :verbatimStatus, :verbatimPageTo, :verbatimOcr, :verbatimNote,
-				        :correctedFromOcr, :correctedBy)
+				        :origin, :synthetic, :verbatimStatus, :verbatimPageTo, :verbatimOcr, :verbatimNote,
+				        :correctedFromOcr, :correctedBy, :makerNote)
 				""")
 				.unwrap(NativeQuery.class);
 		boolean found = pdf && verbatim != null && verbatim.status() == VerbatimCheck.Status.found;
@@ -205,6 +206,8 @@ public class ImportQueries {
 				StandardBasicTypes.STRING);
 		query.setParameter("correctedFromOcr", correctedFromOcrBy != null);
 		query.setParameter("correctedBy", correctedFromOcrBy, StandardBasicTypes.UUID);
+		query.setParameter("makerNote", makerNote, StandardBasicTypes.STRING);
+		query.setParameter("origin", origin(aiSuggested));
 		query.setParameter("action", item.action().label());
 		query.setParameter("matched", item.matchedRequirementId(), StandardBasicTypes.UUID);
 		query.setParameter("synthetic", synthetic);
@@ -334,7 +337,7 @@ public class ImportQueries {
 				       b.created_by, cu.display_name as created_by_name, b.created_at, b.reviewer_id,
 				       ru.display_name as reviewer_name, b.reviewed_at, b.review_comment, b.snapshot_id, b.is_synthetic,
 				       (select count(*) from product p where p.is_synthetic = b.is_synthetic) as products,
-				       d.text_extraction, d.page_count
+				       d.text_extraction, d.page_count, b.origin
 				from import_batch b
 				join source_document d on d.id = b.document_id
 				left join regulation g on g.id = b.regulation_id
@@ -374,6 +377,7 @@ public class ImportQueries {
 				.addScalar("products", StandardBasicTypes.LONG)
 				.addScalar("text_extraction", StandardBasicTypes.STRING)
 				.addScalar("page_count", StandardBasicTypes.INTEGER)
+				.addScalar("origin", StandardBasicTypes.STRING)
 				.setParameter("id", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).findFirst();
@@ -395,7 +399,7 @@ public class ImportQueries {
 				          and x.status = 'pending') as pending,
 				       i.id, i.verbatim_status, i.verbatim_page_to, i.verbatim_ocr, i.verbatim_note,
 				       c.reason as check_reason, c.checked_by, cu.display_name as checked_by_name, c.checked_at,
-				       i.corrected_by, ou.display_name as corrected_by_name
+				       i.corrected_by, ou.display_name as corrected_by_name, i.maker_note
 				from import_item i
 				left join requirement m on m.id = i.matched_requirement_id
 				left join import_item_check c on c.item_id = i.id
@@ -430,6 +434,7 @@ public class ImportQueries {
 				.addScalar("checked_at", StandardBasicTypes.INSTANT)
 				.addScalar("corrected_by", StandardBasicTypes.UUID)
 				.addScalar("corrected_by_name", StandardBasicTypes.STRING)
+				.addScalar("maker_note", StandardBasicTypes.STRING)
 				.setParameter("id", batchId)
 				.getResultList();
 		return rows.stream().map(row -> (Object[]) row).toList();
@@ -479,7 +484,7 @@ public class ImportQueries {
 				select b.id, b.status::text as status, b.is_new_regulation, b.regulation_id,
 				       coalesce(g.citation, b.new_citation) as citation, d.id as document_id, d.sha256,
 				       cu.display_name as created_by_name, b.created_at, ru.display_name as reviewer_name, b.reviewed_at,
-				       c.n_new, c.n_changed, c.n_unchanged, c.n_retire, b.is_synthetic
+				       c.n_new, c.n_changed, c.n_unchanged, c.n_retire, b.is_synthetic, b.origin
 				""" + LIST_FROM + """
 				left join lateral (
 				    select count(*) filter (where i.action = 'new') as n_new,
@@ -504,7 +509,8 @@ public class ImportQueries {
 				.addScalar("n_changed", StandardBasicTypes.LONG)
 				.addScalar("n_unchanged", StandardBasicTypes.LONG)
 				.addScalar("n_retire", StandardBasicTypes.LONG)
-				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN);
+				.addScalar("is_synthetic", StandardBasicTypes.BOOLEAN)
+				.addScalar("origin", StandardBasicTypes.STRING);
 		parameters.forEach(query::setParameter);
 		List<ImportBatchListItem> content = query
 				.setFirstResult((int) pageable.getOffset())
@@ -512,12 +518,18 @@ public class ImportQueries {
 				.getResultList().stream()
 				.map(row -> (Object[]) row)
 				.map(r -> new ImportBatchListItem((UUID) r[0], ImportStatus.valueOf((String) r[1]),
-						(Boolean) r[2] ? "new_regulation" : "new_version", (UUID) r[3], (String) r[4], (UUID) r[5],
+						(Boolean) r[2] ? "new_regulation" : "new_version", (String) r[16], (UUID) r[3], (String) r[4],
+						(UUID) r[5],
 						(String) r[6], (String) r[7], (Instant) r[8], (String) r[9], (Instant) r[10],
 						new ImportBatchDetail.Counts((Long) r[11], (Long) r[12], (Long) r[13], (Long) r[14]), (Boolean) r[15]))
 				.toList();
 		return PagedQueries.page(content, pageable,
 				() -> PagedQueries.nativeCount(entityManager, "select count(*) " + LIST_FROM + where, parameters));
+	}
+
+	/** A batch and its items: entered by a reviewer, or proposed by the AI service (V14). */
+	static String origin(boolean aiSuggested) {
+		return aiSuggested ? "ai_suggested" : "manual";
 	}
 
 	static String blankToNull(String value) {

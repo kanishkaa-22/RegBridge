@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/regulators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description **Allowed callers:** admin. */
+        post: operations["regulatorAdminCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/service-accounts": {
         parameters: {
             query?: never;
@@ -645,7 +662,7 @@ export interface paths {
         /** @description **Allowed callers:** viewer, reviewer, admin. */
         get: operations["importList"];
         put?: never;
-        /** @description **Allowed callers:** reviewer, admin. */
+        /** @description **Allowed callers:** reviewer, admin, service. */
         post: operations["importCreate"];
         delete?: never;
         options?: never;
@@ -1330,6 +1347,7 @@ export interface components {
         };
         CreateImportRequestItem: {
             correctedFromOcr: boolean | null;
+            makerNote: string | null;
             /** Format: uuid */
             matchRequirementId: string | null;
             new: boolean | null;
@@ -1344,6 +1362,11 @@ export interface components {
             note: string | null;
             /** Format: uuid */
             requirementId: string | null;
+        };
+        CreateRegulator: {
+            code: string | null;
+            name: string | null;
+            website: string | null;
         };
         CreateServiceAccount: {
             displayName: string | null;
@@ -1507,6 +1530,7 @@ export interface components {
             newCoverageCells: number;
             newRegulation: components["schemas"]["NewRegulationRef"] | null;
             notInBatch: components["schemas"]["SectionRef"][];
+            origin: string | null;
             regulation: components["schemas"]["ImportBatchDetailRegulationRef"] | null;
             reviewComment: string | null;
             /** Format: date-time */
@@ -1539,6 +1563,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             impactPreview: components["schemas"]["ImpactPreview"] | null;
+            makerNote: string | null;
             matchedRequirement: components["schemas"]["SectionRef"] | null;
             origin: string | null;
             /** Format: int32 */
@@ -1587,6 +1612,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string | null;
+            origin: string | null;
             /** Format: uuid */
             regulationId: string | null;
             /** Format: date-time */
@@ -2127,6 +2153,15 @@ export interface components {
             synthetic: boolean;
             title: string | null;
         };
+        RegulatorItem: {
+            code: string | null;
+            /** Format: uuid */
+            id: string;
+            jurisdiction: string | null;
+            name: string | null;
+            synthetic: boolean;
+            website: string | null;
+        };
         RegulatorSummary: {
             code: string | null;
             jurisdiction: string | null;
@@ -2561,6 +2596,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiKeyItem"];
+                };
+            };
+            /** @description Problem Details */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    regulatorAdminCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateRegulator"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulatorItem"];
                 };
             };
             /** @description Problem Details */
