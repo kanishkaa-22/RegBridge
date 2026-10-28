@@ -23,7 +23,20 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
-## Now: real data, phase (b) done with b4; phase (c) next (needs the Elevate effective date from the user)
+## Now: lead-in context for list items (b5, plan proposed 2026-10-28, waiting for approval); then phase (c)
+- 2026-10-28 (user): the 10 samples are exact against the PDF, but list items aren't self-contained (Para 3.3 is
+  "extent of insurance cover."). Wanted: each list item's lead-in stored as context (shown in the UI, used by the
+  AI matcher), never part of verbatim_text; a lead-in that states its own duty is also a section of its own.
+  Measured on Section 2: Paras 2, 3 and 7 are already sections (their lead-ins are inside their text; their items
+  lack it). 13 numbered paragraphs are context only (1, 4, 5, 6, 6.1, 12, 13, 14, 16, 17, 24, 25, 26): 430
+  characters, 2.1% of the text, 11.5% of the 18.1% outside sections (the rest: Chapter IX 13.7%, chapter headings
+  and titles 1.7%, side headings 0.4%, the Section 2 title 0.3%). Ten are headings; 6.1, 16 and 25 are bare lead-ins
+  ("Every insurer shall ensure that:"). Paras 8 and 15 are sections by the 8-word rule but are only a lead-in and a
+  heading.
+- Later (user): Paras 4 and 5 apply only to life insurance: not applicable for ICICI Elevate; good applicability
+  examples.
+
+## Before: real data, phase (b) done with b4; phase (c) next (needs the Elevate effective date from the user)
 - b4 (2026-10-27): the AI service as maker of import batches. V14 (import_batch.origin, ai_suggested <=> service
   maker; the service never a checker; item origin = batch's; import_item.maker_note), POST /api/imports for the
   service account, regbridge-ai propose-sections --submit, POST /api/admin/regulators (added: a real database has no
@@ -51,7 +64,10 @@ Last updated: 2026-10-25
   - Phase (c): b4 first. One artifact per clause, codes from the document's own numbering (PW-B34.1.1, PW-EXCL01,
     CIS-07); definitions one artifact for now. Policy wording and CIS as form; the prospectus left out of the first
     slice (it duplicates the wording). Product code ICICI-ELEVATE; the effective date comes from the user.
-  - Second reviewer: kani, newonline@gmail.com (the user creates the account in the real instance).
+  - Second reviewer: none. (Corrected 2026-10-28: the account named earlier was the user's own second account; the
+    user removes it, i.e. deactivates it, as users are never deleted.) The user is a single operator: maker-checker
+    stays on, so AI-proposed imports (the AI is the maker) can be confirmed, manual mappings and applicability
+    decisions can't. Never use two accounts of one person to satisfy maker-checker.
 - 2026-10-27: product decided: ICICI Lombard Elevate (retail health, indemnity), UIN ICIHLIP27057V062627, policy
   wording (111 pages), CIS (16), prospectus (70); none encrypted (extraction allowed; checked); hashes match
   sources.txt; the Care files moved to unused. The circular's download link is on irdai.gov.in (confirmed).
