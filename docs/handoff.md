@@ -23,6 +23,13 @@ Last updated: 2026-10-25
 - Full backend tests with the next Java change; before the last U5 commit run everything: mvnw clean test, pytest,
   npm run check, the screen check, npm run e2e.
 
+- 2026-10-30: the real instance failed to start with Hibernate's "Schema validation: missing column [context] in table
+  [requirement]" instead of SchemaGuard's message (the guard ran after all beans; the EntityManagerFactory validates
+  while it is created). Fixed: SchemaGuard checks when created and the EntityManagerFactory depends on it (BeforeJpa);
+  SchemaBehindFailureAnalyzer prints one sentence + what to do; Flyway's second line (its ignoreMigrationPatterns advice)
+  dropped. Reproduced on a throwaway database left at V14: before, "missing column"; after, the APPLICATION FAILED TO
+  START block. The user has migrated the real database to V15.
+
 ## Now: b5 (requirement context) done; next: the user imports the circular (docs/real-data/import-circular.md), then phase (c)
 - b5 (approved 2026-10-28 with: headings are context, never section text; cross-references kept as "refers to"
   pieces; Paras 8 and 15 context only; the whole context chain; context checked word for word): V15 import_item and

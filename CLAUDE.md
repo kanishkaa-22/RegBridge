@@ -104,7 +104,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   the database's name; default regbridge, refuses regbridge_dev; sets UTC itself, as exec:java runs in Maven's JVM);
   SchemaGuard refuses to start unless Flyway's read-only validation passes (nothing pending or changed; as the app's
   role), so the real instance (REGBRIDGE_FLYWAY_ENABLED=false, no owner password) can't run on an unmigrated
-  database; run-instance.ps1 -Environment synthetic|real (npm run build:backend, then clean package in a build copy
+  database; it runs before JPA starts (SchemaGuard.BeforeJpa: the EntityManagerFactory depends on it, so Hibernate's
+  ddl-auto validate can't fail first with "missing column"), and SchemaBehindFailureAnalyzer (META-INF/spring.factories)
+  prints one sentence and what to do; run-instance.ps1 -Environment synthetic|real (npm run build:backend, then clean package in a build copy
   under %LOCALAPPDATA%\RegBridge, one jar per environment; ports 8080 / 8081, hostnames, cookie names, expected data
   kind, the other's URL, UTC; FLYWAY_PASSWORD removed for real); backup-real.ps1 (pg_dump --format=custom --create as
   the owner, only while regbridge says data_kind real, into %USERPROFILE%\RegBridge-backups or -OutDir, refused
