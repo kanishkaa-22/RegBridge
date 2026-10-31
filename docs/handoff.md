@@ -30,6 +30,15 @@ Last updated: 2026-10-25
   dropped. Reproduced on a throwaway database left at V14: before, "missing column"; after, the APPLICATION FAILED TO
   START block. The user has migrated the real database to V15.
 
+- 2026-10-31 gold evaluation (the plan of 2026-10-30, with the recommended options): regbridge-ai evaluate --gold
+  (learn/gold.py, tests/test_gold.py), the gold world learning-demo-gold.json (D5: a CIS per product restating 40% of its
+  duties, so 29 of 58 held-out cells have two right artifacts; D6: near-copies), report section 5, guide entries for its
+  columns. Runs 1-4 of the report reproduce exactly (only the timing line changed). Result: P@1 1.000 and R@5 1.000
+  for every version, P@3 at its ceiling 0.500 (cold start 0.494): within a cell the right artifacts always rank first
+  even here, so ranking within a cell doesn't separate the models; AP, Brier and the threshold shares do (champion
+  2+anchored: AP 0.937 against the cold start's 0.907; 100% of its confident suggestions right against 91.0%; correct
+  above its threshold 82.6% against 61.9%). Harder still would need near-copies that are not textual copies (real data).
+
 ## Now: b5 (requirement context) done; next: the user imports the circular (docs/real-data/import-circular.md), then phase (c)
 - b5 (approved 2026-10-28 with: headings are context, never section text; cross-references kept as "refers to"
   pieces; Paras 8 and 15 context only; the whole context chain; context checked word for word): V15 import_item and

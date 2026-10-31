@@ -330,7 +330,17 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   stricter figure (48 hours where 72 are allowed) is a rationale note, not a flag. Rationale <= 1000 characters,
   built from the largest feature contributions.
 - CLI: regbridge-ai suggest [--dry-run] [--include-existing] [--product CODE] [--json], explain <req> <artifact>,
-  train [--dry-run], evaluate, models, simulate, download-model. Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
+  train [--dry-run], evaluate [--gold [--world] [--band 0.8] [--rounds] [--budget]], models, simulate, download-model.
+  Runs are chunked at 200 suggestions; idempotencyKey = hash of the run body.
+- Gold evaluation (evaluate --gold, learn/gold.py; SYNTHETIC only, no backend, models in a temporary folder): the
+  production simulation on a demo world, then every model version (cold start, champion, retired, rejected challengers)
+  scored on the held-out families against the known answers: P@1, P@3, R@5 per requirement x product cell with a right
+  artifact; approval rate of the suggestions it would show at or above / below the confidence split; the share right
+  above / below its own threshold (below = missed); and each promotion decision. Default world
+  docs/synthetic-data/learning-demo-gold.json = the simulation's world + D5 (a Customer Information Sheet per product
+  restating 40% of its duties: a second right artifact) + D6 (near-copies: a laxer figure = conflict, or limited to
+  another line = distractor), from learning_demo.build(multi=True) with its own random generator (the other worlds stay
+  byte-identical; both files written by generate_synthetic.py --learning-demo). The report's section 5 holds it.
 - Settings: REGBRIDGE_AI_* environment variables or ai-service/.env (git-ignored; .env.example committed);
   REGBRIDGE_AI_TODAY reproduces a run as of a date. One configuration per environment: REGBRIDGE_AI_ENV_FILE names
   the env file (e.g. .env.real from .env.real.example; a named file that is missing stops the CLI, exit 2), and
@@ -437,7 +447,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   the decision on the old version, the newest version and progress on it, the word diff for changed wording, and
   carry forward (reviewers, while nothing exists on the new version; a note for a mapping, a new reason for a
   not-applicable decision; the new record stays pending).
-- AI learning evidence (/ai-evidence): the committed simulation report (ai-service/simulation-output/simulation.md,
+- AI learning evidence (/ai-evidence): the committed simulation report (runs 1-4 pre-registered, section 5 the gold
+  evaluation; ai-service/simulation-output/simulation.md,
   imported into the build; Vite may read only that folder outside ui/), marked synthetic, drawn by src/ai/report.ts:
   a small renderer for exactly the report's Markdown (headings, paragraphs, tables, details, bold, code, italic) that
   produces React elements, never HTML.
@@ -725,7 +736,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - AI service step 4: learning demo world (docs/synthetic-data/learning_demo.py -> learning-demo.json via
   generate_synthetic.py --learning-demo; SYNTHETIC, known answers, never loaded into a database), offline simulation
   (regbridge-ai simulate; ai-service/scripts/learning_report.py writes simulation-output/simulation.md, the only
-  committed simulation output), the fix (audit sample + prior-anchored training)
+  committed simulation output), the fix (audit sample + prior-anchored training); the gold evaluation (2026-10-31:
+  evaluate --gold, the gold world, report section 5, its columns defined in the AI evidence guide)
 - Later: real-time data sources for IRDAI regulations and artifacts
 
 ## Open items

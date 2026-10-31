@@ -56,11 +56,11 @@ describe("parseReport", () => {
     ]);
   });
 
-  it("reads the committed simulation report: 4 runs, each with a summary table and every round", () => {
+  it("reads the committed simulation report: 4 runs with a summary table and every round, then the gold evaluation", () => {
     const blocks = parseReport(report);
     const headings = blocks.filter((b) => b.kind === "heading" && b.level === 2);
-    expect(headings).toHaveLength(4);
-    expect(blocks.filter((b) => b.kind === "table")).toHaveLength(4);
+    expect(headings).toHaveLength(5);
+    expect(blocks.filter((b) => b.kind === "table")).toHaveLength(6);      // 4 summaries + the gold section's 2
     expect(blocks.filter((b) => b.kind === "details")).toHaveLength(4);
     expect(JSON.stringify(blocks)).toContain("SYNTHETIC SIMULATION");
     expect(JSON.stringify(blocks)).toContain("Pre-registered");

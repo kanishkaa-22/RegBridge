@@ -179,7 +179,14 @@ describe("AI learning evidence", () => {
       "2. Hard world, first design (before the fix)",
       "3. Hard world, fixed design (A audit sample + B prior-anchored training)",
       "4. Hard world, fixed design + conflict rule on cold-start relevance",
+      "5. Gold evaluation: every model version ranked against the known answers",
     ]);
     expect(screen.getAllByText("Every round")).toHaveLength(4);
+    // every column of the gold section's tables has its definition (a header without one is marked missing)
+    for (const header of ["P@1", "P@3", "R@5", "approved, shown, confidence >= 0.8", "correct below threshold (missed)",
+      "decision"]) {
+      expect(document.querySelector(`[data-guide-entry="${header}"]`)).not.toBeNull();
+    }
+    expect(document.querySelector("[data-guide-missing]")).toBeNull();
   });
 });

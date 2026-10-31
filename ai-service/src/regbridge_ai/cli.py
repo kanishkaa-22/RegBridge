@@ -4,6 +4,7 @@ import argparse
 import json
 import random
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from regbridge_ai.catalog import Catalog, today_in_india
 from regbridge_ai.config import EnvironmentMismatch, Settings, check_environment, load_settings
 from regbridge_ai.flags import check_scope
 from regbridge_ai.learn.active import EXPLORATION_FLAG
+from regbridge_ai.learn import gold
 from regbridge_ai.learn.dataset import AUDIT_PREFIX, EXPLORATION_PREFIX, MixedDataKindError, build_dataset, now_utc
 from regbridge_ai.learn.loop import LoopConfig, train_and_decide
 from regbridge_ai.learn.registry import DataKindMismatch, Registry, check_data_kind
@@ -26,6 +28,7 @@ from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
 
 DEMO_WORLD = Path(__file__).resolve().parents[3] / "docs" / "synthetic-data" / "learning-demo.json"
+GOLD_WORLD = DEMO_WORLD.with_name("learning-demo-gold.json")
 
 assert EXPLORATION_FLAG.startswith(EXPLORATION_PREFIX)
 
@@ -44,7 +47,15 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("artifact_id")
     t = sub.add_parser("train", help="train a challenger on reviewer decisions; promote it only if it beats the champion")
     t.add_argument("--dry-run", action="store_true", help="report only; don't save the challenger")
-    sub.add_parser("evaluate", help="held-out metrics per model version, live precision per version, scope flags")
+    v = sub.add_parser("evaluate", help="held-out metrics per model version, live precision per version, scope flags; "
+                                        "--gold: SYNTHETIC ranking metrics against a demo world's known answers")
+    v.add_argument("--gold", action="store_true", help="run the simulation on a SYNTHETIC demo world (no backend) and "
+                                                      "score every model version against its known answers: P@1, P@3, "
+                                                      "R@5, approval rate by confidence, champion vs challengers")
+    v.add_argument("--world", default=str(GOLD_WORLD), help="with --gold: the demo world (default learning-demo-gold.json)")
+    v.add_argument("--band", type=float, default=0.8, help="with --gold: the confidence split (default 0.8)")
+    v.add_argument("--rounds", type=int, default=6, help="with --gold: simulation rounds (default 6)")
+    v.add_argument("--budget", type=int, default=80, help="with --gold: reviewer decisions per round (default 80)")
     sub.add_parser("models", help="list the model versions")
     m = sub.add_parser("simulate", help="SYNTHETIC offline simulation of the learning loop on the learning-demo world")
     m.add_argument("--world", default=str(DEMO_WORLD), help="learning-demo JSON (generate_synthetic.py --learning-demo)")
@@ -94,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
             return _models(registry)
         if args.command == "simulate":
             return _simulate(args, settings)
+        if args.command == "evaluate" and args.gold:
+            return _gold(args, settings)
         if settings.api_key is None or not settings.api_key.get_secret_value():
             print("REGBRIDGE_AI_API_KEY is not set: the backend answers only authenticated requests "
                   "(the service account's API key).", file=sys.stderr)
@@ -347,6 +360,35 @@ def _metrics_table(rows: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+def _gold(args, settings: Settings) -> int:
+    """evaluate --gold: models trained in a temporary folder (never the model directory), scored on held-out families."""
+    world = json.loads(Path(args.world).read_text(encoding="utf-8"))
+    if world.get("synthetic") is not True:
+        print("refused: the gold evaluation only runs on a SYNTHETIC learning-demo world", file=sys.stderr)
+        return 3
+    if not 0 < args.band < 1:
+        print("--band must be between 0 and 1", file=sys.stderr)
+        return 2
+    print(simulation.BANNER)
+    params = _simulation_params(settings, "uncertainty", "fixed+conflict", rounds=args.rounds, budget=args.budget)
+    with tempfile.TemporaryDirectory() as tmp:
+        report = gold.evaluate(world, _embedder(settings), params, Path(tmp) / "models", args.band)
+    for r in report.rounds:
+        print(f"round {r.round}: {r.decisions:>3} decisions, champion {r.champion:<24} {r.event}")
+    print()
+    print("\n".join(gold.lines(report)))
+    return 0
+
+
+def _simulation_params(settings: Settings, strategy: str, design: str, **overrides) -> "simulation.Params":
+    return simulation.Params(strategy=strategy, design=design, seed=settings.seed, top_k=settings.suggest_top_k,
+                             retrieve_k=settings.retrieve_k, exploration_share=settings.exploration_share,
+                             exploration_max=settings.exploration_max, target_precision=settings.target_precision,
+                             min_labels=settings.min_labels, min_per_class=settings.min_per_class,
+                             min_gain=settings.promotion_min_gain, cold_threshold=settings.cold_start_threshold,
+                             **overrides)
+
+
 def _simulate(args, settings: Settings) -> int:
     world = json.loads(Path(args.world).read_text(encoding="utf-8"))
     if world.get("synthetic") is not True:
@@ -356,13 +398,8 @@ def _simulate(args, settings: Settings) -> int:
     print(simulation.BANNER)
     results = []
     for strategy in (STRATEGIES if args.strategy == "all" else (args.strategy,)):
-        params = simulation.Params(rounds=args.rounds, budget=args.budget, strategy=strategy, noise=args.noise,
-                                   design=args.design,
-                                   held_out=args.held_out, seed=settings.seed, top_k=settings.suggest_top_k,
-                                   retrieve_k=settings.retrieve_k, exploration_share=settings.exploration_share,
-                                   exploration_max=settings.exploration_max, target_precision=settings.target_precision,
-                                   min_labels=settings.min_labels, min_per_class=settings.min_per_class,
-                                   min_gain=settings.promotion_min_gain, cold_threshold=settings.cold_start_threshold)
+        params = _simulation_params(settings, strategy, args.design, rounds=args.rounds, budget=args.budget,
+                                    noise=args.noise, held_out=args.held_out)
         for r in simulation.run(world, embedder, params):
             results.append(r)
             print(f"{r.strategy:<11} round {r.round}: {r.decisions:>3} decisions, champion {r.champion:<22} "

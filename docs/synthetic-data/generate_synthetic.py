@@ -1078,14 +1078,17 @@ def main():
         sys.dont_write_bytecode = True   # no __pycache__ next to the generator
         sys.path.insert(0, here)
         import learning_demo
-        out = os.path.join(here, "learning-demo.json")
-        world = learning_demo.build(seed=7)
-        with open(out, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(world, f, indent=1, ensure_ascii=True)
-            f.write("\n")
-        print(f"wrote {out}: {len(world['products'])} products, {len(world['requirements'])} requirements, "
-              f"{len(world['artifacts'])} artifacts, {len(world['answers'])} answers, "
-              f"{len(world['notApplicable'])} not-applicable cells")
+        # learning-demo.json: the simulation's world; learning-demo-gold.json: the same + D5 / D6 (several right
+        # artifacts per duty, near-copies), for the gold ranking metrics (regbridge-ai evaluate --gold)
+        for name, world in (("learning-demo.json", learning_demo.build(seed=7)),
+                            ("learning-demo-gold.json", learning_demo.build(seed=7, multi=True))):
+            out = os.path.join(here, name)
+            with open(out, "w", encoding="utf-8", newline="\n") as f:
+                json.dump(world, f, indent=1, ensure_ascii=True)
+                f.write("\n")
+            print(f"wrote {out}: {len(world['products'])} products, {len(world['requirements'])} requirements, "
+                  f"{len(world['artifacts'])} artifacts, {len(world['answers'])} answers, "
+                  f"{len(world['notApplicable'])} not-applicable cells")
         return
     as_of = dt.date.fromisoformat(a.as_of)
 
