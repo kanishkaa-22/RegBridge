@@ -30,6 +30,21 @@ Last updated: 2026-10-25
   dropped. Reproduced on a throwaway database left at V14: before, "missing column"; after, the APPLICATION FAILED TO
   START block. The user has migrated the real database to V15.
 
+## Deadline 3 Nov 2026 (user, 1 Nov): v2.0-baseline, one timeboxed branch, then feature freeze
+- v2.0-baseline (annotated tag on main, 1 Nov): the fallback demo version. Checks on it: backend clean test 668, pytest
+  198, npm run check 204, E2E 6 of 6, screen check (same UI build, 31 Oct) no CSP violation, no page error.
+- 2 Nov, branch feature/product-import, timeboxed until 8 pm: minimal product import of the ICICI Elevate policy
+  wording only (no CIS or prospectus); the AI service is the maker of the product import batch; reuse the regulation
+  import machinery (batch, verbatim check, context, sign-off, history); one artifact per benefit, exclusion (by IRDAI
+  code) and condition, codes from the document's own numbering; definitions one artifact; annexures left out; no new UI
+  screens (start via Swagger, review on the existing import pages); product ICICI-ELEVATE, UIN ICIHLIP27057V062627,
+  effective date = the date printed on the wording, marked approximate; a step-by-step guide for the real database.
+  At 8 pm report whether the full chain works on real data (AI proposes wording sections -> the user confirms -> AI
+  suggests mappings to the circular -> the user approves -> coverage shows covered). The user decides on merging; if
+  not merged, product import goes into the limitations document as the next step.
+- Then feature freeze: only fixes for anything that breaks the demo. A bare "continue" is never approval of new scope.
+- The gold evaluation stays as synthetic evidence, labelled as such.
+
 - 2026-10-31 gold evaluation (the plan of 2026-10-30, with the recommended options): regbridge-ai evaluate --gold
   (learn/gold.py, tests/test_gold.py), the gold world learning-demo-gold.json (D5: a CIS per product restating 40% of its
   duties, so 29 of 58 held-out cells have two right artifacts; D6: near-copies), report section 5, guide entries for its
