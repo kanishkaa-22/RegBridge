@@ -31,9 +31,17 @@ Last updated: 2026-10-25
   START block. The user has migrated the real database to V15.
 
 ## Now: feature freeze (1 Nov 2026, tag v2.0-demo); only fixes for anything that breaks the demo
-- The real import is done: the user checked the stored document (one, SHA-256 2356489207c4..., no glued words in its
-  pages), ran the dry run with --pdf (94 sections, only the three expected notes), submitted, reviewed and confirmed
-  the 94 sections, then took a backup and restore-checked it.
+- The real import as reported by the user: stored document checked (one, SHA-256 2356489207c4..., no glued words in
+  its pages), dry run with --pdf (94 sections, only the three expected notes), submitted, reviewed and confirmed, then
+  a backup taken and restore-checked.
+- Read-only check of regbridge (1 Nov, about 22:00 IST) does NOT match that: the AI-proposed batch (submitted 18:21
+  IST, 94 items) is still **pending**; 0 requirements, 0 regulations, 0 sign-offs; nothing in the audit log after
+  18:21. 93 items found, 1 not_found: Para 14.1 ("e-proposal" vs the PDF's "e--" / "proposal" line-end break),
+  because the running real instance's jar (built 15:15) predates c4bb09f (15:54), which fixed exactly that. A fresh
+  build differs from that jar only in VerbatimCheck. Confirming needs the confirmer's sign-off for Para 14.1.
+  Active people in regbridge: an admin and a reviewer (created 25 Oct; never deactivated per the audit log), so the
+  single-operator banner does not show; no newonline@gmail.com account exists or ever existed in either database.
+  Nothing was changed; the user decides.
 - The glued words of the earlier dry run were in that run's output only, never in the stored pages: an unexplained
   one-off, covered by the --pdf cross-check (docs/limitations-and-next-steps.md).
 - The product import (ICICI Elevate) is dropped for this deadline and written up as the next step in
@@ -44,8 +52,14 @@ Last updated: 2026-10-25
   errors. Docs only after the tag: demo-script.md step 7 (real data, 3 min, by hand) and checklist.md section 7.
 - Demo risks (not fixed, freeze): the UI shows the Source line but no wording acknowledging IRDAI as the source; the
   requirements list shows no total (say "94" from the import); the real environment has no product, so its coverage
-  and dashboard figures are empty; docs/real-data/run-instance.ps1's synthetic jar is old (the demo uses
-  spring-boot:run); Docker Desktop must run for the E2E and screen check (it stops when the machine sleeps).
+  and dashboard figures are empty; Docker Desktop must run for the E2E and screen check (it stops when the machine
+  sleeps).
+- One start command per environment (docs only, 1 Nov): run-instance.ps1 -Environment synthetic / real, both
+  building from the current code (no -SkipBuild, no spring-boot:run in the demo docs; reset-demo.ps1's closing hint
+  says the same). Both commands tested from c8ab4f4 against a throwaway PostgreSQL with a scratch LOCALAPPDATA:
+  synthetic migrates to V15, demo login 200, switch link to real; real validates without migrating, dataKind real,
+  demo login 401. The synthetic instance jar was replaced by that build (the 25 Oct one had the old UI). The dry run
+  in demo step 7.3 is shown from its saved output, never run live.
 
 ## 1 Nov: verbatim bug report on the circular dry run (before the product-import branch)
 - The user's dry run showed joined words (Para 2 "fairlyat", 2.3 "andare", 3.11 "(with-profits)or", 5.1

@@ -694,8 +694,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Queue flag filter: GET /api/mappings?status=pending&flag=audit lists only mappings with a flag starting with the
   given text (any of the mapping's flags; matched literally: LIKE wildcards % _ ! in the filter are escaped; trimmed;
   1 to 200 characters, else 400); combines with status, sort and paging; still 1 or 2 statements
-- regbridge (real data): the IRDAI master circular's Section 2, 94 requirements with context, proposed by the AI service
-  and confirmed by the single real reviewer on 1 Nov 2026 (--pdf cross-check clean); backed up and restore-checked
+- regbridge (real data): the IRDAI master circular's Section 2, 94 sections with context, proposed by the AI service on
+  1 Nov 2026 (--pdf cross-check clean); a read-only check that evening found the batch still pending (Para 14.1
+  not_found, from a jar older than the "e--" fix: needs a sign-off) and two active people (docs/handoff.md)
 - Feature freeze from 1 Nov 2026 (tag v2.0-demo): only fixes for anything that breaks the demo. The product import
   (ICICI Elevate) was dropped for the deadline: docs/limitations-and-next-steps.md, "Next step: product import"
 - Spring Security step 2: session login (POST /api/auth/login, /logout, GET /api/auth/me, /csrf, POST

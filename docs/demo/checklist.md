@@ -10,10 +10,13 @@ two browser profiles (or a normal and a private window).
 
 ## 0. Start clean
 
-- [ ] Stop your backend, run `powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1`.
+- [ ] Stop the synthetic instance (and any development backend), run
+  `powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1`.
   **Expected:** it ends with the demo logins and "audit sample: 1 pending suggestion(s) to decide first".
-- [ ] `cd ui; npm run build:backend`, then `cd core; .\mvnw.cmd spring-boot:run`; open <http://localhost:8080>.
-  **Expected:** the login page.
+- [ ] Start the synthetic environment from the RegBridge folder (it builds the UI and the jar from the current code,
+  then asks for the `regbridge_app` and `regbridge_owner` passwords):
+  `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment synthetic`;
+  open <http://synthetic.localhost:8080>. **Expected:** the login page with the orange **SYNTHETIC** badge.
 
 ## 1. Viewer (`viewer@regbridge.local`): reads everything, decides nothing
 
@@ -163,7 +166,7 @@ two browser profiles (or a normal and a private window).
   wrong password (inactive accounts aren't revealed).
 - [ ] Log in as Reviewer A in one tab, open a second tab of the same browser, log out in the first. **Expected:** the
   second tab goes to the login page at once ("Logged out ... in another tab").
-- [ ] Logged out, open <http://localhost:8080/queue> directly. **Expected:** the login page; after logging in, back to
+- [ ] Logged out, open <http://synthetic.localhost:8080/queue> directly. **Expected:** the login page; after logging in, back to
   the queue.
 - [ ] Optional (API): `curl -s -H "X-API-Key: rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc"
   localhost:8080/api/auth/me` **Expected:** the AI service, `"authenticatedBy":"api-key"`; the same key on
@@ -172,8 +175,9 @@ two browser profiles (or a normal and a private window).
 ## 7. Real environment (your own real account; nothing is changed)
 
 The real IRDAI data lives in the separate real environment (regbridge). Only read here: nothing in this section
-changes the real data. Start it with `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1
--Environment real` (it builds first; add `-SkipBuild` if the code hasn't changed) and use a separate browser profile.
+changes the real data. Start it from the RegBridge folder in a second PowerShell window (it builds from the current
+code too, and asks for `regbridge_app`'s password), and use a separate browser profile:
+`powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment real`
 
 - [ ] Open <http://real.localhost:8081>. **Expected:** the login page with the dark blue **REAL** badge; the demo logins
   (`reviewer.a@regbridge.local`, `RegBridge-Demo-2026`) are refused.
@@ -190,10 +194,11 @@ changes the real data. Start it with `powershell -ExecutionPolicy Bypass -File d
   cover."; a Source line with the circular's title, its irdai.gov.in link ending #page=139 and the retrieval date.
 - [ ] In `ai-service` with `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`: `.venv\Scripts\regbridge-ai propose-sections
   <document id> --from-page 138 --to-page 151 --pdf "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`
-  (a dry run). **Expected:** 94 proposed sections; leftovers only the "Section 2" title and Chapter IX; the cross-check
+  `> D:\Desktop\RegBridge-real-sources\dryrun-demo.txt` (a dry run; the file is what the demo shows, never a live
+  run). **Expected** in the file: 94 proposed sections; leftovers only the "Section 2" title and Chapter IX; the cross-check
   line with SHA-256 2356489207c4... and one word, "non-participating" (pdftotext has "nonparticipating").
-- [ ] **Switch to the synthetic environment** (header link). **Expected:** the synthetic login page in a new tab; your
-  real session stays logged in.
+- [ ] **Switch to the synthetic environment** (header link). **Expected:** the synthetic login page (log in there
+  separately); back on <http://real.localhost:8081> your real session is still logged in.
 
 ## What it looks like with enough decisions
 

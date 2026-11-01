@@ -252,8 +252,8 @@ WHERE m.status = 'pending' AND EXISTS (SELECT 1 FROM unnest(m.flags) AS f WHERE 
 }
 
 Step "Ready: $Database holds the synthetic demo"
-Write-Host "Start the app:   cd core; .\mvnw.cmd spring-boot:run      ->  http://localhost:8080"
-Write-Host "(build the UI into it first if needed: cd ui; npm run build:backend)"
+Write-Host "Start the app:   powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment synthetic"
+Write-Host "                 ->  http://synthetic.localhost:8080 (it builds the UI and the jar from the current code)"
 Write-Host ""
 Write-Host "Demo logins (synthetic data only; password for every person: $DemoPassword)"
 Write-Host "  admin       seed-bot@regbridge.local      Synthetic data seeder: users, service accounts, API keys"

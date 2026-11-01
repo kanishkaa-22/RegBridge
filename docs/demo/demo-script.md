@@ -12,26 +12,30 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
 
 ## Before the audience arrives (10 minutes)
 
-1. Stop your development backend if it runs, then reset the demo database (about 2 minutes):
-   `powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1`
+1. Stop the synthetic instance (and any development backend) if it runs, then reset the demo database (about 2
+   minutes): `powershell -ExecutionPolicy Bypass -File docs\demo\reset-demo.ps1`
    It ends with *the demo logins* and *audit sample: 1 pending suggestion(s)*.
-2. Build the UI into the backend if you changed anything (`cd ui; npm run build:backend`), then start it:
-   `cd core; .\mvnw.cmd spring-boot:run`. Open <http://localhost:8080>.
+2. Start the synthetic environment, from the RegBridge folder in its own PowerShell window (it builds the UI and the
+   jar from the current code, then asks for the `regbridge_app` and `regbridge_owner` passwords):
+   `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment synthetic`
+   Open <http://synthetic.localhost:8080>.
 3. Use **two browser profiles** (or a normal and a private window) side by side: left = **Reviewer A**
    (`reviewer.a@regbridge.local`), right = **Reviewer B** (`reviewer.b@regbridge.local`); password
    `RegBridge-Demo-2026` for both. Log both in now. (One browser shares one session across its tabs, so two people
    need two profiles.)
 4. Keep `docs/demo/SYN-IRA-REG-2025-03-amendment-2026.txt` and `docs/demo/README.md` (the two rows to paste) open.
 5. Zoom the browser to 110-125 %, close other tabs, turn on Windows "Do not disturb".
-6. For step 7 (real data), in a second PowerShell window from the RegBridge folder, start the real instance:
-   `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment real -SkipBuild`
-   (without `-SkipBuild` if the code changed since its last build; it asks for `regbridge_app`'s password). Open
-   <http://real.localhost:8081> in a **third browser profile** and log in with your own real account. Keep a third
-   PowerShell window in `ai-service` with `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"` set, the circular's document id at
-   hand (`psql -U regbridge_owner -d regbridge -c "select id from source_document"`) and
-   `$pdf = "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`. Run the dry run of step 7.3
-   once now, and save its output outside the repository (it contains the circular's text) as a fallback:
-   `... > D:\Desktop\RegBridge-real-sources\dryrun-demo.txt`.
+6. For step 7 (real data), start the real environment in a second PowerShell window from the RegBridge folder (it
+   builds from the current code too, and asks for `regbridge_app`'s password):
+   `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment real`
+   Open <http://real.localhost:8081> in a **third browser profile** and log in with your own real account.
+7. Prepare the cross-check output for step 7.3 (it is shown from a file, never run live). In `ai-service`, with the
+   circular's document id (`psql -U regbridge_owner -d regbridge -c "select id from source_document"`):
+   `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`;
+   `$pdf = "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`;
+   `.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --pdf $pdf > D:\Desktop\RegBridge-real-sources\dryrun-demo.txt`
+   (a dry run: it creates nothing). The file holds the circular's text, so it stays outside the repository. Open it in
+   an editor at the cross-check line, ready to show.
 
 ## 1. The AI suggests (2 min) - Reviewer A
 
@@ -161,10 +165,16 @@ step 6 (skip 6.3) and close with 6.5 after this step.
    > even as the only reviewer I can confirm it without approving my own work. Every section's text was checked word
    > for word against the PDF, and the headings and lead-ins a list item needs are kept as context, never mixed into
    > the requirement's text.
-3. **The cross-check** (third PowerShell window): `.venv\Scripts\regbridge-ai propose-sections <document id>
-   --from-page 138 --to-page 151 --pdf $pdf` (a dry run: it reads, it changes nothing; or show the saved output).
-   *94 proposed sections, the text coverage, and "cross-check against pdftotext (..., SHA-256 2356...): 1 word(s) ...":
-   only "non-participating", which pdftotext reads without its line-end hyphen.*
+
+   I can confirm this import alone because the AI service is its maker and I am only its checker; a manual mapping I
+   create makes me its maker, and nobody checks their own work, so that needs a second reviewer (the server refuses
+   with 403, and the database refuses it too).
+3. **The cross-check**: show the saved dry-run output (`dryrun-demo.txt`, prepared before the audience arrived; don't
+   run it live). *94 proposed sections, the text coverage, and "cross-check against pdftotext (..., SHA-256 2356...):
+   1 word(s) ...": only "non-participating".* That one warning is expected: the PDF prints "non-" at the end of a line
+   and "participating" on the next, pdftotext joins the halves without the hyphen ("nonparticipating") while our
+   extraction keeps it, and the page itself shows the hyphenated word, so the stored text is right and only the two
+   extractions differ on that hyphen.
    > Say: Our own text extraction feeds both the split and the verbatim check, so a mistake in it could pass
    > unnoticed. The cross-check compares every word with a second, independent extraction of the same PDF. Once a dry
    > run showed words run together; this check is what makes that visible before anything is imported.
@@ -185,8 +195,8 @@ step 6 (skip 6.3) and close with 6.5 after this step.
 - **"Document already exists" on Upload**: the amendment was uploaded before; click **Use the stored document**.
 - **The real instance refuses to start**: it prints "APPLICATION FAILED TO START" with the reason (a database that
   is behind: run Migrate; the wrong database or time zone). Show step 7 from the saved dry run and screenshots instead.
-- **The dry run fails on the real API key**: check `ai-service\.env.real` and that the key hasn't expired
-  (Administration > Service accounts); show the saved output.
+- **The dry run fails on the real API key while preparing**: check `ai-service\.env.real` and that the key hasn't
+  expired (Administration > Service accounts). During the demo the dry run is never run, only its saved output shown.
 - **Anything else**: switch to the backup video.
 
 ## Recording a backup video
@@ -195,7 +205,7 @@ Record the full demo once, after a fresh reset, so a live failure costs nothing.
 
 1. **Tool**: OBS Studio (free, obsproject.com) or the Windows Snipping Tool's screen recording. Record one browser
    window (or a 1920 x 1080 display region) at 30 fps, with your microphone; test the sound level first.
-2. **Prepare**: run the reset script; start the backend; two browser profiles side by side (or one at a time,
+2. **Prepare**: run the reset script; start the synthetic environment (Before the audience arrives, step 2); two browser profiles side by side (or one at a time,
    switching with the profile picker); zoom 110-125 %; notifications off; nothing personal on screen (the demo
    passwords are synthetic and documented, so showing them is fine).
 3. **Record in six clips**, one per step above, each starting from the page the step starts on. A mistake costs one
