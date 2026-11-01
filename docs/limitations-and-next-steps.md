@@ -1,8 +1,8 @@
 # RegBridge: limitations and next steps
 
 RegBridge is a working prototype: the backend, the review UI and the AI service run end to end on synthetic data,
-with automated tests at every layer (about 575 backend, 160 AI service and 185 UI tests, plus end-to-end tests that
-run the demo). This page lists honestly what it does **not** do yet, why that matters, and the next step for each.
+and one real IRDAI regulation has been imported into the separate real environment (section 2 below), with automated
+tests at every layer (about 670 backend, 200 AI service and 200 UI tests, plus end-to-end tests that run the demo). This page lists honestly what it does **not** do yet, why that matters, and the next step for each.
 It is built from the "Open items" the project has kept since the start (CLAUDE.md).
 
 Sizes are rough: **S** = hours, **M** = days, **L** = a week or more.
@@ -14,9 +14,8 @@ involved.
 
 | Limitation | Why it matters | Next step | Size |
 |---|---|---|---|
-| The app runs the database migrations itself, so it holds the schema owner's password. | A compromised app could change the schema. The app's own database role can't (no DDL, no DELETE), but the owner's can. | Run migrations as a separate deployment step (Flyway CLI or a migration job) and give the app only the runtime role's password. | S |
+| In development and the demo the app runs the database migrations itself, so it holds the schema owner's password. (The real instance doesn't: migrations are a separate step there, and it refuses to start on a database that is behind.) | A compromised app could change the schema. The app's own database role can't (no DDL, no DELETE), but the owner's can. | Do everywhere what the real instance does: migrations as a separate deployment step, the app with only the runtime role's password. | S |
 | Served over plain HTTP on localhost. | The session cookie is marked Secure; browsers make an exception only for localhost. Elsewhere logins would fail, or worse, travel unencrypted. | Serve over HTTPS only, behind a reverse proxy with HSTS. | S |
-| The JVM's time zone is whatever the machine says. | On Windows it can be the old name Asia/Calcutta, which PostgreSQL on Linux refuses at connect (found while testing; tests and the demo scripts already run in UTC). | Pick UTC or Asia/Kolkata explicitly for the app and test against a Linux PostgreSQL. | S |
 | Sessions and the login rate limit live in the app's memory. | A restart logs everyone out; two app instances wouldn't share sessions or the limit. | Spring Session JDBC (sessions in PostgreSQL) and a shared rate limit; behind a proxy, trust exactly that proxy's forwarded address. | M |
 | Swagger UI and the API description are open to every logged-in person. | Useful while building; in production it hands every user a full map of the API. | Turn them off in production, or allow them to admins only. | S |
 | Service accounts use a hashed, rotatable API key. | Adequate (hashed, expiring, at most two per account, revocable), but a long-lived secret. | OAuth2 client credentials: short-lived tokens with a narrow scope; needs an authorization server. | M |
@@ -27,12 +26,35 @@ involved.
 
 | Limitation | Why it matters | Next step | Size |
 |---|---|---|---|
-| Only synthetic data has been loaded; the real-data database is empty. | Everything shown is evidence about the method, not about real IRDAI text. | Load real IRDAI regulations and circulars after item 2. | M |
+| One real regulation is loaded: the IRDAI Master Circular on Protection of Policyholders' Interests (2024), Section 2, 94 requirements, proposed by the AI service from the PDF and confirmed by one reviewer (1 Nov 2026). No real product yet. | Coverage, mappings and change impact on real data need a real product; until then the real environment shows requirements only. | The product import (next section). | - |
 | IRDAI's terms of use and the copyright position are not yet confirmed. | RegBridge stores copies of documents and quotes requirement text verbatim. | Get the position confirmed; until then only regulations, circulars and guidelines (no orders naming individuals). | S (to ask) |
-| Requirement text is typed or pasted into an import by a reviewer. | Slow, and the confirming reviewer must check it against the document by eye. | Extract the text from the PDF/HTML automatically and check that every section's text really is in the document (the AI service would propose import items). | L |
+| The section splitter is tuned on one document (the master circular's Section 2). | Other circulars lay out headings, lists and tables differently; Section 1 of the same circular (tables) is left out on purpose. | Run the dry run (coverage, random sample, cross-check) on each new document type and tune before importing. | S per type |
+| One unexplained one-off: a dry run on 1 Nov 2026 printed words run together ("fairlyat", "shallalso", ...) that are not in the stored pages and could not be reproduced (not with PDFBox, the real instance's jar or the API path, on the same file). | Words run together would pass the verbatim check if the stored text itself had them. | Covered: the dry run's `--pdf` cross-check compares every proposed word with a second, independent extraction (pdftotext) and warns on any difference; the import guide makes it a stop condition. | - |
 | A new wording takes effect when its import is confirmed. | Amendments often take effect on a later date; per-section effective dates are not modelled. | Effective dates per section in the import and in the requirement history. | M |
 | Section numbers sort as text ("Regulation 10" before "Regulation 2") in the API. | Lists look disordered on real regulations with many sections (the UI's matrix already sorts naturally). | A parsed sort key (e.g. a generated column) for natural order. | S |
 | Coverage and change impacts are computed on every request. | Fine for thousands of cells; real IRDAI data times many products may be slow. | A precomputed (materialized) table refreshed on change. | M |
+
+## Next step: product import (ICICI Lombard Elevate)
+
+Dropped for the 3 Nov 2026 deadline; it is the next step, chosen and checked:
+
+- **Product:** ICICI Lombard Elevate (retail health, indemnity), UIN ICIHLIP27057V062627, product code ICICI-ELEVATE.
+- **Documents checked:** the policy wording (111 pages), the Customer Information Sheet (16) and the prospectus (70):
+  all born-digital, not encrypted, text extraction permitted; links and SHA-256 in docs/real-data/sources.md (the files
+  stay outside Git). The wording's structure was analysed: numbered benefits (1-34, with 34.1.x), exclusions under
+  IRDAI's standard codes (Excl01...), roman-numbered conditions, definitions, and annexures (ombudsman list,
+  non-payable items).
+- **Scope agreed:** the policy wording only (the CIS and prospectus repeat it); the AI service as maker of a product
+  import batch, so a single operator can confirm it; reuse the regulation import's machinery (batch, verbatim check,
+  context, sign-off, history); one artifact per benefit, exclusion (by IRDAI code) and condition, codes from the
+  document's own numbering (e.g. PW-B34.1.1, PW-EXCL01); definitions as one artifact; annexures left out; no new
+  screens (started through the API, reviewed on the existing import pages); effective date as printed on the wording,
+  marked approximate.
+- **What it unlocks:** the full chain on real data: the AI proposes the wording's sections, a reviewer confirms, the
+  AI suggests mappings to the circular's requirements, a reviewer approves, and coverage shows what is covered and
+  what is a gap. It is also the first real test of the AI's matching (everything so far is synthetic evidence).
+- **Size:** M (about two days: a product import batch in the backend, a splitter profile for policy wordings, tests,
+  a step-by-step guide).
 
 ## 3. Review workflow
 
@@ -63,15 +85,15 @@ Each is **S-M** in the UI; the backend, the rules and their tests are done.
 
 ## 6. Housekeeping
 
-- The UI bundle is a single file of about 520 kB (Vite warns above 500 kB): split it by page once there are more
+- The UI bundle is a single file of about 880 kB (Vite warns above 500 kB): split it by page once there are more
   pages (**S**).
 - Dependency and secret scans were part of the final checks (docs/hygiene-report.md); keep running them before each
   release.
 
-## 7. Real data: how it would get in
+## 7. Real data: how it gets in
 
-RegBridge runs on synthetic data today. This is how real IRDAI regulation and real product documents would get in,
-and what blocks each step.
+Steps 2 to 4 are built and were used for the first real import (the master circular, 1 Nov 2026); steps 1 and 5 are
+not built yet.
 
 1. **Watch IRDAI's circulars list daily.** No official feed or API was found, so a small watcher would read IRDAI's
    published list of circulars and regulations once a day and note new entries (title, date, link). Polite: once a
@@ -91,9 +113,9 @@ and what blocks each step.
 | Blocker | Why | What it takes |
 |---|---|---|
 | IRDAI's terms of use and copyright | RegBridge stores copies of documents and quotes verbatim text. | Get the position confirmed before importing; until then regulations, circulars and guidelines only. |
-| PDF text extraction | IRDAI documents are PDFs, some scanned; tables and numbered clauses break easily. | A robust extractor (with OCR for scans) and the check that every section's text really is in the document. |
-| Bilingual documents | Many IRDAI documents are in Hindi and English; the English version is the verbatim source. | Detect and keep only the English text, reliably. |
-| Real users | Every figure so far comes from one developer on synthetic data. | Reviewers from compliance working on real documents, with their own accounts (the admin pages are ready). |
+| PDF text extraction | Born-digital PDFs work (text per page, a word-for-word check, a second extraction as cross-check); scanned PDFs are read only through an existing OCR layer, and tables break the splitter. | An OCR step for scans without a text layer; a table-aware splitter. |
+| Bilingual documents | The splitter drops mostly-Devanagari lines and the reviewer picks the English pages (done for the master circular). | Detect the English pages automatically. |
+| Real users | The real environment has one reviewer (single operator): AI-proposed imports can be confirmed, but manual mappings and applicability decisions need a second person (maker-checker stays on). | A second reviewer from compliance, with their own account (the admin pages are ready). |
 
 ## 8. Measuring time saved
 

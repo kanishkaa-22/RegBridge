@@ -30,6 +30,16 @@ Last updated: 2026-10-25
   dropped. Reproduced on a throwaway database left at V14: before, "missing column"; after, the APPLICATION FAILED TO
   START block. The user has migrated the real database to V15.
 
+## Now: feature freeze (1 Nov 2026, tag v2.0-demo); only fixes for anything that breaks the demo
+- The real import is done: the user checked the stored document (one, SHA-256 2356489207c4..., no glued words in its
+  pages), ran the dry run with --pdf (94 sections, only the three expected notes), submitted, reviewed and confirmed
+  the 94 sections, then took a backup and restore-checked it.
+- The glued words of the earlier dry run were in that run's output only, never in the stored pages: an unexplained
+  one-off, covered by the --pdf cross-check (docs/limitations-and-next-steps.md).
+- The product import (ICICI Elevate) is dropped for this deadline and written up as the next step in
+  docs/limitations-and-next-steps.md; no feature/product-import branch was made.
+- ai-service/dryrun.txt (the user's real dry-run output) is not in Git and must never be: it holds the circular's text.
+
 ## 1 Nov: verbatim bug report on the circular dry run (before the product-import branch)
 - The user's dry run showed joined words (Para 2 "fairlyat", 2.3 "andare", 3.11 "(with-profits)or", 5.1
   "insuranceproducts", 6.2 "acknowledgementsissued", 7 "thesolicitation", 7.6 "clearlyspelt", 25.2 "shallalso", 26.4

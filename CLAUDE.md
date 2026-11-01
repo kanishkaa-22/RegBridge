@@ -643,8 +643,7 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 ## Current stage
 - Spring Boot 4.1.1 project in core/; the schema is Flyway migrations V1 to V15
 - regbridge_dev: owned by regbridge_owner, seed data loaded, V1 to V13 applied by Flyway (V14, V15 when a development
-  backend next starts); the real database regbridge: V1 to V13 (V14, V15 via Migrate,
-  docs/real-data/import-circular.md); the app connects as regbridge_app
+  backend next starts); the real database regbridge: V1 to V15 (via Migrate); the app connects as regbridge_app
 - Feature 1 done: GET /api/mappings review queue (read-only, single query, tested)
 - Feature 2 done: POST /api/mappings/{id}/approve and /reject (human decision, row lock,
   audit actor via set_config, errors as Problem Details RFC 9457; the acting user now comes from the login)
@@ -695,7 +694,10 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Queue flag filter: GET /api/mappings?status=pending&flag=audit lists only mappings with a flag starting with the
   given text (any of the mapping's flags; matched literally: LIKE wildcards % _ ! in the filter are escaped; trimmed;
   1 to 200 characters, else 400); combines with status, sort and paging; still 1 or 2 statements
-- regbridge (real data) is still empty
+- regbridge (real data): the IRDAI master circular's Section 2, 94 requirements with context, proposed by the AI service
+  and confirmed by the single real reviewer on 1 Nov 2026 (--pdf cross-check clean); backed up and restore-checked
+- Feature freeze from 1 Nov 2026 (tag v2.0-demo): only fixes for anything that breaks the demo. The product import
+  (ICICI Elevate) was dropped for the deadline: docs/limitations-and-next-steps.md, "Next step: product import"
 - Spring Security step 2: session login (POST /api/auth/login, /logout, GET /api/auth/me, /csrf, POST
   /api/auth/password), lockout and per-address login limit, CSRF, security headers, the UI served from the same
   origin; user management (GET/POST /api/admin/users, GET /{id}, POST /{id}/role, /deactivate, /reactivate,
