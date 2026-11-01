@@ -1,6 +1,7 @@
 """regbridge-ai: suggest mappings (dry run or submit), explain one pair, train and evaluate model versions, list
 them, propose a regulation document's sections, download the embedding model."""
 import argparse
+import hashlib
 import json
 import random
 import sys
@@ -23,6 +24,7 @@ from regbridge_ai.rank.model import LinearModel
 from regbridge_ai.rationale import build_rationale
 from regbridge_ai.retrieve.embedder import FastEmbedEmbedder
 from regbridge_ai.sections import context_text, coverage as section_coverage, import_body, split as split_sections
+from regbridge_ai import crosscheck
 from regbridge_ai import simulate as simulation
 from regbridge_ai.simulate import STRATEGIES
 from regbridge_ai.suggest import Suggestion, _flags, run_bodies, suggest
@@ -78,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sample", type=int, default=0, help="also print N randomly chosen proposals in full, to check by "
                                                           "hand against the PDF")
     p.add_argument("--seed", type=int, help="seed of the random sample (printed with it; default: a new one)")
+    p.add_argument("--pdf", help="the same PDF, locally: cross-check every proposed word against pdftotext's text of "
+                                 "those pages (an independent extraction); warnings become the sections' maker notes")
+    p.add_argument("--pdftotext", help="the pdftotext program (default: on PATH, else Git for Windows' copy)")
     p.add_argument("--submit", action="store_true", help="create the proposals as a pending import batch (origin "
                                                          "ai_suggested); a reviewer checks and confirms or rejects it")
     p.add_argument("--regulation-id", help="with --submit: the existing regulation this document is a new version of")
@@ -193,15 +198,38 @@ def _propose_sections(client: BackendClient, args) -> int:
         return 1
     proposals, notes = split_sections(pages)
     covered = section_coverage(pages, proposals)
+    cross = None
+    if args.pdf:
+        executable = crosscheck.find_pdftotext(args.pdftotext)
+        if executable is None:
+            print("pdftotext not found: install poppler (or Git for Windows, which has it) or give --pdftotext",
+                  file=sys.stderr)
+            return 2
+        pdf = Path(args.pdf)
+        reference = crosscheck.Reference.of(crosscheck.pdftotext(executable, pdf, args.from_page, args.to_page))
+        cross = (pdf, hashlib.sha256(pdf.read_bytes()).hexdigest(), crosscheck.check(proposals, reference))
+        for warning in cross[2]:        # the reviewer sees them as the section's maker note
+            next(p for p in proposals if p.section == warning.section).notes.append(warning.text())
     if args.json:
+        # ASCII only (other characters escaped): the same bytes whatever code page a redirect uses
         print(json.dumps({"proposals": [proposal.__dict__ for proposal in proposals], "notes": notes,
                           "coverage": {**covered.__dict__, "share": round(covered.share, 4),
-                                       "leftovers": [leftover.__dict__ for leftover in covered.leftovers]}},
-                         indent=2, ensure_ascii=False))
+                                       "leftovers": [leftover.__dict__ for leftover in covered.leftovers]},
+                          "crossCheck": None if cross is None else {
+                              "pdf": str(cross[0]), "sha256": cross[1],
+                              "warnings": [w.__dict__ for w in cross[2]]}},
+                         indent=2, ensure_ascii=True))
         if target is None:
             return 0
     else:
         print_section_report(pages, proposals, notes, covered, args.sample, args.seed, dry_run=target is None)
+        if cross is not None:
+            print()
+            print(f"cross-check against pdftotext ({cross[0].name}, SHA-256 {cross[1]}): "
+                  f"{len(cross[2])} word(s) of the proposals are not in pdftotext's text"
+                  + ("" if cross[2] else " - every word was found"))
+            for warning in cross[2]:
+                print(f"  {warning.section:<16} {warning.text()}")
     if target is None:
         return 0
     if not proposals:

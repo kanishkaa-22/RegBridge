@@ -37,20 +37,27 @@ Check the fingerprint shown starts like the one in `sources.md` (`2356489207c4..
 
 ## 4. Let the AI service propose the sections
 
-First a dry run (prints the proposals, the text coverage and a random sample; nothing is created):
+First a dry run (prints the proposals, the text coverage, a random sample and the cross-check; nothing is created).
+`--pdf` names the same PDF on this computer: every proposed word is compared with a second, independent extraction
+(pdftotext, which comes with Git for Windows), so a word our extraction ran together ("fairlyat") shows up:
 
 ```powershell
 cd ai-service
 $env:REGBRIDGE_AI_ENV_FILE = ".env.real"
-.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --sample 10
+$pdf = "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"
+.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --sample 10 --pdf $pdf
 ```
 
-Expect 94 proposed sections, each with its context (headings, cross-references, lead-ins), and as leftover
-passages only the "Section 2" title and Chapter IX's repeal list. Then
+Expect 94 proposed sections, each with its context (headings, cross-references, lead-ins), as leftover passages only
+the "Section 2" title and Chapter IX's repeal list, and one cross-check warning: "non-participating" (Para 3.11),
+printed "non-" / "participating" at a line end, which pdftotext joins without its hyphen; the splitter keeps the
+hyphen and notes it, and the page shows which is right. The cross-check line also prints the PDF's SHA-256: it must
+match `sources.md` and the stored document's. Any other warning (two words run together) means the stored text and the
+PDF differ: stop and check the stored document before submitting. Then
 create the import (same pages, plus the new regulation's details):
 
 ```powershell
-.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --submit `
+.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --pdf $pdf --submit `
   --regulator-code IRDAI --citation "IRDAI/PP&GR/CIR/MISC/117/9/2024" `
   --title "Master Circular on Protection of Policyholders' Interests" `
   --url "https://irdai.gov.in/document-detail?documentId=5625747" `

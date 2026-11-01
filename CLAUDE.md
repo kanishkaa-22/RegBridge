@@ -243,7 +243,9 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Verbatim check (b2): verbatim means the text as printed on the official page. When a batch is created, every item
   that brings text is looked for in its document's pages (VerbatimCheck): line breaks and spaces, a word split by a
   hyphen at a line end (tried joined and kept), ligatures and lines repeated at the top or bottom of the pages (headers,
-  footers, page numbers; digits ignored) don't count; every other character does. found: in a PDF the item's page
+  footers, page numbers; digits ignored) don't count; every other character does, so a missing space between two
+  words is a difference (VerbatimCheckTest: "fairlyat", "shallalso"); a line-end hyphen after a hyphen ("e--" /
+  "proposal", a word processor's break inside "e-proposal") is tried joined too. found: in a PDF the item's page
   becomes the page it was found on (so the requirement's source link #page=n points there); never a guess otherwise.
   not_found: the note says where the closest passage is and the differing words ("15 days" / "14 days"), and that an
   OCR page may itself be wrong. not_checked: no text to compare with. Confirming needs a sign-off (item id + reason)
@@ -253,7 +255,8 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
 - Page text API (b3): GET /api/documents/{id}/pages (paged; from / to; sort pageNumber; people and the AI service;
   404 unknown document, 400 to before from; 2 or 3 statements): pageNumber, textSource, text.
 - Section splitting (b3, ai-service/src/regbridge_ai/sections.py, regbridge-ai propose-sections <documentId>
-  [--from-page] [--to-page] [--json] [--sample N [--seed S]] [--submit (--regulation-id ID | --regulator-code
+  [--from-page] [--to-page] [--json] [--sample N [--seed S]] [--pdf FILE [--pdftotext EXE]]
+  [--submit (--regulation-id ID | --regulator-code
   --citation --title --url [--doc-type] [--published-date] [--effective-date])]; without --submit a dry run; with it an
   ai_suggested import batch (sections.import_body: one item per proposal, its notes as makerNote, its context pieces,
   nothing retired);
@@ -271,6 +274,15 @@ Scope: Indian regulation only. Currency INR. Real regulator reference data (e.g.
   context, 492 numbering and punctuation; leftovers only the "Section 2" title and Chapter IX (repeal list).
   Section 1 (Parts A-C, pages 99-137) is left out by decision (user, 2026-10-27): it is the policyholder-facing summary
   of Section 2's duties, so importing it would duplicate requirements (it is also table-shaped, "2." twice on p. 113).
+- Cross-check (2026-11-01, crosscheck.py; propose-sections --pdf): every word of every proposal (text and context) is
+  compared with pdftotext's text of the same pages (poppler, run locally; Git for Windows has it), an extraction
+  independent of PDFBox; a word not there is a warning naming what pdftotext has ("fairly at", "nonparticipating"),
+  printed with the PDF's SHA-256 and added to the section's maker note. Found by a user's dry run listing joined words
+  ("fairlyat", "shallalso", ...) that this machine's extraction of the same file (PDFBox directly, the real instance's
+  jar, the API path) does not produce; DocumentTextTest now also proves words drawn apart without space characters keep
+  their spaces. On the circular: the only warning is "non-participating" (pdftotext drops its line-end hyphen). The
+  splitter drops a line-end hyphen after a hyphen ("e--" -> "e-proposal", noted). --json output is ASCII (escaped), so a
+  Windows redirect can't change its bytes.
 - VerbatimCheck takes a text that occurs more than once where it starts on the item's own page (else the first
   occurrence) and notes the other pages ("The same text is also on page 107.").
 - Requirement context (b5, decided 2026-10-28): headings are context, never section text; a cross-reference in a

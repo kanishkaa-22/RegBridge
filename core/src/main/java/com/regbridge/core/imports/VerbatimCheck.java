@@ -42,8 +42,11 @@ public final class VerbatimCheck {
 
 	/** Any run of whitespace, including no-break spaces, which PDFs use between words. */
 	static final Pattern WHITESPACE = Pattern.compile("[\\s\\u00A0\\u2007\\u202F]+");
-	/** A hyphen ending a line, directly after a letter, before the next line's first letter. */
-	static final Pattern LINE_END_HYPHEN = Pattern.compile("(?<=\\p{L})-[ \\t]*\\R[ \\t]*(?=\\p{L})");
+	/**
+	 * A hyphen ending a line, directly after a letter (or after a letter and a hyphen: "e--" / "proposal", a word
+	 * processor's line break inside "e-proposal"), before the next line's first letter.
+	 */
+	static final Pattern LINE_END_HYPHEN = Pattern.compile("(?<=\\p{L}-?)-[ \\t]*\\R[ \\t]*(?=\\p{L})");
 	/** Digits, so "142 | Page" and "143 | Page" are the same repeated footer. */
 	static final Pattern DIGITS = Pattern.compile("\\d+");
 

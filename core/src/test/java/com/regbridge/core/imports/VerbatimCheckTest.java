@@ -33,7 +33,8 @@ class VerbatimCheckTest {
 
 	@Test
 	void aLineEndHyphenIsOnlyBetweenLettersAcrossALineBreak() {
-		for (String matching : new String[] { "com-\nmunicated", "com- \n  municated", "com-\r\nmunicated", "pièce-\nmeal" }) {
+		for (String matching : new String[] { "com-\nmunicated", "com- \n  municated", "com-\r\nmunicated", "pièce-\nmeal",
+				"e--\nproposal" }) {
 			assertThat(VerbatimCheck.LINE_END_HYPHEN.matcher(matching).find()).as(matching).isTrue();
 		}
 		for (String nonMatching : new String[] { "piece-meal", "12-\n13", "com -\nmunicated", "com-\n\n", "-\nword",
@@ -58,6 +59,27 @@ class VerbatimCheckTest {
 		assertThat(VerbatimCheck.canonical("piece-\nmeal", false)).isEqualTo("piece-meal");
 		assertThat(VerbatimCheck.canonical("con" + fi + "rmed", true)).isEqualTo("confirmed");
 		assertThat(VerbatimCheck.canonical("a\tb\n\nc", true)).isEqualTo("a b c");
+		// the master circular's Para 14.1 prints "e-" plus a line-end hyphen: joined, it reads "e-proposal"
+		assertThat(VerbatimCheck.canonical("create an e--\nproposal form", true)).isEqualTo("create an e-proposal form");
+		assertThat(VerbatimCheck.canonical("create an e--\nproposal form", false)).isEqualTo("create an e--proposal form");
+	}
+
+	@Test
+	void aMissingSpaceBetweenTwoWordsIsADifference() {
+		// words a faulty extraction joined (reported from a dry run of the master circular): line breaks and repeated
+		// spaces don't count, a missing space between two words does
+		VerbatimCheck.Document document = document(
+				"All prospects or policyholders shall be treated equitably,\nhonestly and fairly at all stages "
+						+ "of  their relationship. The insurer shall\nalso pay penal interest.",
+				"Filler page");
+		for (String joined : new String[] { "treated equitably, honestly and fairlyat all stages",
+				"The insurer shallalso pay penal interest." }) {
+			assertThat(VerbatimCheck.check(document, joined).status()).as(joined).isEqualTo(VerbatimCheck.Status.not_found);
+		}
+		assertThat(VerbatimCheck.check(document, "honestly and fairly at all stages of their relationship.").status())
+				.isEqualTo(VerbatimCheck.Status.found);
+		assertThat(VerbatimCheck.check(document, "The insurer shall also pay penal interest.").status())
+				.isEqualTo(VerbatimCheck.Status.found);
 	}
 
 	// ---------------- found ----------------

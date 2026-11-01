@@ -68,6 +68,39 @@ class DocumentTextTest {
 		}
 	}
 
+	/**
+	 * Justified text as word processors write it, without space characters: line 1 draws each word on its own, moved
+	 * along by its width plus a gap; line 2 is one TJ array with a gap (negative kerning) between the words.
+	 */
+	static byte[] justifiedPdf() {
+		try (PDDocument document = new PDDocument()) {
+			PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+			PDPage page = new PDPage();
+			document.addPage(page);
+			try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+				content.beginText();
+				content.setFont(font, 11);
+				content.newLineAtOffset(72, 700);
+				float moved = 0;
+				for (String word : "honestly and fairly at all stages".split(" ")) {
+					content.showText(word);
+					float step = font.getStringWidth(word) / 1000 * 11 + 4.5f;
+					content.newLineAtOffset(step, 0);
+					moved += step;
+				}
+				content.newLineAtOffset(-moved, -14);
+				content.showTextWithPositioning(new Object[] { "The insurer shall", -450f, "also", -450f, "pay" });
+				content.endText();
+			}
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			document.save(out);
+			return out.toByteArray();
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
 	static StandardProtectionPolicy protection(String userPassword, boolean extract, boolean print) {
 		AccessPermission permissions = new AccessPermission();
 		permissions.setCanExtractContent(extract);
@@ -91,6 +124,15 @@ class DocumentTextTest {
 		assertThat(text.pages().getFirst().text())
 				.isEqualTo("12.3. The decision on the proposal shall be com-\nmunicated within 7 days.");
 		assertThat(text.pages().get(1).text()).isEqualTo("13. Declaration");
+	}
+
+	@Test
+	void wordsDrawnApartWithoutSpaceCharactersKeepTheirSpaces() {
+		// a dry run of the master circular showed words joined ("fairlyat", "shallalso"): justified text often has no
+		// space characters, so the gap between the words must become a space
+		String text = DocumentText.extract(justifiedPdf(), "application/pdf").pages().getFirst().text();
+		assertThat(text).contains("honestly and fairly at all stages").contains("The insurer shall also pay")
+				.doesNotContain("fairlyat").doesNotContain("shallalso");
 	}
 
 	@Test

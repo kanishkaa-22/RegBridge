@@ -30,6 +30,20 @@ Last updated: 2026-10-25
   dropped. Reproduced on a throwaway database left at V14: before, "missing column"; after, the APPLICATION FAILED TO
   START block. The user has migrated the real database to V15.
 
+## 1 Nov: verbatim bug report on the circular dry run (before the product-import branch)
+- The user's dry run showed joined words (Para 2 "fairlyat", 2.3 "andare", 3.11 "(with-profits)or", 5.1
+  "insuranceproducts", 6.2 "acknowledgementsissued", 7 "thesolicitation", 7.6 "clearlyspelt", 25.2 "shallalso", 26.4
+  "inMaster") and 14.1 "e-- proposal". Here, on the file in RegBridge-real-sources (SHA 2356...8b00e), none of the joins
+  appear: not with PDFBox directly, not with the real instance's jar, not through the API path (upload + page API +
+  propose-sections on a throwaway database). The PDF has explicit space glyphs at each of them. Open: where the user's
+  joined text came from (the stored document in regbridge: its SHA-256 and whether its page text has the joins; queries
+  given to the user). "e--" was real: the PDF prints "e-" plus a line-end hyphen.
+- Fixed regardless: splitter drops a line-end hyphen after a hyphen (noted); VerbatimCheck tries it joined; tests prove a
+  missing space is a verbatim difference and that words drawn apart without space glyphs keep their spaces; the
+  pdftotext cross-check (propose-sections --pdf); --json output ASCII. Dry run again: 94 sections, 250 context pieces,
+  all found; one cross-check warning ("non-participating", pdftotext drops the hyphen). "JUDCIAL" in Chapter VII's
+  title is IRDAI's own typo: kept.
+
 ## Deadline 3 Nov 2026 (user, 1 Nov): v2.0-baseline, one timeboxed branch, then feature freeze
 - v2.0-baseline (annotated tag on main, 1 Nov): the fallback demo version. Checks on it: backend clean test 668, pytest
   198, npm run check 204, E2E 6 of 6, screen check (same UI build, 31 Oct) no CSP violation, no page error.

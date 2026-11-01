@@ -50,6 +50,7 @@ SUB = re.compile(r"^(\d{1,2})\.(\d{1,2})\.?\s+(.*)$")
 ROMAN_ITEM = re.compile(r"^\(?(" + "|".join(sorted(ROMAN, key=len, reverse=True)) + r")[.)]\s+(.*)$")
 LETTER_ITEM = re.compile(r"^\(?([a-z])[.)]\s+(.*)$")
 LINE_END_HYPHEN = re.compile(r"[A-Za-z]-$")
+DOUBLE_LINE_END_HYPHEN = re.compile(r"[A-Za-z]--$")
 # a word of duty or being: a line with one is a sentence or a lead-in, never a heading
 MODAL = re.compile(r"\b(?:shall|must|should|will|may|can|is|are|endeavou?r)\b", re.IGNORECASE)
 # "Fair treatment to customers: All prospects ...", "Prospectus (refer ...)– A prospectus ..."
@@ -153,11 +154,17 @@ def is_side_heading(line: str, next_line: str) -> bool:
 
 
 def join(lines: list[str]) -> tuple[str, list[str]]:
-    """The lines as one text; a line-end hyphen after a letter is kept (no space after it) and noted."""
+    """The lines as one text; a line-end hyphen after a letter is kept (no space after it) and noted. A line-end hyphen
+    after a hyphen ("e--" / "proposal", a word processor's break inside "e-proposal") is dropped, and noted."""
     text, notes = "", []
     for line in lines:
         if not text:
             text = line
+        elif DOUBLE_LINE_END_HYPHEN.search(text) and line[:1].isalpha():
+            text = text[:-1]
+            word = (text.rsplit(" ", 1)[-1] + line.split(" ", 1)[0]).rstrip(".,;:)")
+            notes.append(f"line-end hyphen after a hyphen dropped in \"{word}\": check against the page")
+            text += line
         elif LINE_END_HYPHEN.search(text):
             word = (text.rsplit(" ", 1)[-1] + line.split(" ", 1)[0]).rstrip(".,;:)")
             notes.append(f"line-end hyphen kept in \"{word}\": check against the page")
@@ -393,6 +400,8 @@ def coverage(pages: list[dict], proposals: list[Proposal]) -> Coverage:
             devanagari += len(line.replace(" ", ""))
         if kind != "text":
             continue
+        if text and DOUBLE_LINE_END_HYPHEN.search(text) and line[:1].isalpha():
+            text, page_at = text[:-1], page_at[:-1]           # as join() does
         glue = "" if not text or LINE_END_HYPHEN.search(text) else " "
         page_at += [page] * (len(glue) + len(line))
         text += glue + line
