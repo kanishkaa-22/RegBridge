@@ -39,6 +39,13 @@ Last updated: 2026-10-25
 - The product import (ICICI Elevate) is dropped for this deadline and written up as the next step in
   docs/limitations-and-next-steps.md; no feature/product-import branch was made.
 - ai-service/dryrun.txt (the user's real dry-run output) is not in Git and must never be: it holds the circular's text.
+- Final verification on v2.0-demo (1 Nov): mvnw clean test 670 passed; pytest 203 passed (2 deselected: model);
+  npm run check 204 passed; npm run e2e 6 passed; csp-check (throwaway database + backend) no CSP violations, no page
+  errors. Docs only after the tag: demo-script.md step 7 (real data, 3 min, by hand) and checklist.md section 7.
+- Demo risks (not fixed, freeze): the UI shows the Source line but no wording acknowledging IRDAI as the source; the
+  requirements list shows no total (say "94" from the import); the real environment has no product, so its coverage
+  and dashboard figures are empty; docs/real-data/run-instance.ps1's synthetic jar is old (the demo uses
+  spring-boot:run); Docker Desktop must run for the E2E and screen check (it stops when the machine sleeps).
 
 ## 1 Nov: verbatim bug report on the circular dry run (before the product-import branch)
 - The user's dry run showed joined words (Para 2 "fairlyat", 2.3 "andare", 3.11 "(with-profits)or", 5.1

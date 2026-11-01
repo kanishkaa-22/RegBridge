@@ -1,6 +1,7 @@
 # Manual run-through, role by role
 
-A hand check of every page and every rule a person can meet, on the synthetic demo data. Tick each box when the
+A hand check of every page and every rule a person can meet, on the synthetic demo data (sections 0-6), then a
+read-only look at the real environment (section 7). Tick each box when the
 **expected** result is what you see; note anything else (page, step, what happened) and report it.
 
 About 1.5-2 hours. Do the sections **in order**: each builds on the data the previous one created. All logins use the
@@ -17,7 +18,7 @@ two browser profiles (or a normal and a private window).
 ## 1. Viewer (`viewer@regbridge.local`): reads everything, decides nothing
 
 - [ ] Log in. **Expected:** "Welcome, Synthetic Viewer", "Logged in as viewer. You can read everything, including the
-  audit histories."; the orange **Synthetic data** badge in the header; a one-line hint "Hover any underlined term...".
+  audit histories."; the orange **SYNTHETIC** badge in the header; a one-line hint "Hover any underlined term...".
 - [ ] Dismiss the hint (x), reload. **Expected:** it stays dismissed.
 - [ ] Menu: Dashboard, Review queue, Requirements, Coverage, Change impacts, Imports, AI runs, AI evidence.
   **Expected:** no **Administration**.
@@ -167,6 +168,32 @@ two browser profiles (or a normal and a private window).
 - [ ] Optional (API): `curl -s -H "X-API-Key: rbk_demoaisvc001_SYNTHETIC-demo-key-not-secret-0123456789abc"
   localhost:8080/api/auth/me` **Expected:** the AI service, `"authenticatedBy":"api-key"`; the same key on
   `/api/coverage/summary` **Expected:** 403 (service accounts read only what they match against).
+
+## 7. Real environment (your own real account; nothing is changed)
+
+The real IRDAI data lives in the separate real environment (regbridge). Only read here: nothing in this section
+changes the real data. Start it with `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1
+-Environment real` (it builds first; add `-SkipBuild` if the code hasn't changed) and use a separate browser profile.
+
+- [ ] Open <http://real.localhost:8081>. **Expected:** the login page with the dark blue **REAL** badge; the demo logins
+  (`reviewer.a@regbridge.local`, `RegBridge-Demo-2026`) are refused.
+- [ ] Log in with your own account. **Expected:** the **REAL** badge on every page; the banner "Single operator:
+  maker-checker stays on. ..." (one active reviewer).
+- [ ] **Imports.** **Expected:** one import, **AI-proposed**, confirmed, "0 changed, 94 new, 0 unchanged, 0 retired".
+- [ ] Open it. **Expected:** created by the AI service account, confirmed by you; the circular's PDF with SHA-256
+  2356489207c4...; 94 sections, every one "found on page n" (138-151), none needing a sign-off; context above each text,
+  greyed out; three AI notes (Para 3.11 "non-participating", Para 14.1 "e-proposal", Para 26.3 "Quasi-Judicial").
+- [ ] **Requirements**, filter **Regulation**: the master circular. **Expected:** 94 requirements over five pages, each
+  with a one-line context. Open **Para 3.3**. **Expected:** context "Chapter II: ACTIVITIES PRIOR TO SALE OF INSURANCE
+  POLICIES", "Para 3 heading: Prospectus", "Para 3 refers to: refer Regulation 9 (c) of the Regulations", "Para 3
+  lead-in: Minimum Information to be given to customers at the time of sale:"; verbatim text "extent of insurance
+  cover."; a Source line with the circular's title, its irdai.gov.in link ending #page=139 and the retrieval date.
+- [ ] In `ai-service` with `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`: `.venv\Scripts\regbridge-ai propose-sections
+  <document id> --from-page 138 --to-page 151 --pdf "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`
+  (a dry run). **Expected:** 94 proposed sections; leftovers only the "Section 2" title and Chapter IX; the cross-check
+  line with SHA-256 2356489207c4... and one word, "non-participating" (pdftotext has "nonparticipating").
+- [ ] **Switch to the synthetic environment** (header link). **Expected:** the synthetic login page in a new tab; your
+  real session stays logged in.
 
 ## What it looks like with enough decisions
 

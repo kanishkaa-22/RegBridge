@@ -1,7 +1,9 @@
-# RegBridge demo script (15 minutes)
+# RegBridge demo script (15 minutes, plus 3 for real data)
 
-A live demo in story order, on synthetic data only. The end-to-end test `ui/e2e/demo-story.e2e.ts` runs these steps
-(on a throwaway database) and checks every *what you see*, so this script stays true. **What to click** is in bold, *what you see* in italics, and
+A live demo in story order: steps 1-6 on synthetic data, step 7 on the real IRDAI circular in the separate real
+environment. The end-to-end test `ui/e2e/demo-story.e2e.ts` runs steps 1-6 (on a throwaway database) and checks every
+*what you see*, so they stay true; step 7 uses your real database, so it is checked by hand (docs/demo/checklist.md,
+section 7). **What to click** is in bold, *what you see* in italics, and
 "> Say:" lines are suggested words (adapt them freely). Times are a budget, not a stopwatch.
 
 **The story:** an AI suggests which insurer documents meet which regulatory requirements; humans decide, and nobody
@@ -21,6 +23,15 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
    need two profiles.)
 4. Keep `docs/demo/SYN-IRA-REG-2025-03-amendment-2026.txt` and `docs/demo/README.md` (the two rows to paste) open.
 5. Zoom the browser to 110-125 %, close other tabs, turn on Windows "Do not disturb".
+6. For step 7 (real data), in a second PowerShell window from the RegBridge folder, start the real instance:
+   `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment real -SkipBuild`
+   (without `-SkipBuild` if the code changed since its last build; it asks for `regbridge_app`'s password). Open
+   <http://real.localhost:8081> in a **third browser profile** and log in with your own real account. Keep a third
+   PowerShell window in `ai-service` with `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"` set, the circular's document id at
+   hand (`psql -U regbridge_owner -d regbridge -c "select id from source_document"`) and
+   `$pdf = "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`. Run the dry run of step 7.3
+   once now, and save its output outside the repository (it contains the circular's text) as a fallback:
+   `... > D:\Desktop\RegBridge-real-sources\dryrun-demo.txt`.
 
 ## 1. The AI suggests (2 min) - Reviewer A
 
@@ -131,6 +142,40 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
    reviewer-confirmed imports) after the copyright check, a time-saved measurement with real reviewers, deployment
    hardening, the model registry in the app.
 
+## 7. Real data: the IRDAI master circular (3 min) - your own real account
+
+Steps 1-6 are synthetic. This step shows the same machinery on a real IRDAI document, in the separate real
+environment. Nothing here is decided live: the import was confirmed on 1 Nov 2026. If the slot is 15 minutes, shorten
+step 6 (skip 6.3) and close with 6.5 after this step.
+
+1. **Third browser profile**, <http://real.localhost:8081>. *The header badge is **REAL** (dark blue), not
+   SYNTHETIC; a banner: "Single operator: maker-checker stays on. ..."*
+   > Say: This is a second instance of the same app with its own database, users and AI key. Real and synthetic data
+   > never meet: the database says which kind it holds, and the app refuses to start on the wrong one.
+2. **Imports**. *One import, marked **AI-proposed**, status confirmed, "0 changed, 94 new, 0 unchanged, 0 retired".*
+   Open it. *"Created by" your AI service account, "- confirmed by" you; the document (the circular's PDF, its SHA-256);
+   94 sections, each with **found on page n** (pages 138-151); above each text, greyed out, its **Context (not part of
+   the requirement's text)**; three notes from the AI service: line-end hyphens in Para 3.11 ("non-participating"),
+   Para 14.1 ("e-proposal") and Para 26.3 ("Quasi-Judicial").*
+   > Say: The AI service read the circular's text and proposed its 94 sections. It is the maker; I am the checker, so
+   > even as the only reviewer I can confirm it without approving my own work. Every section's text was checked word
+   > for word against the PDF, and the headings and lead-ins a list item needs are kept as context, never mixed into
+   > the requirement's text.
+3. **The cross-check** (third PowerShell window): `.venv\Scripts\regbridge-ai propose-sections <document id>
+   --from-page 138 --to-page 151 --pdf $pdf` (a dry run: it reads, it changes nothing; or show the saved output).
+   *94 proposed sections, the text coverage, and "cross-check against pdftotext (..., SHA-256 2356...): 1 word(s) ...":
+   only "non-participating", which pdftotext reads without its line-end hyphen.*
+   > Say: Our own text extraction feeds both the split and the verbatim check, so a mistake in it could pass
+   > unnoticed. The cross-check compares every word with a second, independent extraction of the same PDF. Once a dry
+   > run showed words run together; this check is what makes that visible before anything is imported.
+4. **Requirements**, **Regulation** filter: the master circular. *Its 94 requirements, five pages of 20, each with a
+   one-line context.* Open **Para 3.3**. *Context: Chapter II's title, "Para 3 heading: Prospectus", "Para 3 refers to:
+   refer Regulation 9 (c) of the Regulations", "Para 3 lead-in: Minimum Information to be given to customers at the
+   time of sale:"; verbatim text "extent of insurance cover."; Source: the circular's title, the link to its page on
+   irdai.gov.in (#page=139), retrieved on the date entered at upload (25 Oct 2026 in the import guide).*
+   > Say: Stored exactly as printed, never edited, with where it came from and when. Next: an insurer's product, so the
+   > AI can suggest which clauses meet these requirements (docs/limitations-and-next-steps.md).
+
 ## If something goes wrong
 
 - **Login fails for everyone**: the reset didn't finish, or the backend points at another database. Re-run the reset.
@@ -138,6 +183,10 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
   "All pending" instead.
 - **"Import pending" on Create import**: an earlier import waits. Open it from Imports and cancel it (as its creator).
 - **"Document already exists" on Upload**: the amendment was uploaded before; click **Use the stored document**.
+- **The real instance refuses to start**: it prints "APPLICATION FAILED TO START" with the reason (a database that
+  is behind: run Migrate; the wrong database or time zone). Show step 7 from the saved dry run and screenshots instead.
+- **The dry run fails on the real API key**: check `ai-service\.env.real` and that the key hasn't expired
+  (Administration > Service accounts); show the saved output.
 - **Anything else**: switch to the backup video.
 
 ## Recording a backup video
