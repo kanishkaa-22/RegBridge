@@ -29,13 +29,16 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
    builds from the current code too, and asks for `regbridge_app`'s password):
    `powershell -ExecutionPolicy Bypass -File docs\real-data\run-instance.ps1 -Environment real`
    Open <http://real.localhost:8081> in a **third browser profile** and log in with your own real account.
-7. Prepare the cross-check output for step 7.3 (it is shown from a file, never run live). In `ai-service`, with the
-   circular's document id (`psql -U regbridge_owner -d regbridge -c "select id from source_document"`):
+7. Open the saved cross-check output for step 7.3 (it is shown from a file, never run live):
+   `D:\Desktop\RegBridge-real-sources\dryrun-2026-11-01.txt`, the dry run made just before the import was submitted.
+   It holds the circular's text, so it stays outside the repository. Open it in an editor at the line starting
+   "cross-check against pdftotext", ready to show. If the file is missing, make it again (a dry run creates nothing),
+   in `ai-service`, with the circular's document id (`psql -U regbridge_owner -d regbridge -c "select id from source_document"`):
    `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`;
    `$pdf = "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`;
-   `.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --pdf $pdf > D:\Desktop\RegBridge-real-sources\dryrun-demo.txt`
-   (a dry run: it creates nothing). The file holds the circular's text, so it stays outside the repository. Open it in
-   an editor at the cross-check line, ready to show.
+   `.venv\Scripts\regbridge-ai propose-sections <document id> --from-page 138 --to-page 151 --pdf $pdf > D:\Desktop\RegBridge-real-sources\dryrun-2026-11-01.txt`
+   (pages 138-151 are all of Section 2: Chapters I-VIII on 138-150, then Chapter IX's repeal list, which the splitter
+   leaves out).
 
 ## 1. The AI suggests (2 min) - Reviewer A
 
@@ -149,7 +152,8 @@ earlier approvals no longer hold, and a reviewer finds that a guideline has stop
 ## 7. Real data: the IRDAI master circular (3 min) - your own real account
 
 Steps 1-6 are synthetic. This step shows the same machinery on a real IRDAI document, in the separate real
-environment. Nothing here is decided live: the import was confirmed on 1 Nov 2026. If the slot is 15 minutes, shorten
+environment. Nothing here is decided live: the AI service proposed the import on 1 Nov 2026 and you confirmed it on
+5 Nov 2026. If the slot is 15 minutes, shorten
 step 6 (skip 6.3) and close with 6.5 after this step.
 
 1. **Third browser profile**, <http://real.localhost:8081>. *The header badge is **REAL** (dark blue), not
@@ -158,9 +162,11 @@ step 6 (skip 6.3) and close with 6.5 after this step.
    > never meet: the database says which kind it holds, and the app refuses to start on the wrong one.
 2. **Imports**. *One import, marked **AI-proposed**, status confirmed, "0 changed, 94 new, 0 unchanged, 0 retired".*
    Open it. *"Created by" your AI service account, "- confirmed by" you; the document (the circular's PDF, its SHA-256);
-   94 sections, each with **found on page n** (pages 138-151); above each text, greyed out, its **Context (not part of
-   the requirement's text)**; three notes from the AI service: line-end hyphens in Para 3.11 ("non-participating"),
-   Para 14.1 ("e-proposal") and Para 26.3 ("Quasi-Judicial").*
+   94 sections: 93 with **found on page n** (pages 138-149), found automatically; Para 14.1 with a red **not found**,
+   the check's note ("then the item says "e-proposal form ..." where the document says "e-- proposal form ..."), the
+   link "Page 143 as printed" and "Signed off by" you on 5 Nov 2026 with your reason; above each text, greyed out, its
+   **Context (not part of the requirement's text)**; three notes from the AI service: line-end hyphens in Para 3.11
+   ("non-participating"), Para 14.1 ("e-proposal") and Para 26.3 ("Quasi-Judicial").*
    > Say: The AI service read the circular's text and proposed its 94 sections. It is the maker; I am the checker, so
    > even as the only reviewer I can confirm it without approving my own work. Every section's text was checked word
    > for word against the PDF, and the headings and lead-ins a list item needs are kept as context, never mixed into
@@ -169,8 +175,12 @@ step 6 (skip 6.3) and close with 6.5 after this step.
    I can confirm this import alone because the AI service is its maker and I am only its checker; a manual mapping I
    create makes me its maker, and nobody checks their own work, so that needs a second reviewer (the server refuses
    with 403, and the database refuses it too).
-3. **The cross-check**: show the saved dry-run output (`dryrun-demo.txt`, prepared before the audience arrived; don't
-   run it live). *94 proposed sections, the text coverage, and "cross-check against pdftotext (..., SHA-256 2356...):
+   > Say (pointing at Para 14.1): One section the automatic check could not confirm. The PDF breaks "e-proposal" at a
+   > line end with a second hyphen, and the check that ran at submission didn't handle that yet. The result is stored
+   > as it was, never re-run, so I compared the section with page 143 myself and signed it off with my reason, which
+   > is recorded with my name and the time.
+3. **The cross-check**: show the saved dry-run output (`dryrun-2026-11-01.txt`, opened before the audience arrived;
+   don't run it live). *94 proposed sections, the text coverage, and "cross-check against pdftotext (..., SHA-256 2356...):
    1 word(s) ...": only "non-participating".* That one warning is expected: the PDF prints "non-" at the end of a line
    and "participating" on the next, pdftotext joins the halves without the hyphen ("nonparticipating") while our
    extraction keeps it, and the page itself shows the hyphenated word, so the stored text is right and only the two
@@ -181,8 +191,9 @@ step 6 (skip 6.3) and close with 6.5 after this step.
 4. **Requirements**, **Regulation** filter: the master circular. *Its 94 requirements, five pages of 20, each with a
    one-line context.* Open **Para 3.3**. *Context: Chapter II's title, "Para 3 heading: Prospectus", "Para 3 refers to:
    refer Regulation 9 (c) of the Regulations", "Para 3 lead-in: Minimum Information to be given to customers at the
-   time of sale:"; verbatim text "extent of insurance cover."; Source: the circular's title, the link to its page on
-   irdai.gov.in (#page=139), retrieved on the date entered at upload (25 Oct 2026 in the import guide).*
+   time of sale:"; verbatim text "extent of insurance cover."; Source: the circular's title, the PDF's address on
+   irdai.gov.in as entered at upload with #page=139 added, retrieved 25 Oct 2026.* (Don't click the link live: it is
+   IRDAI's download address, ending "download=true", so the browser may save the PDF instead of opening page 139.)
    > Say: Stored exactly as printed, never edited, with where it came from and when. Next: an insurer's product, so the
    > AI can suggest which clauses meet these requirements (docs/limitations-and-next-steps.md).
 

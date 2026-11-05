@@ -182,20 +182,24 @@ code too, and asks for `regbridge_app`'s password), and use a separate browser p
 - [ ] Open <http://real.localhost:8081>. **Expected:** the login page with the dark blue **REAL** badge; the demo logins
   (`reviewer.a@regbridge.local`, `RegBridge-Demo-2026`) are refused.
 - [ ] Log in with your own account. **Expected:** the **REAL** badge on every page; the banner "Single operator:
-  maker-checker stays on. ..." (one active reviewer).
+  maker-checker stays on. ..." (you are the only active reviewer or admin).
 - [ ] **Imports.** **Expected:** one import, **AI-proposed**, confirmed, "0 changed, 94 new, 0 unchanged, 0 retired".
-- [ ] Open it. **Expected:** created by the AI service account, confirmed by you; the circular's PDF with SHA-256
-  2356489207c4...; 94 sections, every one "found on page n" (138-151), none needing a sign-off; context above each text,
-  greyed out; three AI notes (Para 3.11 "non-participating", Para 14.1 "e-proposal", Para 26.3 "Quasi-Judicial").
+- [ ] Open it. **Expected:** created by the AI service account, confirmed by you on 5 Nov 2026; the circular's PDF with
+  SHA-256 2356489207c4...; 94 sections: 93 "found on page n" (pages 138-149), found automatically; Para 14.1 a red
+  "not found" with the check's note ("e-proposal form ..." where the document says "e-- proposal form ..."), "Page 143
+  as printed" and "Signed off by" you with your reason (page 143, lines 12-13, "e-" plus a line-break hyphen); context
+  above each text, greyed out; three AI notes (Para 3.11 "non-participating", Para 14.1 "e-proposal", Para 26.3
+  "Quasi-Judicial").
 - [ ] **Requirements**, filter **Regulation**: the master circular. **Expected:** 94 requirements over five pages, each
   with a one-line context. Open **Para 3.3**. **Expected:** context "Chapter II: ACTIVITIES PRIOR TO SALE OF INSURANCE
   POLICIES", "Para 3 heading: Prospectus", "Para 3 refers to: refer Regulation 9 (c) of the Regulations", "Para 3
   lead-in: Minimum Information to be given to customers at the time of sale:"; verbatim text "extent of insurance
-  cover."; a Source line with the circular's title, its irdai.gov.in link ending #page=139 and the retrieval date.
-- [ ] In `ai-service` with `$env:REGBRIDGE_AI_ENV_FILE = ".env.real"`: `.venv\Scripts\regbridge-ai propose-sections
-  <document id> --from-page 138 --to-page 151 --pdf "D:\Desktop\RegBridge-real-sources\irdai-master-circular-ppi-2024-09-05.pdf"`
-  `> D:\Desktop\RegBridge-real-sources\dryrun-demo.txt` (a dry run; the file is what the demo shows, never a live
-  run). **Expected** in the file: 94 proposed sections; leftovers only the "Section 2" title and Chapter IX; the cross-check
+  cover."; a Source line with the circular's title, the PDF's irdai.gov.in download address (as entered at upload,
+  ending "download=true#page=139") and "retrieved 25 Oct 2026". Open **Para 14.1**. **Expected:** its text "... shall
+  create an e-proposal form similar to the physical proposal form." and a Source link ending #page=143.
+- [ ] Open `D:\Desktop\RegBridge-real-sources\dryrun-2026-11-01.txt`, the dry run made before the submission (the demo
+  shows this file, never a live run; to make it again, the command is in the demo script's preparation, step 7).
+  **Expected** in the file: "94 proposed sections from pages 138-151"; leftovers only the "Section 2" title and Chapter IX; the cross-check
   line with SHA-256 2356489207c4... and one word, "non-participating" (pdftotext has "nonparticipating").
 - [ ] **Switch to the synthetic environment** (header link). **Expected:** the synthetic login page (log in there
   separately); back on <http://real.localhost:8081> your real session is still logged in.

@@ -92,8 +92,8 @@ Each is **S-M** in the UI; the backend, the rules and their tests are done.
 
 ## 7. Real data: how it gets in
 
-Steps 2 to 4 are built and were used for the first real import (the master circular, 1 Nov 2026); steps 1 and 5 are
-not built yet.
+Steps 2 to 4 are built and were used for the first real import (the master circular: proposed 1 Nov 2026, confirmed
+5 Nov 2026); steps 1 and 5 are not built yet.
 
 1. **Watch IRDAI's circulars list daily.** No official feed or API was found, so a small watcher would read IRDAI's
    published list of circulars and regulations once a day and note new entries (title, date, link). Polite: once a
@@ -115,6 +115,7 @@ not built yet.
 | IRDAI's terms of use and copyright | RegBridge stores copies of documents and quotes verbatim text. | Get the position confirmed before importing; until then regulations, circulars and guidelines only. |
 | PDF text extraction | Born-digital PDFs work (text per page, a word-for-word check, a second extraction as cross-check); scanned PDFs are read only through an existing OCR layer, and tables break the splitter. | An OCR step for scans without a text layer; a table-aware splitter. |
 | Bilingual documents | The splitter drops mostly-Devanagari lines and the reviewer picks the English pages (done for the master circular). | Detect the English pages automatically. |
+| Verbatim result fixed at submission (by design) | The word-for-word check runs once, when the import is created, and its result is stored with the item and never re-run (the item is fixed after insert). A later fix to the check therefore doesn't change a pending import: a reviewer compares the section with the page and signs it off with a reason instead. The master circular's Para 14.1 is the example: proposed before the fix for "e--" / "proposal" (a word processor's line-break hyphen after "e-"), stored not found, signed off on 5 Nov 2026; today's check finds it on page 143. Why: the stored result is what the maker and the checker both saw, so the record never changes under a decision. | Nothing, unless re-checking is wanted: then a new, explicit step (re-run the check on a pending batch as a new recorded result, never overwriting the old one), or reject and propose the import again. |
 | Real users | The real environment has one reviewer (single operator): AI-proposed imports can be confirmed, but manual mappings and applicability decisions need a second person (maker-checker stays on). | A second reviewer from compliance, with their own account (the admin pages are ready). |
 
 ## 8. Measuring time saved

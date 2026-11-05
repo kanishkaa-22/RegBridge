@@ -42,6 +42,17 @@ Last updated: 2026-10-25
   Active people in regbridge: an admin and a reviewer (created 25 Oct; never deactivated per the audit log), so the
   single-operator banner does not show; no newonline@gmail.com account exists or ever existed in either database.
   Nothing was changed; the user decides.
+- 5 Nov: the user restarted the real instance on the current jar (its VerbatimCheck finds Para 14.1 on page 143,
+  checked read-only against the stored pages), deactivated the second reviewer, and confirmed the import at 09:07 IST
+  with a sign-off on Para 14.1 (reason: page 143, lines 12-13, "e-" plus a line-break hyphen); backup taken and
+  restore-checked. Read-only check after: 94 requirements, 93 found automatically, 1 sign-off, one active
+  person (single operator). Confirmation never re-runs the check (ImportService.confirm reads the stored status;
+  import_item_fixed): docs/limitations-and-next-steps.md section 7. Pages 138-151 are all of Section 2 (Chapter I on
+  138, Chapter VIII on 149, Chapter IX's repeal list 150-151, Schedule A from 152).
+- Stored source URLs: the regulation's url is the circular's page (irdai.gov.in/document-detail?documentId=5625747);
+  the snapshot, the document and every requirement use the PDF's download address entered at upload (ends
+  "download=true", plus #page=n on the requirements), so a click may download instead of opening the page. Not changed
+  (the demo script says not to click it live).
 - The glued words of the earlier dry run were in that run's output only, never in the stored pages: an unexplained
   one-off, covered by the --pdf cross-check (docs/limitations-and-next-steps.md).
 - The product import (ICICI Elevate) is dropped for this deadline and written up as the next step in
